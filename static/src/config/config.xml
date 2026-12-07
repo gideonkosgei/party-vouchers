@@ -110,6 +110,12 @@
                                            t-att-value="datetimeLocal('date_end')" t-on-change="(ev) => this.setDatetime('date_end', ev.target.value)"/>
                                 </div>
                                 <div class="ilri-field-block">
+                                    <label class="ilri-label" for="cfg_theme">Theme (website home page)</label>
+                                    <input id="cfg_theme" class="ilri-input" t-att-value="value('ilri_theme')" t-att-disabled="!canEdit"
+                                           placeholder="One ILRI, | Many Cultures!"
+                                           t-on-input="(ev) => this.set('ilri_theme', ev.target.value)"/>
+                                </div>
+                                <div class="ilri-field-block">
                                     <label class="ilri-label" for="cfg_dress">Dress code</label>
                                     <input id="cfg_dress" class="ilri-input" t-att-value="value('ilri_dress_code')" t-att-disabled="!canEdit"
                                            t-on-input="(ev) => this.set('ilri_dress_code', ev.target.value)"/>
@@ -241,6 +247,12 @@
                                 <input type="number" min="0" max="50" class="ilri-input ilri-input-num" t-att-disabled="!canEdit"
                                        t-att-value="value('ilri_max_drinks_per_scan')" aria-label="Max drinks per scan"
                                        t-on-input="(ev) => this.set('ilri_max_drinks_per_scan', Math.max(0, parseInt(ev.target.value) || 0))"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_confirm_last_item'"/>
+                                <t t-set="title" t-value="'Confirm the last meal or drink'"/>
+                                <t t-set="hint" t-value="'The scan that would use a guest\'s last item waits for a tap on Confirm &amp; serve, so it cannot be missed.'"/>
+                                <t t-call="ilri_event_voucher.ConfigToggle"/>
                             </t>
                             <t t-call="ilri_event_voucher.ConfigRow">
                                 <t t-set="name" t-value="'ilri_manager_wrong_station'"/>

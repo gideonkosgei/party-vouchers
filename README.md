@@ -7,8 +7,8 @@ email attachment use the new design automatically.
 
 - [Deployment](#deployment) · [Required settings](#required-settings) · [Checklist](#post-deployment-checklist)
   · [Troubleshooting](#troubleshooting) · [Cheatsheet](#cheatsheet)
-- Features: [Redemption](#redemption) · [Voucher settings](#voucher-settings-event-form--vouchers-tab)
-  · [Complimentary vouchers](#complimentary-vouchers)
+- Features: [Redemption](#redemption) · [Scanning](#scanning) · [Voucher settings](#voucher-settings-event-form--vouchers-tab)
+  · [Complimentary vouchers](#complimentary-vouchers) · [Website home page](#website-home-page-)
 
 ## Deployment
 
@@ -224,12 +224,31 @@ the filestore (`~odoo/.local/share/Odoo/filestore/party`): it holds attachments 
   restore a backup there, test, then switch DNS.
 
 ## Redemption
-- Voucher QR codes encode `<registration barcode>-MEAL` / `-DRINKS`.
-- **Events > Redeem Vouchers** (`/ilri_voucher/redeem`, registration desk group) accepts a
-  scanned code (USB/Bluetooth scanner, or phone camera where the browser supports `BarcodeDetector`;
-  camera needs HTTPS).
-- Flags `meal_redeemed` / `drinks_redeemed` + timestamps on the attendee; filters "Meal Redeemed" /
-  "Drinks Redeemed"; columns in list, badges in kanban.
+
+### QR codes
+
+- Every QR encodes a link: `https://<web.base.url>/v/<token>`. The token is 10 random letters and
+  digits (`ilri.voucher.token`) and says nothing about the ticket: no barcode, no ticket number.
+- Each token has a kind: `admit`, `meal`, `drinks`, `all` (meal + drinks). With the *One QR*
+  layout, the admission QR serves entry, meal and drinks, and the scanner's station decides which.
+- A **5-digit manual code** is printed under each QR. Staff type it when a QR will not scan.
+- **Regenerate QR codes** on an attendee archives their tokens and creates new ones. The old codes
+  stop working at once, for example after a ticket was forwarded.
+- Old plain codes (`<registration barcode>`, `-MEAL`, `-DRINKS`, `-ALL`, `-D1`…) are still
+  accepted by the in-app reader until the event's **Accept Old Codes Until** date (empty: always).
+  Phone camera apps only understand the link QR codes.
+
+### What a `/v/<token>` link opens
+
+- **A staff phone signed in to the event's scanner** (or opening `/v/<token>?staff=1`): the scanner opens and redeems the code (or
+  shows it and waits for **Redeem** when *Confirm Before Redeeming* is on).
+- **Anyone else:** a public status page showing the guest's first name and last initial, the voucher
+  and its status. It never shows the email or ticket number. Views are counted on the token.
+- **Unknown codes:** "This code is not a ticket or voucher" (HTTP 200, not 404).
+- Requests are rate-limited per IP address (HTTP 429 when exceeded).
+
+What redeeming records on the attendee: meals and drinks used (`meal_count`, `drinks_count`),
+check-in, and the scan history. Filters and columns in the attendee views show them.
 
 ## PDF notes
 - Needs wkhtmltopdf 0.12.6 (patched qt). Layout uses tables + absolute positioning only.
@@ -244,9 +263,10 @@ The module sets the report action's paper format; after uninstalling, reset it t
 
 ## Voucher settings (event form → Vouchers tab)
 
-- **Vouchers**: separate meal and drinks vouchers, or one combined voucher (`<barcode>-ALL`).
-  A combined voucher is redeemed per scanner *station* (Food table / Bar) chosen on the redeem page;
-  with no station set, the page asks "Redeem meal / Redeem drink".
+- **Vouchers**: separate meal and drinks vouchers, one combined meal + drinks voucher, or
+  **one QR for entry, meal and drinks** (the "one QR" tickets). With a combined voucher or one QR,
+  the scanner's *station* (Food / Bar) decides what is redeemed; with no station set, the scanner
+  asks "Redeem meal / Redeem drink".
 - **Drinks vouchers** (separate only): one voucher scanned once per drink (`-DRINKS`), or one voucher
   per drink (`-D1`, `-D2`, …, each works once; at most 8 so the page fits on A4).
 - **Allowances**: meals per attendee, a default drinks allowance, and a *drinks per beverage* table matched
@@ -255,16 +275,84 @@ The module sets the report action's paper format; after uninstalling, reset it t
   with list, pivot and graph views). Scans are read-only; only a system administrator can delete one,
   which gives the voucher back. Per-person status is under Events → Vouchers → Redemptions by Attendee.
 
-## Scanning (18.0.2)
+## Scanning
 
-- `ilri.voucher.redemption.redeem(code, voucher_type=None, station_id=None)` is the single entry point,
-  called over JSON-RPC by the scanner page (`/ilri_voucher/redeem`). It returns
-  `{state, attendee, voucher_type, used, allowance, remaining, message, reason, ...}`.
-- Reasons: already_redeemed, invalid_code, wrong_event, allowance_exhausted, not_checked_in
-  (when the event's *Check-in Required* is set), cancelled, wrong_station.
-- Stations (Events → Configuration → Scanning Stations): Gate, Bar, Food, Roaming; an optional staff list.
-  The station a user picks is remembered on the user. Scans on Odoo's own check-in desk are logged too.
-- Desk staff see their own scans; event managers see all.
+### Two ways to scan
+
+| | PIN scanner (venue staff) | Back-office scanner (Odoo users) |
+|---|---|---|
+| Where | `/voucher/scan/<event-slug>-<event id>`, public page, no Odoo login | Events → **Check-in desk** (`/odoo/ilri-checkin`) and **Redeem vouchers** (`/odoo/ilri-redeem`) |
+| Who | Scanners set up on the event, each with a 4-digit PIN | Users in the *Registration Desk* group or above |
+| Input | Phone camera, or a typed 5-digit manual code | Camera, USB/Bluetooth barcode scanner, or typed code |
+
+Copy the PIN scanner link from **Events → Configuration → Scanner PINs → Scanner page** (*Copy link*). It is built from the event's
+name and database ID, so it changes when the event is renamed and differs between databases. The
+older `/ilri_voucher/redeem` page still works for desk users.
+
+Phone cameras only work over HTTPS. Phones that are not logged in to Odoo need `dbfilter` set, or the
+page returns 404 (see [Required settings](#required-settings)).
+
+### PIN scanners
+
+- Set up per event in **Events → Configuration → Scanner PINs**: **+ Add scanner**, optional stations, then
+  **Set PIN / Reset PIN**. The new PIN is shown once. Only a hash of each PIN is stored. Weak PINs (`0000`, `1234`, years
+  `1950`–`2039`, …) are refused, and PINs are unique within an event.
+- Lockout: after **Wrong PIN Tries** (default 5) the scanner is locked for **PIN Lock** minutes
+  (default 5). The screen locks after **Idle Lock** minutes (default 2) without a scan.
+- Sessions last at most 12 hours. PINs expire the day after the event ends.
+- The page opens 24 hours plus **Doors Open** minutes (default 60) before the event starts, and
+  closes when PINs expire or the event is archived.
+
+### Stations
+
+**Events → Configuration → Stations & Staff** (**+ Add station**). Types: **Gate** checks guests in, **Bar** serves drinks,
+**Food** serves meals, **Roaming** does all three. A station can belong to one event or to all of
+them, and can have service hours (*Service From* / *Service Until*). A scanner assigned to
+stations may only use those; a scanner without stations may use any station.
+
+### Event settings that change scanning
+
+Set in **Events → Configuration → Scanning rules** (and the event form).
+
+| Setting | Default | Effect |
+|---|---|---|
+| Meals and Drinks Before Check-in | Allowed | *Check in at the bar or food counter* adds a "Check in & serve" button; *Refused* sends the guest to the gate |
+| Only Serve During the Event | On | Refuses scans before doors open and after the event ends |
+| Ignore Repeat Scans Within | 5 s | A second scan of the same code in this window shows "Just scanned" instead of serving again |
+| Allow Undo For | 10 s | How long staff can undo a scan |
+| Max Drinks per Scan | 0 | 0: staff are asked "Serve how many?" up to the whole allowance; 1: one drink per scan |
+| Confirm Before Redeeming | Off | A staff phone opening a QR link waits for a tap on **Redeem** |
+| Confirm the Last Meal or Drink | On | A scan that would use a guest's last meal or drink shows **CONFIRM LAST MEAL / DRINK** and records nothing until staff tap **Confirm & serve** (Cancel leaves it unused). Not asked again after a deliberate tap: a picked quantity, *Check in & serve*, *Redeem anyway* |
+| Managers Can Redeem at the Wrong Station | On | Event managers can override a wrong-station or outside-hours refusal |
+| Accept Tickets from Other Events | Off | Accept codes from a different event |
+| Auto-return After a Success | 3 s | How long a success stays on screen |
+| Sound and Vibration Cues | On | Beep and vibrate on each result |
+
+At a guest's first drink, the scanner asks **Which drink?** (juice/soda, beer, wine). The answer
+fixes the drinks allowance from the *Drinks per Beverage* table.
+
+### Scan results and reasons
+
+Every attempt is logged in **Events → Vouchers → Voucher Scans**, valid or not, with the station,
+the scanner (PIN or Odoo user), the source (in-app camera, phone link, keyboard scanner, typed
+code, back office) and the device clock. Scans are read-only; only a system administrator can
+delete one, which gives the voucher back. Desk staff see their own scans; event managers see all.
+
+Refusal reasons: `invalid_code`, `wrong_event`, `cancelled`, `already_redeemed`,
+`allowance_exhausted`, `already_checked_in`, `not_eligible`, `not_checked_in`, `checkin_required`,
+`wrong_station`, `duplicate_scan`, `outside_hours`.
+
+### For developers
+
+`ilri.voucher.redemption.redeem(code, voucher_type=None, station_id=None, event_id=None,
+check_in=False, override_reason=None, device_time=None, source=None, beverage=None, quantity=None,
+serve_more=False, confirm=False)` is the single entry point used by every scanner. It returns a dict with
+`status`, `severity`, `title`, `message`, `attendee`, `allowance`, `history`, `last_redemption`,
+`actions` and `redemption_id`, plus the older keys (`state`, `reason`, `used`, …). Questions
+(`choose_drink`, `choose_quantity`, `confirm_last`) record nothing; answer `confirm_last` with
+`confirm=True`. The PIN
+scanner calls it through the JSON routes under `/voucher/scan/<slug>/` (`state`, `login`,
+`station`, `redeem`, `peek`, `undo`, `lock`).
 
 ## Complimentary vouchers
 
@@ -272,6 +360,24 @@ Dashboard → *Comp vouchers* (event managers only): named guests, an unnamed ba
 meals/drinks for an existing attendee. *Generate & print* returns the ticket PDF (with a COMP badge);
 *Generate & email* sends the PDFs to one address or to each guest. Batches are listed under
 Events → Vouchers → Comp Batches; comps count in every total and have a *Complimentary* filter.
+
+## Website home page (`/`)
+
+A single-screen landing page for the published event (`views/website_home.xml`, styles in
+`static/src/website/home.scss`, scoped under `.o_ilri_home`). Screenshots: `docs/home-page/`.
+
+- **Which event:** the next published event that has not ended, else the latest published one.
+- **Headline:** the event's **Theme** (Events → Configuration → Event details), e.g.
+  `One ILRI, | Many Cultures!`. The part after `|` is shown in maroon italics. Empty: the event name.
+- **Date, time, venue:** from the event, in its time zone (`12:00 noon – 7:00 pm`); the venue is the
+  event address's name and city.
+- **Header and footer:** Odoo's own header, footer and "Powered by Odoo" are hidden on this page
+  only (page properties). Other website pages are unchanged.
+- **Page title and description:** set on the page record (`website.page`, Promote → Optimize SEO
+  in the website editor). The record is `noupdate`, so edits made there survive upgrades.
+- **Installing it** makes it the default website's page at `/`. An older home page of that website,
+  e.g. one edited in the website builder, is kept at `/home-previous`. If **Website → Settings →
+  Homepage URL** is set, Odoo serves that URL instead: clear it.
 
 ## Field names
 

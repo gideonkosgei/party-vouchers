@@ -1,0 +1,184 @@
+// Website home page (/): single-screen landing page. Everything is scoped under .o_ilri_home,
+// so the rest of the website keeps its own look. Fonts are bundled in the module
+// ('ILRI Inter' is declared in theme/ilri_theme.scss).
+
+@font-face {
+    font-family: 'ILRI Cormorant';
+    src: url('/ilri_event_voucher/static/src/fonts/CormorantGaramond-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'ILRI Cormorant';
+    src: url('/ilri_event_voucher/static/src/fonts/CormorantGaramond-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'ILRI Cormorant';
+    src: url('/ilri_event_voucher/static/src/fonts/CormorantGaramond-MediumItalic.ttf') format('truetype');
+    font-weight: 500;
+    font-style: italic;
+    font-display: swap;
+}
+
+$o-ilri-home-bg: #FBF8F3;
+$o-ilri-home-ink: #2A2320;
+$o-ilri-home-maroon: #79211C;
+// The design's #8C8077 is 3.6:1 on the background; this darker shade of the same hue reaches 4.67:1.
+$o-ilri-home-muted: #7A6E65;
+$o-ilri-home-gold: #D9C29A;
+$o-ilri-home-serif: 'ILRI Cormorant', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+$o-ilri-home-sans: 'ILRI Inter', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+.o_ilri_home {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: $o-ilri-home-bg;
+    color: $o-ilri-home-ink;
+    font-family: $o-ilri-home-sans;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+
+    p, h1, dl, dd { margin: 0; }
+
+    .o_ilri_home_header,
+    .o_ilri_home_main,
+    .o_ilri_home_footer {
+        width: 100%;
+        max-width: 1200px + 2 * 24px;
+        margin: 0 auto;
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+
+    // ------------------------------------------------------------ header
+    .o_ilri_home_header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-top: 32px;
+        padding-bottom: 32px;
+    }
+    .o_ilri_home_brand {
+        display: inline-flex;
+        img { display: block; height: 40px; width: auto; }
+        &:focus-visible { outline: 2px solid $o-ilri-home-ink; outline-offset: 3px; border-radius: 4px; }
+    }
+    .o_ilri_home_signin {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 22px;
+        border: 1.5px solid $o-ilri-home-ink;
+        border-radius: 999px;
+        background: transparent;
+        color: $o-ilri-home-ink;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color .15s ease, color .15s ease;
+        &:hover { background: $o-ilri-home-ink; color: $o-ilri-home-bg; }
+        &:focus { outline: none; }
+        &:focus-visible { outline: 2px solid $o-ilri-home-ink; outline-offset: 3px; }
+    }
+    .o_ilri_home_icon { flex: none; width: 16px; height: 16px; }
+
+    // ------------------------------------------------------------ main
+    .o_ilri_home_main {
+        flex: 1 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-top: 48px;
+        padding-bottom: 72px;
+        text-align: center;
+    }
+    .o_ilri_home_eyebrow {
+        color: $o-ilri-home-muted;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: .26em;
+        text-transform: uppercase;
+    }
+    .o_ilri_home_title {
+        margin-top: 28px;
+        color: $o-ilri-home-ink;
+        font-family: $o-ilri-home-serif;
+        font-size: clamp(56px, 9vw, 120px);
+        font-weight: 600;
+        line-height: .95;
+        letter-spacing: 0;
+    }
+    .o_ilri_home_title_line { display: block; }
+    .o_ilri_home_title_accent {
+        color: $o-ilri-home-maroon;
+        font-style: italic;
+        font-weight: 500;
+    }
+    .o_ilri_home_divider {
+        width: 72px;
+        height: 1.5px;
+        margin: 40px auto;
+        background: $o-ilri-home-gold;
+    }
+    .o_ilri_home_details {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 16px 56px;
+    }
+    .o_ilri_home_detail {
+        dt {
+            color: $o-ilri-home-muted;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+        }
+        dd {
+            margin-top: 8px;
+            color: $o-ilri-home-ink;
+            font-family: $o-ilri-home-serif;
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1.15;
+        }
+    }
+
+    // ------------------------------------------------------------ footer
+    .o_ilri_home_footer {
+        padding-top: 24px;
+        padding-bottom: 24px;
+        color: $o-ilri-home-muted;
+        font-size: 13px;
+        text-align: center;
+    }
+    .o_ilri_home_band {
+        flex: none;
+        height: 6px;
+        background: repeating-linear-gradient(90deg, #E9D9B8 0 18px, #F3E9D6 18px 26px, #D9C29A 26px 34px, #F3E9D6 34px 40px);
+    }
+
+    // ------------------------------------------------------------ phones
+    @media (max-width: 480px) {
+        .o_ilri_home_header { flex-wrap: nowrap; padding-top: 20px; padding-bottom: 20px; gap: 12px; }
+        .o_ilri_home_brand img { height: 32px; }
+        .o_ilri_home_signin { padding: 0 16px; font-size: 14px; }
+        .o_ilri_home_main { padding-top: 32px; padding-bottom: 48px; }
+        .o_ilri_home_eyebrow { font-size: 12px; letter-spacing: .2em; }
+        .o_ilri_home_title { font-size: clamp(44px, 14vw, 56px); }
+        .o_ilri_home_details { flex-direction: column; gap: 20px; }
+        .o_ilri_home_detail dd { font-size: 24px; }
+    }
+}

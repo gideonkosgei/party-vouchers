@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- The website home page (/): a single-screen landing page for the published event.
+         Odoo's own header and footer are hidden on this page only (website.page header/footer_visible). -->
+    <template id="ilri_home" name="ILRI Staff Celebration (home page)">
+        <t t-call="website.layout">
+            <t t-set="pageName" t-value="'ilri_home'"/>
+            <t t-set="ilri_event" t-value="request.env['event.event']._ilri_home_event()"/>
+            <t t-set="v" t-value="ilri_event._ilri_home_values() if ilri_event else {}"/>
+            <t t-set="theme_lines" t-value="v.get('theme_lines') or ['One ILRI,', 'Many Cultures!']"/>
+            <div id="wrap" class="o_ilri_home">
+                <div class="o_ilri_home_header">
+                    <a href="/" class="o_ilri_home_brand">
+                        <img src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo.png"
+                             alt="ILRI, a CGIAR Research Center" width="143" height="40"/>
+                    </a>
+                    <t t-if="request.env.user._is_public()">
+                        <a href="/web/login" class="o_ilri_home_signin">
+                            <t t-call="ilri_event_voucher.ilri_home_person_icon"/>
+                            <span>Sign in</span>
+                        </a>
+                    </t>
+                    <t t-else="">
+                        <a href="/my" class="o_ilri_home_signin">
+                            <t t-call="ilri_event_voucher.ilri_home_person_icon"/>
+                            <span>My account</span>
+                        </a>
+                    </t>
+                </div>
+
+                <main class="o_ilri_home_main">
+                    <p class="o_ilri_home_eyebrow"><t t-if="v.get('year')"><t t-esc="v['year']"/> </t>ILRI Kenya End-of-Year Staff Celebration</p>
+                    <h1 class="o_ilri_home_title">
+                        <span class="o_ilri_home_title_line" t-esc="theme_lines[0]"/>
+                        <span t-if="len(theme_lines) &gt; 1" class="o_ilri_home_title_line o_ilri_home_title_accent"
+                              t-esc="' '.join(theme_lines[1:])"/>
+                    </h1>
+                    <t t-if="v.get('date') or v.get('time') or v.get('venue')">
+                        <div class="o_ilri_home_divider" aria-hidden="true"/>
+                        <dl class="o_ilri_home_details">
+                            <div t-if="v.get('date')" class="o_ilri_home_detail">
+                                <dt>Date</dt>
+                                <dd t-esc="v['date']"/>
+                            </div>
+                            <div t-if="v.get('time')" class="o_ilri_home_detail">
+                                <dt>Time</dt>
+                                <dd t-esc="v['time']"/>
+                            </div>
+                            <div t-if="v.get('venue')" class="o_ilri_home_detail">
+                                <dt>Venue</dt>
+                                <dd t-esc="v['venue']"/>
+                            </div>
+                        </dl>
+                    </t>
+                </main>
+
+                <div class="o_ilri_home_footer">
+                    <p>International Livestock Research Institute · a CGIAR Research Center</p>
+                </div>
+                <div class="o_ilri_home_band" aria-hidden="true"/>
+            </div>
+        </t>
+    </template>
+
+    <template id="ilri_home_person_icon" name="ILRI home: person icon">
+        <svg class="o_ilri_home_icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="8" cy="5" r="3"/>
+            <path d="M2.5 14.5c.8-2.9 3-4.5 5.5-4.5s4.7 1.6 5.5 4.5"/>
+        </svg>
+    </template>
+
+    <!-- noupdate: SEO or visibility tweaks made on the website survive module upgrades. -->
+    <data noupdate="1">
+        <record id="ilri_home_page" model="website.page">
+            <field name="url">/</field>
+            <field name="website_id" ref="website.default_website"/>
+            <field name="view_id" ref="ilri_home"/>
+            <field name="is_published" eval="True"/>
+            <field name="header_visible" eval="False"/>
+            <field name="footer_visible" eval="False"/>
+            <field name="website_meta_title">ILRI Staff Celebration 2026</field>
+            <field name="website_meta_description">2026 ILRI Kenya End-of-Year Staff Celebration · One ILRI, Many Cultures! · Friday 11 December 2026, Kibaki Grounds, ILRI Nairobi Campus.</field>
+        </record>
+    </data>
+    <!-- Every install/upgrade: an older home page of the same website (e.g. edited in the website builder)
+         moves to /home-previous, so this page is the one served at /. -->
+    <function model="website.page" name="_ilri_claim_home">
+        <value eval="[ref('ilri_home_page')]"/>
+    </function>
+</odoo>

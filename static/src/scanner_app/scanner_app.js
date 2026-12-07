@@ -169,6 +169,7 @@ export class IlriScanner extends Component {
                 beverage: extra.beverage || null,
                 quantity: extra.quantity || null,
                 serve_more: Boolean(extra.serveMore),
+                confirm: Boolean(extra.confirm),
             });
             if (result.status === "choose") {
                 result.actions = ["meal", "drinks"];
@@ -253,6 +254,13 @@ export class IlriScanner extends Component {
                     source: last.source,
                     beverage: value && value.beverage,
                     quantity: value && value.quantity,
+                });
+            case "confirm_redeem":
+                // CONFIRM LAST MEAL / DRINK: staff confirmed the guest's last item
+                return this.scan(result.code || last.code, {
+                    type: last.type || result.voucher_type,
+                    source: last.source,
+                    confirm: true,
                 });
             case "serve_more":
                 // ALREADY SERVED JUST NOW: open the quantity step again (the repeat-scan check is skipped)

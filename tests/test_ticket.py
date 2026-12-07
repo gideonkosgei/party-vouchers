@@ -14,6 +14,7 @@ class TestTicket(HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.env['ir.config_parameter'].sudo().set_param('web.base.url', 'https://events.ilri.org')
         cls.venue = cls.env['res.partner'].create({'name': 'Tamarind Gardens', 'street': 'Langata Road',
                                                    'city': 'Nairobi'})
@@ -109,6 +110,7 @@ class TestPremiumTicket(HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.env['ir.config_parameter'].sudo().set_param('web.base.url', 'https://events.ilri.org')
         cls.venue = cls.env['res.partner'].create({'name': 'Tamarind Gardens', 'city': 'Nairobi', 'street': 'Langata Road'})
         cls.event = cls.env['event.event'].create({

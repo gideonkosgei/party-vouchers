@@ -62,6 +62,7 @@ class TestQrTokens(PinSetup, TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.setup_event()
         cls.env['ir.config_parameter'].sudo().set_param('web.base.url', 'https://events.ilri.org')
         cls.Redemption = cls.env['ilri.voucher.redemption']
@@ -207,6 +208,7 @@ class TestQrLinkHttp(PinSetup, HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.setup_event()
         cls.base = '/voucher/scan/' + cls.event._ilri_scan_slug()
 
@@ -372,6 +374,7 @@ class TestRegistrationDesk(PinSetup, TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.setup_event()
         cls.env['ir.config_parameter'].sudo().set_param('web.base.url', 'https://events.ilri.org')
         Reg = cls.env['event.registration']

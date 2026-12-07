@@ -43,7 +43,7 @@ SUCCESS = {'checked_in', 'meal_redeemed', 'drink_redeemed', 'drink_final'}
 REJECTED = {'already_redeemed', 'allowance_exhausted', 'already_checked_in', 'invalid_code', 'wrong_event',
             'cancelled', 'not_eligible', 'checkin_required'}
 ATTENTION = {'not_checked_in', 'wrong_station', 'duplicate_scan', 'outside_hours'}
-QUESTIONS = {'choose_drink', 'choose_quantity'}   # asked before serving; nothing is recorded
+QUESTIONS = {'choose_drink', 'choose_quantity', 'confirm_last'}   # asked before serving; nothing is recorded
 # kept for reports and filters made before the status catalogue
 REJECT_REASONS = [
     ('already_redeemed', 'Already redeemed'),
@@ -271,7 +271,7 @@ class IlriVoucherRedemption(models.Model):
     @api.model
     def redeem(self, code, voucher_type=None, station_id=None, event_id=None, check_in=False,
                override_reason=None, device_time=None, source=None, beverage=None, quantity=None,
-               serve_more=False):
+               serve_more=False, confirm=False):
         """Scan one code. Every attempt is recorded, whatever the outcome.
 
         :param code: the raw QR value
@@ -288,6 +288,9 @@ class IlriVoucherRedemption(models.Model):
             gets the "SERVE HOW MANY?" question when more than one drink is left.
         :param serve_more: "Serve more" after ALREADY SERVED JUST NOW: skip the repeat-scan check and
             ask how many (even when one drink is left)
+        :param confirm: the answer to CONFIRM LAST MEAL / DRINK: serve the guest's last item. Without it,
+            and when the event's "Confirm the Last Meal or Drink" is on, a scan that would use the last
+            item only asks (status confirm_last) and records nothing.
         :param source: how the code arrived: camera, link, keyboard, manual (scanners) or backoffice.
             Old plain codes are refused from scanners after the event's cut-off date.
         :return: dict with status, severity, title, message, attendee, allowance, history,
@@ -302,6 +305,8 @@ class IlriVoucherRedemption(models.Model):
         code = raw_code = (code or '').strip()
         requested_quantity = quantity
         backoffice_call = beverage == 'registered'
+        # a tap already said "serve": check in & serve, redeem anyway, a picked quantity
+        deliberate = bool(confirm or check_in or override_reason or backoffice_call)
         if voucher_type == 'drink':
             voucher_type = 'drinks'
         voucher_type = voucher_type if voucher_type in VOUCHER_LABELS else None
@@ -562,6 +567,10 @@ class IlriVoucherRedemption(models.Model):
                 # another station served some meanwhile: confirm the smaller number, never serve part silently
                 return self._ilri_serve_step(finish, registration, allowance, used, most, options,
                                              ask_beverage, beverage, only_left=True)
+            if used + quantity >= allowance and event.ilri_confirm_last_item and not deliberate \
+                    and not requested_quantity:
+                label = dict(options).get(registration.drink_choice or registration.drink_preference, '')
+                return self._ilri_confirm_last_step(finish, registration, 'drinks', used + 1, allowance, label)
             if ask_beverage:
                 if beverage not in dict(options):
                     raise UserError(_("Unknown beverage: %s", beverage))
@@ -585,6 +594,10 @@ class IlriVoucherRedemption(models.Model):
         override = {'is_override': True, 'override_reason': override_reason} if override_reason else {}
         number = used + 1
         if kind == 'meal':
+            if number >= allowance and event.ilri_confirm_last_item and not deliberate:
+                return self._ilri_confirm_last_step(finish, registration, 'meal', number, allowance,
+                                                    registration._ilri_meal_label() if registration.meal_preference
+                                                    else '')
             status = 'meal_redeemed'
             title = _("MEAL SERVED") if allowance == 1 else _("MEAL %(n)s OF %(total)s SERVED", n=number, total=allowance)
             subtitle = _("Serve: %s", registration._ilri_meal_label() + ' ' + _('plate')) \
@@ -621,6 +634,24 @@ class IlriVoucherRedemption(models.Model):
                                   'registered': registration._ilri_drink_label() or _("Not specified"),
                                   'changed': bool(registration.drink_choice_changed)}
         result['quantity'] = quantity
+        return result
+
+    def _ilri_confirm_last_step(self, finish, registration, kind, number, allowance, label=''):
+        """CONFIRM LAST MEAL / DRINK: the scan would use the guest's last item. Redeems nothing; staff
+        confirm with a tap (redeem(..., confirm=True)) or cancel."""
+        if kind == 'meal':
+            title = _("CONFIRM LAST MEAL") if allowance > 1 else _("CONFIRM MEAL")
+            what = _("Meal %(n)s of %(total)s", n=number, total=allowance) if allowance > 1 else _("Their only meal")
+            button = _("Confirm & serve meal")
+        else:
+            title = _("CONFIRM LAST DRINK") if allowance > 1 else _("CONFIRM DRINK")
+            what = _("Drink %(n)s of %(total)s", n=number, total=allowance) if allowance > 1 else _("Their only drink")
+            button = _("Confirm & serve drink")
+        subtitle = _("%(what)s%(label)s · nothing left after this. Confirm to record it, or cancel.",
+                     what=what, label=(' · %s' % label) if label else '')
+        result = finish('confirm_last', registration, kind, subtitle, title, subtitle, log=False,
+                        actions=['confirm_redeem'])
+        result['confirm_label'] = button
         return result
 
     def _ilri_serve_step(self, finish, registration, allowance, used, most, options, ask_beverage, beverage,

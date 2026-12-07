@@ -13,6 +13,7 @@ class TestScanStatuses(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.classPatch(type(cls.env['ilri.voucher.redemption']), '_ilri_duplicate_window', lambda self, event=None: 0)
         now = fields.Datetime.now()
         cls.event = cls.env['event.event'].create({
@@ -204,6 +205,7 @@ class TestFourFieldRegistration(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.event = cls.env['event.event'].create({
             'name': 'Staff Party', 'date_begin': datetime(2030, 12, 13, 13), 'date_end': datetime(2030, 12, 13, 20),
             'ilri_drink_allowance_ids': [(0, 0, {'beverage': 'Beer', 'drinks': 4})],

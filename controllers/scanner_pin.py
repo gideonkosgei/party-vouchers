@@ -273,13 +273,13 @@ class IlriScannerPin(http.Controller):
 
     @http.route('/voucher/scan/<string:slug>/redeem', type='json', auth='public', methods=['POST'])
     def scanner_redeem(self, slug, code=None, check_in=False, device_time=None, voucher_type=None, source=None,
-                       beverage=None, quantity=None, serve_more=False):
+                       beverage=None, quantity=None, serve_more=False, confirm=False):
         return self._answer(self._do_redeem, slug, code=code, check_in=check_in, device_time=device_time,
                             voucher_type=voucher_type, source=source, beverage=beverage, quantity=quantity,
-                            serve_more=serve_more)
+                            serve_more=serve_more, confirm=confirm)
 
     def _do_redeem(self, slug, code=None, check_in=False, device_time=None, voucher_type=None, source=None,
-                   beverage=None, quantity=None, serve_more=False):
+                   beverage=None, quantity=None, serve_more=False, confirm=False):
         event, session = self._guard(slug)
         scanner, station = session.scanner_id, session.station_id
         if not station or station not in self._stations(scanner):
@@ -297,12 +297,13 @@ class IlriScannerPin(http.Controller):
         result = self._scan_env(session).redeem(
             (code or '')[:256], voucher_type, station.id, event_id=event.id, check_in=bool(check_in),
             device_time=device_time, source=source if source in ('camera', 'phone_link', 'keyboard', 'manual') else 'manual',
-            beverage=beverage, quantity=quantity, serve_more=bool(serve_more))
+            beverage=beverage, quantity=quantity, serve_more=bool(serve_more), confirm=bool(confirm))
         scanner.write({'last_used_datetime': fields.Datetime.now(), 'last_station_id': station.id})
         # actions that need the back office are not offered on the public page
         result['actions'] = [a for a in result.get('actions') or [] if a in ('undo', 'check_in_and_serve', 'meal',
                                                                            'drinks', 'retry', 'serve',
-                                                                           'scan_again', 'enter_code', 'serve_more')]
+                                                                           'scan_again', 'enter_code', 'serve_more',
+                                                                           'confirm_redeem')]
         if result.get('status') == 'choose':
             result['actions'] = ['meal', 'drinks']
         return result

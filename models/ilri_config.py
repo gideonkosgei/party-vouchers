@@ -16,7 +16,7 @@ from .event_event import ILRI_SETTINGS
 from .event_registration import COMP_CATEGORIES
 
 # extra event fields edited on the page (besides ILRI_SETTINGS)
-DETAIL_FIELDS = ['name', 'date_begin', 'date_end', 'date_tz', 'seats_max', 'seats_limited']
+DETAIL_FIELDS = ['name', 'date_begin', 'date_end', 'date_tz', 'seats_max', 'seats_limited', 'ilri_theme']
 ROLES = [
     # key, label, group, what it can do
     ('viewer', 'Viewer', 'ilri_event_voucher.group_ilri_viewer', 'Sees the dashboard and attendees. Changes nothing.'),

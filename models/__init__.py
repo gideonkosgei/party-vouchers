@@ -11,3 +11,4 @@ from . import mail_mail
 from . import website_registration
 from . import voucher_scanner
 from . import ilri_config
+from . import website_page

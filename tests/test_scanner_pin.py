@@ -42,6 +42,7 @@ class TestScannerPin(PinSetup, TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.setup_event()
         cls.Scanner = cls.env['ilri.voucher.scanner'].sudo()
 
@@ -150,6 +151,7 @@ class TestScannerPinHttp(PinSetup, HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.setup_event()
         cls.base = '/voucher/scan/' + cls.event._ilri_scan_slug()
 
@@ -221,6 +223,7 @@ class TestScannerExpiry(PinSetup, TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.setup_event()
         cls.Event = cls.event.with_user(cls.manager)
 

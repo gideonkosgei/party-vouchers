@@ -30,6 +30,7 @@ ILRI_SETTINGS = [
     'ilri_day_before_hour', 'ilri_archive_after',
     'ilri_pin_max_tries', 'ilri_pin_lock_minutes', 'ilri_idle_lock_minutes',
     'ilri_confirm_before_redeem', 'ilri_legacy_codes_until', 'ilri_max_drinks_per_scan',
+    'ilri_confirm_last_item',
 ]
 SOURCE_SHORT = {'camera': 'Camera', 'phone_link': 'Phone link', 'keyboard': 'Scanner gun', 'manual': 'Typed',
                 'backoffice': 'Back office'}
@@ -99,6 +100,10 @@ class EventEvent(models.Model):
         for event in self:
             if event.ilri_require_checkin != (event.ilri_before_checkin != 'allow'):
                 event.ilri_before_checkin = 'check_in_here' if event.ilri_require_checkin else 'allow'
+    ilri_theme = fields.Char(
+        'Theme', translate=True,
+        help="The headline of the website home page. A | breaks the line, and the part after it is shown in "
+             "maroon italics, e.g. 'One ILRI, | Many Cultures!'. Empty: the event name.")
     ilri_dress_code = fields.Char('Dress Code', default='Gen Z vibes. Bring your best drip', translate=True)
     ilri_meal_limit = fields.Integer('Caterer Meal Limit', help="Most meals the caterer can serve (0: no limit).")
     ilri_drink_limit = fields.Integer('Caterer Drink Limit', help="Most drinks the bar can serve (0: no limit).")
@@ -161,6 +166,10 @@ class EventEvent(models.Model):
     ilri_confirm_before_redeem = fields.Boolean(
         'Confirm Before Redeeming',
         help="When a staff phone opens a QR link, show the result and wait for a tap on Redeem.")
+    ilri_confirm_last_item = fields.Boolean(
+        'Confirm the Last Meal or Drink', default=True,
+        help="When a scan would use a guest's last meal or last drink, the scanner shows CONFIRM LAST MEAL / "
+             "DRINK and records nothing until staff tap Confirm & serve. Off: the last item is served on the scan.")
     ilri_legacy_codes_until = fields.Datetime(
         'Accept Old Codes Until',
         help="The in-app reader accepts the old plain codes (ticket barcode, -MEAL, -DRINKS) until this "
@@ -254,6 +263,48 @@ class EventEvent(models.Model):
         opens = self.date_begin - timedelta(minutes=(self.ilri_doors_open_minutes or 0) + 60 * 24) \
             if self.date_begin else False
         return opens, self._ilri_pin_expiry()
+
+    # ------------------------------------------------------------ website home page (/)
+    @api.model
+    def _ilri_home_event(self):
+        """The event the home page announces: the next published event that has not ended, else the
+        latest published one. Read as superuser: the page is public."""
+        Event = self.sudo().with_context(active_test=True)
+        domain = [('website_published', '=', True)]
+        website = self.env['website'].get_current_website() if 'website' in self.env else False
+        if website:
+            domain += website.website_domain()
+        return Event.search(domain + [('date_end', '>=', fields.Datetime.now())], order='date_begin asc', limit=1) \
+            or Event.search(domain, order='date_begin desc', limit=1)
+
+    def _ilri_home_values(self):
+        """Headline, date, time and venue for the home page, in the event's time zone."""
+        self.ensure_one()
+        tz = self.date_tz or 'UTC'
+        lines = [part.strip() for part in (self.ilri_theme or '').split('|') if part.strip()] or [self.name or '']
+        begin = self.date_begin and pytz.utc.localize(self.date_begin).astimezone(pytz.timezone(tz))
+        end = self.date_end and pytz.utc.localize(self.date_end).astimezone(pytz.timezone(tz))
+
+        def clock(moment):
+            """'12:00 noon', '7:00 pm', '12:00 midnight', '9:30 am'."""
+            if moment.hour == 12 and moment.minute == 0:
+                return _('12:00 noon')
+            if moment.hour == 0 and moment.minute == 0:
+                return _('12:00 midnight')
+            return '%d:%02d %s' % (moment.hour % 12 or 12, moment.minute, 'am' if moment.hour < 12 else 'pm')
+
+        address = self.address_id
+        company = (self.company_id or self.env.company).partner_id
+        # the event's own venue name; a venue set to the company's address shows its street instead
+        own = address and (address == company or address.commercial_partner_id == company)
+        parts = (address.street, address.city) if own else (address.name, address.city)
+        return {
+            'year': begin.strftime('%Y') if begin else '',
+            'theme_lines': lines,
+            'date': format_date(self.env, begin.date(), date_format='EEEE, d MMMM y') if begin else '',
+            'time': '%s – %s' % (clock(begin), clock(end)) if begin and end else '',
+            'venue': ', '.join(p.strip() for p in parts if p and p.strip()) if address else '',
+        }
 
     def _ilri_caption(self):
         """'STAFF PARTY 2026': the name, with the year when the name does not carry it."""

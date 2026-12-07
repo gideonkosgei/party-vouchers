@@ -11,6 +11,7 @@ class TestDeleteEventData(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.default'].set('event.event', 'ilri_confirm_last_item', False)   # these tests serve on the scan
         cls.classPatch(type(cls.env['ilri.voucher.redemption']), '_ilri_duplicate_window', lambda self, event=None: 0)
         cls.env['ir.default'].set('event.event', 'ilri_enforce_hours', False)
         cls.event = cls.env['event.event'].create({

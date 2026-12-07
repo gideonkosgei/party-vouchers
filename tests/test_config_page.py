@@ -79,7 +79,7 @@ class TestDeleteDataBrowser(HttpCase):
                       groups='base.group_user,base.group_system,event.group_event_manager')
         event = self.env['event.event'].create({
             'name': 'Delete Party', 'date_begin': datetime(2030, 12, 13, 13), 'date_end': datetime(2030, 12, 13, 20),
-            'ilri_enforce_hours': False})
+            'ilri_enforce_hours': False, 'ilri_confirm_last_item': False})
         reg = self.env['event.registration'].create({'event_id': event.id, 'name': 'Amina', 'state': 'open'})
         self.env['ilri.voucher.redemption'].redeem(reg.barcode + '-MEAL', None, None, event_id=event.id)
         self.assertEqual(reg.meal_count, 1)

@@ -119,6 +119,11 @@
                     <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main"
                             t-att-disabled="serveDisabled" t-on-click="confirmServe" t-esc="serveLabel"/>
                 </t>
+                <t t-elif="(r.actions || []).includes('confirm_redeem')">
+                    <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-cancel" t-on-click="() => props.onNext()">Cancel</button>
+                    <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main"
+                            t-on-click="() => this.act('confirm_redeem')" t-esc="r.confirm_label or 'Confirm &amp; serve'"/>
+                </t>
                 <t t-elif="state.askReason">
                     <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-cancel" t-on-click="() => (state.askReason = false)">Back</button>
                     <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main" t-on-click="confirmOverride"
