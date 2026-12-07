@@ -41,4 +41,6 @@ class TestHomePage(HttpCase):
     def test_other_pages_keep_header_and_footer(self):
         html = self.url_open('/contactus').text
         self.assertNotRegex(html, r'id="top"[^>]*d-none')
-        self.assertNotIn('o_ilri_home', html)
+        self.assertNotIn('class="o_ilri_home"', html, "the home page layout is not used on other pages")
+        self.assertIn('o_ilri_site_footer', html)
+        self.assertNotIn('Powered by', html)

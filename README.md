@@ -378,6 +378,33 @@ A single-screen landing page for the published event (`views/website_home.xml`, 
 - **Installing it** makes it the default website's page at `/`. An older home page of that website,
   e.g. one edited in the website builder, is kept at `/home-previous`. If **Website → Settings →
   Homepage URL** is set, Odoo serves that URL instead: clear it.
+- **Other website pages** (Events, Contact us...) keep Odoo's header but get one ILRI footer line and
+  the sand band instead of Odoo's sample footer, with no copyright bar or "Powered by Odoo".
+
+## Staff sign-in (`/web/login`)
+
+Only event staff (internal users) sign in. Guests use their QR voucher, scanners use the PIN
+screen (`/voucher/scan`), linked under the sign-in card. Templates: `views/login_templates.xml`,
+styles: `static/src/website/login.scss`, Show/Hide toggle: `static/src/website/login.js`.
+Screenshots: `docs/login-page/`.
+
+- **Look:** the home page frame (logo, "← Back to home", footer line, band) without Odoo's header
+  and footer. The reset-password and set-password pages use the same frame. No database selector,
+  no "Log in as superuser", no sign-up link.
+- **Errors:** a wrong email or password shows "Email or password is incorrect."
+- **No customer accounts:** a portal user with the right password gets "This sign-in is for event
+  staff only." and no session (`models/res_users.py`, applies to every way of signing in). Password
+  reset is refused for portal-only logins.
+- **No sign-up:** `/web/signup` goes to `/web/login`, except invitation links of internal users
+  (so new staff can set their password).
+- **No portal pages:** `/my` and `/my/home` send signed-in staff to the back office (`/odoo`).
+- **Settings applied on every install and upgrade** (`website._ilri_staff_only_setup`):
+  Website → Settings → Customer Account = **On invitation**; system parameters
+  `auth_signup.invitation_scope = b2b` and `auth_signup.allow_uninvited = False`; the ILRI logo
+  replaces Odoo's "YourLogo" placeholder (a logo uploaded in Website settings is kept); the sample
+  phone and email in the website header are switched off.
+- **Not changed:** the body of the Contact us page still has Odoo's sample address
+  ("My Company", +1 555-555-5556). Edit it in the website editor, or unpublish the page.
 
 ## Field names
 

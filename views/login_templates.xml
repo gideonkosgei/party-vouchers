@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Staff sign-in. web.login_layout is the frame of every sign-in page (sign in, reset password,
+         set password, two-factor code): the light ILRI look of the home page, without Odoo's website
+         header and footer. Priority 30: applied after website.login_layout (20). -->
+    <template id="ilri_login_layout" inherit_id="web.login_layout" priority="30" name="ILRI: staff sign-in frame">
+        <xpath expr="t" position="replace">
+            <t t-call="website.layout">
+                <t t-set="no_header" t-value="True"/>
+                <t t-set="no_footer" t-value="True"/>
+                <t t-set="pageName" t-value="'ilri_login'"/>
+                <t t-set="ilri_event" t-value="request.env['event.event']._ilri_home_event()"/>
+                <t t-set="ilri_year" t-value="ilri_event and ilri_event._ilri_home_values().get('year') or ''"/>
+                <div id="wrap" class="o_ilri_home o_ilri_login">
+                    <div class="o_ilri_home_header">
+                        <a href="/" class="o_ilri_home_brand">
+                            <img src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo.png"
+                                 alt="ILRI, a CGIAR Research Center" width="143" height="40"/>
+                        </a>
+                        <a href="/" class="o_ilri_login_back"><span aria-hidden="true">←</span> Back to home</a>
+                    </div>
+
+                    <main class="o_ilri_login_main">
+                        <div class="o_ilri_login_block">
+                            <p class="o_ilri_home_eyebrow o_ilri_login_eyebrow">Staff Celebration <t t-esc="ilri_year"/></p>
+                            <h1 class="o_ilri_login_title">
+                                <t t-esc="ilri_login_title or 'Staff'"/>
+                                <em t-esc="ilri_login_accent or 'sign in'"/>
+                            </h1>
+                            <p class="o_ilri_login_subtitle"
+                               t-esc="ilri_login_subtitle or 'For the organising committee and event staff.'"/>
+
+                            <div class="o_ilri_login_card">
+                                <t t-out="0"/>
+                            </div>
+
+                            <p class="o_ilri_login_pin">
+                                Scanning at the gate, food counter or bar?<br/>
+                                <a href="/voucher/scan">Use your 4-digit PIN instead</a>
+                            </p>
+                        </div>
+                    </main>
+
+                    <div class="o_ilri_home_footer">
+                        <p>International Livestock Research Institute · a CGIAR Research Center</p>
+                    </div>
+                    <div class="o_ilri_home_band" aria-hidden="true"/>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- The sign-in form. Priority 999: applied after the other modules' changes to web.login (sign-up
+         link, passkey, OAuth, database selector, "Log in as superuser"), which this form replaces. -->
+    <template id="ilri_login" inherit_id="web.login" priority="999" name="ILRI: staff sign-in form">
+        <xpath expr="//owl-component[@name='web.user_switch']" position="replace"/>
+        <xpath expr="//form" position="replace">
+            <form class="oe_login_form o_ilri_login_form" role="form" action="/web/login" method="post"
+                  onsubmit="this.action = '/web/login' + location.hash">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                <div class="o_ilri_login_field">
+                    <label for="login" class="o_ilri_login_label">Work email</label>
+                    <input type="text" name="login" id="login" class="o_ilri_login_input" t-att-value="login"
+                           placeholder="name@cgiar.org" required="required" autocapitalize="off" spellcheck="false"
+                           autocomplete="username" inputmode="email"
+                           t-att-autofocus="None if login else 'autofocus'"/>
+                </div>
+
+                <div class="o_ilri_login_field">
+                    <div class="o_ilri_login_label_row">
+                        <label for="password" class="o_ilri_login_label">Password</label>
+                        <a t-if="reset_password_enabled" class="o_ilri_login_forgot"
+                           t-attf-href="/web/reset_password?{{ keep_query() }}">Forgot password?</a>
+                    </div>
+                    <div class="o_ilri_login_password">
+                        <input type="password" name="password" id="password" class="o_ilri_login_input"
+                               required="required" autocomplete="current-password" maxlength="4096"
+                               t-att-autofocus="'autofocus' if login else None"/>
+                        <button type="button" class="o_ilri_pw_toggle" aria-controls="password"
+                                aria-pressed="false" aria-label="Show password">Show</button>
+                    </div>
+                </div>
+
+                <p t-if="error" class="o_ilri_login_error" role="alert">
+                    <span class="o_ilri_login_error_icon" aria-hidden="true">✕</span>
+                    <span t-esc="error"/>
+                </p>
+                <p t-if="message" class="o_ilri_login_message" role="status" t-esc="message"/>
+
+                <button type="submit" class="o_ilri_login_submit">Sign in</button>
+
+                <input type="hidden" name="type" value="password"/>
+                <input type="hidden" name="redirect" t-att-value="redirect"/>
+            </form>
+        </xpath>
+    </template>
+
+    <!-- Same frame, own headings, for the reset-password and set-password (invitation) pages. -->
+    <template id="ilri_reset_password" inherit_id="auth_signup.reset_password" name="ILRI: reset password headings">
+        <xpath expr="//t[@t-call='web.login_layout']" position="inside">
+            <t t-set="ilri_login_title" t-value="'Reset your'"/>
+            <t t-set="ilri_login_accent" t-value="'password'"/>
+            <t t-set="ilri_login_subtitle" t-value="'For event staff accounts. We email you a link to set a new one.'"/>
+        </xpath>
+    </template>
+    <template id="ilri_signup" inherit_id="auth_signup.signup" name="ILRI: set password headings">
+        <xpath expr="//t[@t-call='web.login_layout']" position="inside">
+            <t t-set="ilri_login_title" t-value="'Set your'"/>
+            <t t-set="ilri_login_accent" t-value="'password'"/>
+            <t t-set="ilri_login_subtitle" t-value="'You were invited to the event staff team.'"/>
+        </xpath>
+    </template>
+
+    <!-- Every public page: one ILRI footer line and the sand band instead of Odoo's sample footer
+         (sample address, phone, email, social links), and no copyright bar or "Powered by Odoo". -->
+    <template id="ilri_site_footer" inherit_id="website.footer_custom" name="ILRI: site footer">
+        <xpath expr="//div[@id='footer']" position="replace">
+            <div id="footer" class="o_ilri_site_footer" t-if="not no_footer">
+                <p>International Livestock Research Institute · a CGIAR Research Center</p>
+                <div class="o_ilri_home_band" aria-hidden="true"/>
+            </div>
+        </xpath>
+    </template>
+    <template id="ilri_no_copyright" inherit_id="web.frontend_layout" name="ILRI: no copyright bar">
+        <xpath expr="//div[hasclass('o_footer_copyright')]" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
+
+    <!-- Customer accounts on invitation only, no free sign-up, ILRI logo instead of 'YourLogo'. -->
+    <function model="website" name="_ilri_staff_only_setup"/>
+</odoo>

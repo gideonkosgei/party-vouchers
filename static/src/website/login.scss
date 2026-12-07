@@ -1,0 +1,217 @@
+// Staff sign-in pages (/web/login, reset and set password) and the site-wide ILRI footer.
+// The frame reuses the home page classes (.o_ilri_home header, footer, band: home.scss);
+// everything here is scoped under .o_ilri_login or .o_ilri_site_footer.
+
+$o-ilri-login-bg: #FBF8F3;
+$o-ilri-login-ink: #2A2320;
+$o-ilri-login-maroon: #79211C;
+$o-ilri-login-soft: #6A605A;            // 5.8:1 on the background
+// The design's #8C8077 is 3.6:1 on the background; this darker shade of the same hue reaches 4.67:1.
+$o-ilri-login-muted: #7A6E65;
+$o-ilri-login-card-line: #EDE5D8;
+$o-ilri-login-input-line: #DCD3C6;
+$o-ilri-login-error-bg: #F6EEE9;
+$o-ilri-login-serif: 'ILRI Cormorant', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+$o-ilri-login-sans: 'ILRI Inter', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+@mixin o-ilri-login-focus {
+    outline: 2px solid $o-ilri-login-ink;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.o_ilri_login {
+    .o_ilri_login_back {
+        color: $o-ilri-login-soft;
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+        white-space: nowrap;
+        &:hover { color: $o-ilri-login-ink; text-decoration: underline; }
+        &:focus-visible { @include o-ilri-login-focus; border-radius: 4px; }
+    }
+
+    .o_ilri_login_main {
+        flex: 1 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 24px 56px;
+    }
+    .o_ilri_login_block {
+        width: 100%;
+        max-width: 420px;
+        text-align: center;
+    }
+    .o_ilri_login_eyebrow {
+        font-size: 12px;
+        letter-spacing: .24em;
+    }
+    .o_ilri_login_title {
+        margin: 14px 0 0;
+        color: $o-ilri-login-ink;
+        font-family: $o-ilri-login-serif;
+        font-size: 52px;
+        font-weight: 600;
+        line-height: 1.05;
+        em {
+            color: $o-ilri-login-maroon;
+            font-style: italic;
+            font-weight: 500;
+        }
+    }
+    .o_ilri_login_subtitle {
+        margin: 10px 0 28px;
+        color: $o-ilri-login-soft;
+        font-size: 15px;
+    }
+
+    // ------------------------------------------------------------ card
+    .o_ilri_login_card {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 32px;
+        border: 1px solid $o-ilri-login-card-line;
+        border-radius: 20px;
+        background: #fff;
+        text-align: left;
+
+        form { display: flex; flex-direction: column; gap: 18px; margin: 0; }
+        p { margin: 0; }
+        a { color: $o-ilri-login-ink; }
+        a:focus-visible { @include o-ilri-login-focus; border-radius: 4px; }
+    }
+    .o_ilri_login_field { display: flex; flex-direction: column; gap: 8px; }
+    .o_ilri_login_label_row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .o_ilri_login_label,
+    .o_ilri_login_card .col-form-label,
+    .o_ilri_login_card .form-label {
+        margin: 0;
+        padding: 0;
+        color: $o-ilri-login-ink;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .o_ilri_login_forgot {
+        color: $o-ilri-login-soft !important;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        &:hover { color: $o-ilri-login-ink !important; text-decoration: underline; }
+    }
+    .o_ilri_login_input,
+    .o_ilri_login_card .form-control {
+        width: 100%;
+        height: 50px;
+        padding: 0 16px;
+        border: 1.5px solid $o-ilri-login-input-line;
+        border-radius: 12px;
+        background: #fff;
+        color: $o-ilri-login-ink;
+        font-family: $o-ilri-login-sans;
+        font-size: 16px;   // 16px: phones do not zoom into the field
+        &::placeholder { color: $o-ilri-login-muted; opacity: 1; }
+        &:hover { border-color: darken($o-ilri-login-input-line, 12%); }
+        &:focus, &:focus-visible { @include o-ilri-login-focus; border-color: $o-ilri-login-ink; }
+    }
+    .o_ilri_login_password {
+        position: relative;
+        .o_ilri_login_input { padding-right: 76px; }
+    }
+    .o_ilri_pw_toggle {
+        position: absolute;
+        top: 50%;
+        right: 8px;
+        transform: translateY(-50%);
+        min-width: 56px;
+        height: 36px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: $o-ilri-login-soft;
+        font-size: 13px;
+        font-weight: 600;
+        &:hover { color: $o-ilri-login-ink; background: $o-ilri-login-bg; }
+        &:focus-visible { @include o-ilri-login-focus; }
+    }
+    .o_ilri_login_error {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: $o-ilri-login-error-bg;
+        color: $o-ilri-login-ink;
+        font-size: 13px;
+        font-weight: 500;
+    }
+    .o_ilri_login_error_icon { flex: none; font-size: 11px; font-weight: 700; }
+    .o_ilri_login_message {
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: $o-ilri-login-bg;
+        color: $o-ilri-login-ink;
+        font-size: 13px;
+    }
+    .o_ilri_login_submit,
+    .o_ilri_login_card .btn-primary {
+        width: 100%;
+        min-height: 52px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 999px;
+        background: $o-ilri-login-ink;
+        color: #fff;
+        font-family: $o-ilri-login-sans;
+        font-size: 16px;
+        font-weight: 600;
+        transition: background-color .15s ease;
+        &:hover { background: lighten($o-ilri-login-ink, 10%); color: #fff; }
+        &:focus, &:focus-visible { @include o-ilri-login-focus; }
+    }
+    // Odoo's own sign-in page bits that may still appear on other sign-in pages
+    .o_ilri_login_card .alert-danger { @extend .o_ilri_login_error; border: 0; margin: 0; }
+    .o_ilri_login_card .alert-success,
+    .o_ilri_login_card .alert-info { border: 0; border-radius: 10px; background: $o-ilri-login-bg; color: $o-ilri-login-ink; font-size: 13px; }
+    .o_ilri_login_card .oe_login_buttons { margin: 0 !important; padding: 0 !important; }
+    .o_ilri_login_card .btn-link { color: $o-ilri-login-soft; font-size: 13px; padding-left: 0; }
+
+    .o_ilri_login_pin {
+        margin: 24px 0 0;
+        color: $o-ilri-login-soft;
+        font-size: 14px;
+        line-height: 1.6;
+        a {
+            color: $o-ilri-login-ink;
+            font-weight: 600;
+            text-underline-offset: 3px;
+            &:focus-visible { @include o-ilri-login-focus; border-radius: 4px; }
+        }
+    }
+
+    // ------------------------------------------------------------ phones
+    @media (max-width: 480px) {
+        .o_ilri_home_header { flex-wrap: nowrap; padding: 20px; gap: 12px; }
+        .o_ilri_home_brand img { height: 32px; }
+        .o_ilri_login_main { padding: 8px 20px 40px; }
+        .o_ilri_login_title { font-size: 40px; }
+        .o_ilri_login_subtitle { margin-bottom: 22px; }
+        .o_ilri_login_card { padding: 24px 20px; border-radius: 16px; }
+    }
+}
+
+// ------------------------------------------------------------ site-wide footer (every public page)
+.o_ilri_site_footer {
+    background: $o-ilri-login-bg;
+    color: $o-ilri-login-muted;
+    font-family: $o-ilri-login-sans;
+    text-align: center;
+    p { margin: 0; padding: 24px; font-size: 13px; }
+    .o_ilri_home_band {
+        height: 6px;
+        background: repeating-linear-gradient(90deg, #E9D9B8 0 18px, #F3E9D6 18px 26px, #D9C29A 26px 34px, #F3E9D6 34px 40px);
+    }
+}
+footer.o_footer:has(> .o_ilri_site_footer) { padding: 0; border: 0; background: $o-ilri-login-bg; }

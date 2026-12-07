@@ -1,4 +1,5 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessDenied
 
 
 class ResUsers(models.Model):
@@ -25,3 +26,20 @@ class ResUsers(models.Model):
         users = super().create(vals_list)
         self._ilri_set_dashboard_home(users)
         return users
+
+    # ------------------------------------------------------------ staff-only sign-in (no portal)
+    def _check_credentials(self, credential, env):
+        """Only internal users sign in. A portal (share) user with the right password is refused with a
+        clear message and gets no session; checked after the password so nobody learns who has an account."""
+        auth_info = super()._check_credentials(credential, env)
+        if self.sudo().share:
+            raise AccessDenied(_("This sign-in is for event staff only."))
+        return auth_info
+
+    @api.model
+    def reset_password(self, login):
+        """Forgot password? is for internal users: a portal-only login answers like an unknown one."""
+        users = self.sudo().search(self._get_login_domain(login)) or self.sudo().search(self._get_email_domain(login))
+        if users and all(user.share for user in users):
+            raise Exception(_('No account found for this login'))
+        return super().reset_password(login)

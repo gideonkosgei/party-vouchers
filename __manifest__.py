@@ -28,6 +28,7 @@ page for registration desk staff.
         'views/qr_status_templates.xml',
         'views/website_templates.xml',
         'views/website_home.xml',
+        'views/login_templates.xml',
     ],
     'assets': {
         'web.assets_backend': [
@@ -49,6 +50,8 @@ page for registration desk staff.
             'ilri_event_voucher/static/src/theme/ilri_theme.scss',
             'ilri_event_voucher/static/src/theme/website.scss',
             'ilri_event_voucher/static/src/website/home.scss',
+            'ilri_event_voucher/static/src/website/login.scss',
+            'ilri_event_voucher/static/src/website/login.js',
         ],
         'ilri_event_voucher.assets_pin_scanner': [
             # the public scanner page (/voucher/scan/<event>): Odoo's core and the ILRI theme, no web client
