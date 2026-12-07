@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ilri_event_voucher.CameraScanner">
+        <div class="o_ilri_voucher ilri-cam" t-ref="root" role="dialog" aria-modal="true" aria-label="QR reader">
+            <header class="ilri-cam-bar">
+                <button type="button" class="ilri-cam-icon" t-on-click="() => props.onClose()" aria-label="Close the camera">
+                    <i class="fa fa-times" aria-hidden="true"/>
+                </button>
+                <span class="ilri-cam-title" t-esc="props.title or 'Scan a QR code'"/>
+                <span class="ilri-cam-tools">
+                    <button t-if="state.phase === 'ready'" type="button" class="ilri-cam-icon" t-on-click="switchCamera"
+                            aria-label="Switch between front and back camera">
+                        <i class="fa fa-refresh" aria-hidden="true"/>
+                    </button>
+                </span>
+            </header>
+
+            <div class="ilri-cam-view">
+                <t t-if="state.phase === 'ready'">
+                    <IlriQrVideo t-key="state.cameraKey" facingMode="state.facing" cssClass="'ilri-cam-video'"
+                                         onResult.bind="onResult" onError.bind="onError" onReady.bind="onReady"
+                                         delayBetweenScan="1500"/>
+                    <div class="ilri-cam-hint" t-if="!props.paused">Point at a QR code</div>
+                </t>
+                <div t-elif="state.phase === 'starting'" class="ilri-cam-msg">Starting the camera…</div>
+                <div t-else="" class="ilri-cam-msg ilri-cam-problem" role="alert">
+                    <h2 class="ilri-cam-problem-title" t-esc="problem.title"/>
+                    <ol>
+                        <t t-foreach="problem.steps" t-as="step" t-key="step_index"><li t-esc="step"/></t>
+                    </ol>
+                </div>
+                <div t-if="props.paused and props.slots and props.slots.result" class="ilri-cam-result">
+                    <t t-slot="result"/>
+                </div>
+            </div>
+
+            <footer class="ilri-cam-foot">
+                <form t-if="state.showManual or state.phase !== 'ready'" class="ilri-cam-manual" t-on-submit="onManualSubmit">
+                    <label class="ilri-cam-label" for="ilri_cam_manual">5-digit code under the QR</label>
+                    <div class="ilri-cam-manual-row">
+                        <input id="ilri_cam_manual" t-ref="manual" class="ilri-input ilri-mono" t-model="state.manual"
+                               autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 48213" inputmode="numeric"
+                               t-att-disabled="props.paused"/>
+                        <button type="submit" class="ilri-btn ilri-btn-inverse" t-att-disabled="props.paused">Check</button>
+                    </div>
+                </form>
+                <button t-else="" type="button" class="ilri-cam-link" t-on-click="toggleManual">QR damaged? Type the code</button>
+            </footer>
+        </div>
+    </t>
+</templates>

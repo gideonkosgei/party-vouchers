@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ilri_event_voucher.LineChart">
+        <div class="o_ilri_chart" t-att-style="'height: ' + (props.height or 260) + 'px'">
+            <canvas t-ref="canvas" role="img" t-att-aria-label="props.ariaLabel"/>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.BarChart">
+        <div class="o_ilri_chart" t-att-style="'height: ' + (props.height or 220) + 'px'">
+            <canvas t-ref="canvas" role="img" t-att-aria-label="props.ariaLabel"/>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.VoucherDashboard">
+        <div class="o_ilri_voucher o_action o_ilri_dash h-100 overflow-auto">
+            <div class="o_ilri_dash_inner">
+                <t t-if="!state.data or !state.data.event">
+                    <div class="o_ilri_card o_ilri_empty_page">
+                        <div class="o_ilri_display">NO EVENT YET</div>
+                        <p>Create an event in Events to see its dashboard here.</p>
+                    </div>
+                </t>
+                <t t-else="">
+                    <t t-set="ev" t-value="state.data.event"/>
+                    <t t-set="k" t-value="state.data.kpi"/>
+
+                    <!-- a) HERO -->
+                    <section class="o_ilri_hero">
+                        <div class="o_ilri_hero_main">
+                            <div class="o_ilri_hero_top">
+                                <img class="o_ilri_hero_logo" src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo_white.png" alt="ILRI | CGIAR"/>
+                                <select class="o_ilri_event_select" t-on-change="onEventChange" aria-label="Event">
+                                    <t t-foreach="state.data.events" t-as="item" t-key="item.id">
+                                        <option t-att-value="item.id" t-att-selected="item.id === state.eventId">
+                                            <t t-esc="item.name"/><t t-if="item.date"> · <t t-esc="item.date"/></t>
+                                        </option>
+                                    </t>
+                                </select>
+                                <div class="o_ilri_live">
+                                    <span t-attf-class="o_ilri_live_dot #{state.autoRefresh ? 'o_ilri_on' : ''}"/>
+                                    <span class="o_ilri_mono"><t t-esc="state.autoRefresh ? 'LIVE' : 'PAUSED'"/> · <t t-esc="state.data.now"/></span>
+                                    <label class="o_ilri_mono o_ilri_toggle" title="Refresh every 30 seconds">
+                                        <input type="checkbox" t-model="state.autoRefresh"/> AUTO-REFRESH
+                                    </label>
+                                    <button class="o_ilri_icon_btn" t-on-click="() => this.load()" title="Refresh now" aria-label="Refresh now">
+                                        <i t-attf-class="fa fa-refresh #{state.loading ? 'fa-spin' : ''}"/>
+                                    </button>
+                                </div>
+                            </div>
+                            <h1 class="o_ilri_hero_name">
+                                <span t-esc="ev.name_parts[0]"/>
+                                <t t-if="ev.name_parts[1]"><t t-esc="' '"/><span class="o_ilri_outline" t-esc="ev.name_parts[1]"/></t>
+                                <t t-if="ev.name_parts[2]"><t t-esc="' '"/><span t-esc="ev.name_parts[2]"/></t>
+                            </h1>
+                            <div class="o_ilri_hero_details">
+                                <span t-if="ev.date"><b>DATE</b> <t t-esc="ev.date"/></span>
+                                <span t-if="ev.start"><b>STARTS</b> <t t-esc="ev.start"/></span>
+                                <span t-if="ev.venue"><b>VENUE</b> <t t-esc="ev.venue"/></span>
+                                <span t-if="ev.dress_code"><b>DRESS CODE</b> <t t-esc="ev.dress_code"/></span>
+                            </div>
+                        </div>
+                        <div class="o_ilri_hero_stub">
+                            <t t-if="ev.phase === 'upcoming'">
+                                <div class="o_ilri_countdown" t-esc="pad(ev.days)"/>
+                                <div class="o_ilri_mono"><t t-esc="ev.days === 1 ? 'DAY TO GO' : 'DAYS TO GO'"/></div>
+                            </t>
+                            <t t-elif="ev.phase === 'live'">
+                                <div class="o_ilri_stub_word"><span class="o_ilri_live_dot o_ilri_on"/>LIVE NOW</div>
+                                <div class="o_ilri_mono">SCANS UPDATE EVERY 30 S</div>
+                            </t>
+                            <t t-else="">
+                                <div class="o_ilri_stub_word">ENDED</div>
+                                <div class="o_ilri_mono">THANKS FOR COMING</div>
+                            </t>
+                        </div>
+                    </section>
+
+                    <!-- b) TOOLBAR -->
+                    <section class="o_ilri_toolbar">
+                        <div t-foreach="toolbar" t-as="group" t-key="group.title" class="o_ilri_toolgroup">
+                            <div class="o_ilri_label" t-esc="group.title"/>
+                            <div class="o_ilri_toolbtns">
+                                <button t-foreach="group.buttons" t-as="btn" t-key="btn.key"
+                                        t-attf-class="o_ilri_btn #{btn.primary ? 'o_ilri_btn_primary' : ''}"
+                                        t-att-disabled="btn.disabled" t-att-title="btn.title"
+                                        t-on-click="() => this.runAction(btn.key)">
+                                    <i t-attf-class="fa #{btn.icon}"/>
+                                    <span t-esc="btn.label"/>
+                                </button>
+                            </div>
+                        </div>
+                        <button class="o_ilri_btn o_ilri_gear" title="Configurations" aria-label="Configurations"
+                                t-on-click="() => this.runAction('configuration')">
+                            <i class="fa fa-cog" aria-hidden="true"/>
+                        </button>
+                    </section>
+
+                    <!-- c) KPI TICKETS -->
+                    <section class="o_ilri_kpis">
+                        <button t-foreach="kpiCards" t-as="card" t-key="card.key"
+                                t-attf-class="o_ilri_kpi #{card.dark ? 'o_ilri_kpi_dark' : ''}"
+                                t-on-click="() => this.openAttendees(card.label, card.domain)"
+                                t-att-title="'Open: ' + card.label">
+                            <div class="o_ilri_kpi_top">
+                                <div class="o_ilri_label" t-esc="card.label"/>
+                                <div class="o_ilri_kpi_value">
+                                    <span class="o_ilri_display" t-esc="card.value"/>
+                                    <span t-if="card.target !== null" class="o_ilri_kpi_target">/ <t t-esc="card.target"/></span>
+                                </div>
+                            </div>
+                            <div class="o_ilri_kpi_bottom">
+                                <div class="o_ilri_progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                                     t-att-aria-valuenow="card.pct" t-att-aria-label="card.label">
+                                    <div t-att-style="'width:' + card.pct + '%'"/>
+                                </div>
+                                <div class="o_ilri_kpi_sub" t-esc="card.sub"/>
+                            </div>
+                        </button>
+                    </section>
+
+                    <!-- d) REDEMPTIONS + e) LATEST SCANS -->
+                    <section class="o_ilri_row o_ilri_row_chart">
+                        <div class="o_ilri_card">
+                            <div class="o_ilri_card_head">
+                                <h2>Voucher redemptions</h2>
+                                <div class="o_ilri_segmented" role="tablist" aria-label="Series">
+                                    <t t-foreach="[['both', 'Both'], ['meal', 'Meals'], ['drinks', 'Drinks']]" t-as="opt" t-key="opt[0]">
+                                        <button role="tab" t-att-aria-selected="state.chartFilter === opt[0] ? 'true' : 'false'"
+                                                t-attf-class="#{state.chartFilter === opt[0] ? 'active' : ''}"
+                                                t-on-click="() => { this.state.chartFilter = opt[0]; }" t-esc="opt[1]"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <IlriLineChart t-if="state.data.redemption_series.labels.length"
+                                           labels="state.data.redemption_series.labels"
+                                           series="redemptionSeries" ink="ink" height="480"
+                                           ariaLabel="'Cumulative meal and drink voucher redemptions over the event'"/>
+                            <div t-else="" class="o_ilri_empty">
+                                <div class="o_ilri_display">THE BAR OPENS SOON</div>
+                                <p>Meal and drink scans will plot here live from <t t-esc="ev.start or 'the start'"/> on party day.</p>
+                            </div>
+                        </div>
+                        <div class="o_ilri_card">
+                            <div class="o_ilri_card_head">
+                                <h2>Latest scans</h2>
+                                <a href="#" class="o_ilri_link" t-on-click.prevent="() => this.openScans('Voucher Scans')">View all →</a>
+                            </div>
+                            <div t-if="!state.data.latest.length" class="o_ilri_muted">No scans yet.</div>
+                            <ul class="o_ilri_feed">
+                                <li t-foreach="state.data.latest" t-as="scan" t-key="scan.id"
+                                    t-attf-class="#{scan.state === 'rejected' ? 'o_ilri_rejected' : ''}">
+                                    <span class="o_ilri_mono o_ilri_feed_time" t-esc="scan.time"/>
+                                    <span class="o_ilri_feed_main">
+                                        <span class="o_ilri_feed_name" t-esc="scan.attendee"/>
+                                        <span class="o_ilri_feed_meta">
+                                            <t t-if="scan.station"><t t-esc="scan.station"/> · </t><t t-esc="scan.user"/>
+                                            <t t-if="scan.reason"> · <b t-esc="scan.reason"/></t>
+                                        </span>
+                                    </span>
+                                    <span t-attf-class="o_ilri_badge o_ilri_badge_#{scan.kind}" t-esc="scan.kind_label"/>
+                                </li>
+                            </ul>
+                        </div>
+                    </section>
+
+                    <!-- f) SCANS BY STAFF -->
+                    <section class="o_ilri_card">
+                        <div class="o_ilri_card_head">
+                            <h2>Scans by staff</h2>
+                            <div class="o_ilri_segmented" role="tablist" aria-label="Station type">
+                                <t t-foreach="[['all', 'All'], ['bar', 'Bar'], ['food', 'Food'], ['gate', 'Gate']]" t-as="opt" t-key="opt[0]">
+                                    <button role="tab" t-att-aria-selected="state.staffFilter === opt[0] ? 'true' : 'false'"
+                                            t-attf-class="#{state.staffFilter === opt[0] ? 'active' : ''}"
+                                            t-on-click="() => { this.state.staffFilter = opt[0]; }" t-esc="opt[1]"/>
+                                </t>
+                            </div>
+                        </div>
+                        <t t-set="rows" t-value="staffRows"/>
+                        <div t-if="!rows.length" class="o_ilri_muted">No scans yet. Each scanner gets a row here once they start.</div>
+                        <div t-else="" class="o_ilri_staff">
+                            <div class="o_ilri_staff_row o_ilri_staff_head o_ilri_label">
+                                <span>Scanner</span>
+                                <span>Valid scans <i class="o_ilri_key o_ilri_key_meal"/> meals <i class="o_ilri_key o_ilri_key_drinks"/> drinks</span>
+                                <span class="text-end">Total</span>
+                                <span class="text-end">Meals</span>
+                                <span class="text-end">Drinks</span>
+                                <span class="text-end">Rejected</span>
+                                <span>Per 30 min</span>
+                                <span class="text-end">Last scan</span>
+                            </div>
+                            <t t-foreach="rows" t-as="row" t-key="row.key">
+                                <div t-if="row.header" class="o_ilri_staff_group o_ilri_label" t-esc="row.header"/>
+                                <button class="o_ilri_staff_row" t-on-click="() => this.openStaff(row)"
+                                        t-att-title="'Open the scans of ' + row.user">
+                                    <span class="o_ilri_who">
+                                        <span class="o_ilri_avatar" t-esc="row.initials"/>
+                                        <span>
+                                            <span class="o_ilri_who_name" t-esc="row.user"/>
+                                            <span class="o_ilri_who_station" t-esc="row.station"/>
+                                            <span t-if="row.sources" class="o_ilri_who_station o_ilri_who_sources" t-esc="row.sources"/>
+                                        </span>
+                                    </span>
+                                    <span class="o_ilri_staff_bar">
+                                        <t t-if="row.station_type === 'gate'">
+                                            <span class="o_ilri_checkins"><b t-esc="row.checkins"/> check-ins</span>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="o_ilri_seg o_ilri_seg_meal" t-if="row.meals" t-att-style="'width:' + barPart(row.meals)"
+                                                  t-att-title="row.meals + ' meals'"/>
+                                            <span class="o_ilri_seg o_ilri_seg_drinks" t-if="row.drinks" t-att-style="'width:' + barPart(row.drinks)"
+                                                  t-att-title="row.drinks + ' drinks'"/>
+                                        </t>
+                                    </span>
+                                    <span class="o_ilri_display o_ilri_total text-end" t-esc="row.total"/>
+                                    <span class="text-end" t-esc="row.meals"/>
+                                    <span class="text-end o_ilri_drinks_cell">
+                                        <t t-esc="row.drinks"/>
+                                        <small t-if="row.drink_scans" class="o_ilri_per_scan o_ilri_mono"
+                                               t-att-title="row.drink_scans + ' drink scans: drinks per scan on average'">
+                                            <t t-esc="row.drinks_per_scan"/>/scan
+                                        </small>
+                                    </span>
+                                    <span class="text-end">
+                                        <span t-attf-class="o_ilri_reject #{row.rejected ? 'o_ilri_reject_on' : ''}" t-esc="row.rejected"/>
+                                    </span>
+                                    <span class="o_ilri_spark" t-att-title="'Scans per 30 minutes, ' + state.data.staff.buckets[0] + ' to now'">
+                                        <span t-foreach="row.spark" t-as="count" t-key="count_index"
+                                              t-att-style="'height:' + sparkHeight(count, row)"/>
+                                    </span>
+                                    <span class="o_ilri_last text-end">
+                                        <span t-attf-class="o_ilri_dot #{row.recent ? 'o_ilri_dot_on' : ''}"
+                                              t-att-title="row.recent ? 'Scanned in the last 5 minutes' : ''"/>
+                                        <span class="o_ilri_mono" t-esc="row.last_time"/>
+                                    </span>
+                                </button>
+                            </t>
+                        </div>
+                    </section>
+
+                    <!-- g) CATERING + h) REGISTRATIONS -->
+                    <section class="o_ilri_row">
+                        <div class="o_ilri_card">
+                            <div class="o_ilri_card_head">
+                                <h2>Catering</h2>
+                                <a href="#" class="o_ilri_link" t-on-click.prevent="exportCaterer">Export for caterer ↓</a>
+                            </div>
+                            <div class="o_ilri_catering">
+                                <t t-foreach="[['Meal', state.data.catering.meal], ['Drink', state.data.catering.drink], ['Drinks served', state.data.catering.drinks_served || []]]" t-as="col" t-key="col[0]">
+                                    <div>
+                                        <div class="o_ilri_label" t-esc="col[0]"/>
+                                        <div t-foreach="col[1]" t-as="opt" t-key="opt.name"
+                                             t-attf-class="o_ilri_cater_row #{opt.muted ? 'o_ilri_muted' : ''}">
+                                            <div class="o_ilri_cater_line">
+                                                <span t-esc="opt.name"/>
+                                                <span class="o_ilri_mono" t-esc="opt.count"/>
+                                            </div>
+                                            <div class="o_ilri_cater_bar"><div t-att-style="'width:' + cateringWidth(opt.count, col[1])"/></div>
+                                        </div>
+                                        <div t-if="!col[1].length" class="o_ilri_muted">No attendees yet.</div>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="o_ilri_card_foot o_ilri_drink_changed" t-if="state.data.catering.drinks_served_total">
+                                <span><b t-esc="state.data.catering.drink_changed"/> guests changed their drink at the bar
+                                    · <b t-esc="state.data.catering.drinks_served_total"/> drinks served</span>
+                            </div>
+                            <div class="o_ilri_card_foot" t-if="state.data.catering.missing">
+                                <span><b t-esc="state.data.catering.missing"/> guests haven't picked a meal or drink</span>
+                                <a href="#" class="o_ilri_link" t-on-click.prevent="remindGuests"
+                                   t-att-title="state.data.catering.missing_with_email + ' of them have an email address'">Remind them →</a>
+                            </div>
+                        </div>
+                        <div class="o_ilri_card">
+                            <div class="o_ilri_card_head">
+                                <h2>Registrations</h2>
+                                <span class="o_ilri_mono o_ilri_muted">CONFIRMED PER DAY</span>
+                            </div>
+                            <t t-set="reg" t-value="registrationChart"/>
+                            <IlriBarChart t-if="reg.values.length" labels="reg.labels" values="reg.values"
+                                          tooltips="reg.tooltips" color="ink.text" ink="ink"
+                                          ariaLabel="'Confirmed registrations per day'"/>
+                            <div t-else="" class="o_ilri_muted">No registrations yet.</div>
+                        </div>
+                    </section>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

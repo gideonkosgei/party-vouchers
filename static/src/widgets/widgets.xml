@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ilri_event_voucher.OptionCards">
+        <div class="ilri-option-cards" role="radiogroup" t-att-aria-label="props.record.fields[props.name].string"
+             t-att-data-count="options.length">
+            <t t-foreach="options" t-as="option" t-key="option[0]">
+                <label t-att-class="{'ilri-option-card': true, 'active': value === option[0], 'disabled': props.readonly}">
+                    <input type="radio" class="ilri-option-input" t-att-name="groupName" t-att-value="option[0]"
+                           t-att-checked="value === option[0]" t-att-disabled="props.readonly"
+                           t-on-change="() => this.select(option[0])"/>
+                    <span class="ilri-option-dot" aria-hidden="true"/>
+                    <span class="ilri-option-label" t-esc="option[1]"/>
+                </label>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.Stepper">
+        <div class="ilri-stepper" role="group" t-att-aria-label="props.record.fields[props.name].string">
+            <button type="button" aria-label="Decrease" t-att-disabled="props.readonly or value &lt;= props.min"
+                    t-on-click="() => this.step(-1)">−</button>
+            <span class="ilri-stepper-value" t-esc="value" aria-live="polite"/>
+            <button type="button" aria-label="Increase" t-att-disabled="props.readonly or value &gt;= props.max"
+                    t-on-click="() => this.step(1)">+</button>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.AttendeeCell">
+        <div class="ilri-attendee-cell">
+            <span t-att-class="{'ilri-avatar': true, 'ilri-avatar-solid': arrived}" t-esc="initials" aria-hidden="true"/>
+            <span class="ilri-attendee-text">
+                <span class="ilri-attendee-name">
+                    <span t-esc="data.name"/>
+                    <span t-if="data.is_comp" class="ilri-badge ilri-badge-solid ilri-badge-xs">COMP</span>
+                </span>
+                <span class="ilri-attendee-email" t-esc="data.email or ''"/>
+            </span>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.StatusBadge">
+        <span t-if="status" t-att-class="'ilri-badge ' + status.cls">
+            <t t-if="status.icon"><t t-esc="status.icon"/> </t><t t-esc="status.label"/>
+        </span>
+    </t>
+
+    <t t-name="ilri_event_voucher.Preference">
+        <strong t-if="label and locked" class="ilri-pref ilri-pref-locked" t-esc="label"
+                title="Chosen at the first drink (locked)"/>
+        <span t-elif="label" class="ilri-pref" t-esc="label"/>
+        <span t-else="" class="ilri-pref ilri-faint">Not specified</span>
+    </t>
+
+    <t t-name="ilri_event_voucher.Time">
+        <span class="ilri-mono" t-esc="text"/>
+    </t>
+
+    <t t-name="ilri_event_voucher.MealDot">
+        <span class="ilri-meal-dot">
+            <span t-att-class="{'ilri-dot': true, 'ilri-dot-filled': data.meal_count}" aria-hidden="true"/>
+            <span class="ilri-mono" t-esc="data.meal_count ? time : '—'"/>
+            <span class="visually-hidden" t-esc="data.meal_count ? 'Meal redeemed' : 'Meal not redeemed'"/>
+        </span>
+    </t>
+
+    <t t-name="ilri_event_voucher.DrinkSegments">
+        <span class="ilri-drink-segments" t-att-title="used + ' of ' + total + ' drinks used'">
+            <span class="ilri-segments">
+                <t t-foreach="segments" t-as="seg" t-key="seg_index">
+                    <span t-att-class="{'ilri-seg': true, 'ilri-seg-used': seg}"/>
+                </t>
+            </span>
+            <span class="ilri-mono" t-esc="used + '/' + total"/>
+        </span>
+    </t>
+
+    <t t-name="ilri_event_voucher.Activity">
+        <span class="ilri-activity" t-esc="text"/>
+    </t>
+
+    <t t-name="ilri_event_voucher.RowMenu">
+        <div class="ilri-row-menu" t-on-click.stop="">
+            <Dropdown position="'bottom-end'">
+                <button type="button" class="ilri-row-menu-btn" aria-label="More actions" title="More actions">⋯</button>
+                <t t-set-slot="content">
+                    <t t-foreach="items" t-as="item" t-key="item.key">
+                        <DropdownItem onSelected="() => this.run(item)"
+                                      class="item.danger ? 'ilri-menu-danger' : ''">
+                            <t t-esc="item.label"/>
+                        </DropdownItem>
+                    </t>
+                </t>
+            </Dropdown>
+        </div>
+    </t>
+</templates>

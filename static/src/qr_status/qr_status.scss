@@ -1,0 +1,27 @@
+// Public status page of a QR link (/v/<token>): monochrome, no JavaScript.
+@font-face { font-family: 'ILRI Anton'; src: url('/ilri_event_voucher/static/src/fonts/Anton-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'ILRI Inter'; src: url('/ilri_event_voucher/static/src/fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; }
+@font-face { font-family: 'ILRI Mono'; src: url('/ilri_event_voucher/static/src/fonts/FiraMono-Regular.ttf') format('truetype'); }
+
+html, body { margin: 0; background: $ilri-page; color: $ilri-ink; font-family: $ilri-inter; }
+.ilri-qr-status { max-width: 440px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; background: $ilri-white; }
+.ilri-qr-band { background: $ilri-ink; color: $ilri-white; padding: 28px 24px 24px; display: flex; flex-direction: column; gap: 6px; }
+.ilri-qr-caption, .ilri-qr-kind, .ilri-qr-token {
+    font-family: $ilri-mono; font-size: $ilri-fs-caption; letter-spacing: $ilri-ls-caption; text-transform: uppercase;
+}
+.ilri-qr-caption { color: $ilri-grey-2; }
+.ilri-qr-title { font-family: $ilri-anton; font-weight: normal; font-size: 44px; line-height: 1; margin: 4px 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.ilri-qr-kind { align-self: flex-start; border: 1px solid $ilri-white; border-radius: 999px; padding: 3px 10px; }
+.ilri-qr-card { margin: 24px; padding: 22px; border-radius: $ilri-radius-card; display: flex; flex-direction: column; gap: 8px; }
+.ilri-qr-valid { border: 2px solid $ilri-ink; }
+.ilri-qr-invalid { border: 2px dashed $ilri-grey; background: repeating-linear-gradient(135deg, $ilri-white 0 10px, $ilri-page-2 10px 20px); }
+.ilri-qr-mark { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
+.ilri-qr-valid .ilri-qr-mark { background: $ilri-ink; color: $ilri-white; }
+.ilri-qr-invalid .ilri-qr-mark { border: 2px solid $ilri-ink; color: $ilri-ink; }
+.ilri-qr-status-text { font-family: $ilri-anton; font-size: 28px; line-height: 1.1; text-transform: uppercase; }
+.ilri-qr-invalid .ilri-qr-status-text { text-decoration: line-through; text-decoration-thickness: 2px; }
+.ilri-qr-detail { margin: 0; color: $ilri-grey; font-size: $ilri-fs-body; }
+.ilri-qr-hint { margin: 0 24px; font-size: 16px; font-weight: 600; }
+.ilri-qr-footer { margin-top: auto; padding: 18px 24px; border-top: 1px dashed $ilri-line-strong; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ilri-qr-token { color: $ilri-grey; text-transform: none; letter-spacing: 0.08em; }
+.ilri-qr-staff { color: $ilri-grey; font-size: $ilri-fs-small; }

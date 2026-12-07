@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Website registration: the same four details as the backend "Register attendee" dialog. -->
+    <template id="ilri_registration_attendee_details" inherit_id="website_event.registration_attendee_details"
+              name="ILRI: four-field attendee details">
+        <xpath expr="//div[@id='modal_attendees_registration']" position="attributes">
+            <attribute name="class" add="ilri-web-register" separator=" "/>
+        </xpath>
+        <xpath expr="//div[hasclass('modal-header')]" position="replace">
+            <div class="modal-header ilri-header-band">
+                <div>
+                    <div class="ilri-header-caption" t-esc="event._ilri_caption()"/>
+                    <h4 class="modal-title ilri-header-title">Register</h4>
+                    <div class="ilri-header-subtitle">Four details. Your ticket and vouchers are emailed to you.</div>
+                </div>
+                <button type="button" class="ilri-close" data-bs-dismiss="modal" aria-label="Close">✕</button>
+            </div>
+        </xpath>
+        <xpath expr="//div[@t-if='event.specific_question_ids']" position="replace">
+            <div class="ilri-dialog-body">
+                <div class="ilri-grid-2">
+                    <div class="ilri-field-block">
+                        <label class="ilri-label ilri-req" t-attf-for="ilri_name_#{counter}">Full name</label>
+                        <input class="form-control ilri-input" type="text" t-attf-id="ilri_name_#{counter}"
+                               t-attf-name="#{counter}-name" t-att-required="event.ilri_require_name"
+                               autocomplete="name" placeholder="e.g. Jane Doe"
+                               t-att-value="default_first_attendee.get('name', '') if counter == 1 else ''"/>
+                    </div>
+                    <div class="ilri-field-block">
+                        <label class="ilri-label ilri-req" t-attf-for="ilri_email_#{counter}">Email</label>
+                        <input class="form-control ilri-input" type="email" t-attf-id="ilri_email_#{counter}"
+                               t-attf-name="#{counter}-email" t-att-required="event.ilri_require_email"
+                               autocomplete="email" placeholder="name@cgiar.org"
+                               t-att-value="default_first_attendee.get('email', '') if counter == 1 else ''"/>
+                        <div class="ilri-hint">The ticket is sent here.</div>
+                    </div>
+                </div>
+                <t t-foreach="[('meal', 'meal_preference', 'Dietary preference'), ('drink', 'drink_preference', 'Beverage preference')]"
+                   t-as="pref">
+                    <fieldset class="ilri-field-block">
+                        <legend class="ilri-label ilri-req" t-esc="pref[2]"/>
+                        <div class="ilri-option-cards" role="radiogroup">
+                            <t t-foreach="event._ilri_options(pref[0])" t-as="option">
+                                <label class="ilri-option-card">
+                                    <input type="radio" class="ilri-option-input" t-attf-name="#{counter}-#{pref[1]}"
+                                           t-att-value="option[0]"
+                                           t-att-required="event.ilri_require_meal if pref[0] == 'meal' else event.ilri_require_drink"/>
+                                    <span class="ilri-option-dot" aria-hidden="true"/>
+                                    <span class="ilri-option-label" t-esc="option[1]"/>
+                                </label>
+                            </t>
+                        </div>
+                    </fieldset>
+                </t>
+            </div>
+        </xpath>
+        <xpath expr="//div[hasclass('o_wevent_registration_question_global')]" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('modal-footer')]" position="attributes">
+            <attribute name="class" add="ilri-footer" separator=" "/>
+        </xpath>
+        <xpath expr="//button[@type='submit']" position="replace">
+            <button type="submit" class="btn btn-primary" t-if="availability_check">Register &amp; email my ticket</button>
+        </xpath>
+    </template>
+
+    <template id="ilri_registration_template" inherit_id="website_event.registration_template"
+              name="ILRI: registration messages">
+        <xpath expr="//div[@t-if=&quot;registration_error_code == 'insufficient_seats'&quot;]" position="after">
+            <t t-set="ilri_errors" t-value="{
+                'ilri_name': 'Enter your full name.',
+                'ilri_email': 'Enter a valid email address, like name@cgiar.org.',
+                'ilri_meal': 'Choose a dietary preference.',
+                'ilri_drink': 'Choose a beverage preference.',
+                'ilri_duplicate': 'This email is already registered for this event. Check your inbox for your ticket.',
+                'ilri_closed': 'Online registration is closed for this event.',
+            }"/>
+            <div t-if="registration_error_code in ilri_errors" class="ilri-web-alert my-3" role="alert">
+                <i class="fa fa-times" aria-hidden="true"/> <t t-esc="ilri_errors[registration_error_code]"/>
+            </div>
+        </xpath>
+        <xpath expr="//button[@data-bs-target='#modal_ticket_registration']" position="attributes">
+            <attribute name="t-if">event.event_registrations_open and event.ilri_website_open</attribute>
+        </xpath>
+    </template>
+</odoo>

@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Redemptions by attendee: one row per person, what they have and have not redeemed. -->
+    <record id="view_ilri_redemption_board_list" model="ir.ui.view">
+        <field name="name">event.registration.list.ilri.redemption.board</field>
+        <field name="model">event.registration</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list class="o_ilri_voucher" string="Redemptions by Attendee" create="false" default_order="name"
+                  decoration-muted="redemption_status == 'none'" decoration-success="redemption_status == 'done'">
+                <field name="name" string="Attendee"/>
+                <field name="event_ticket_id" optional="hide"/>
+                <field name="event_id" optional="hide"/>
+                <field name="state" optional="hide" widget="badge"/>
+                <field name="is_comp" column_invisible="True"/>
+                <field name="comp_category" string="Comp" widget="badge" invisible="not is_comp" optional="show"/>
+                <field name="meals_progress" string="Meals Used"/>
+                <field name="meal_redeemed_at" string="Meal At"/>
+                <field name="drinks_progress" string="Drinks Used"/>
+                <field name="drinks_remaining" string="Drinks Left" sum="Drinks left"/>
+                <field name="drinks_count" string="Drinks #" optional="hide" sum="Drinks served"/>
+                <field name="drinks_redeemed_at" string="Last Drink At"/>
+                <field name="redemption_status" widget="badge"
+                       decoration-success="redemption_status == 'done'"
+                       decoration-warning="redemption_status == 'partial'"/>
+                <field name="redemption_status" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_ilri_redemption_board" model="ir.actions.act_window">
+        <field name="name">Redemptions by Attendee</field>
+        <field name="res_model">event.registration</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_ilri_redemption_board_list')}),
+            (0, 0, {'view_mode': 'form'})]"/>
+        <field name="domain">[('state', 'in', ('open', 'done'))]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No attendees yet</p>
+            <p>Each confirmed attendee appears here with the meal and drinks they have redeemed.</p>
+        </field>
+    </record>
+
+    <record id="action_server_ilri_redemption_board" model="ir.actions.server">
+        <field name="name">Redemptions by Attendee</field>
+        <field name="model_id" ref="event.model_event_registration"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_redemption_board()</field>
+    </record>
+
+    <!-- Scan log: every scan attempt, valid or rejected -->
+    <record id="view_ilri_voucher_redemption_list" model="ir.ui.view">
+        <field name="name">ilri.voucher.redemption.list</field>
+        <field name="model">ilri.voucher.redemption</field>
+        <field name="arch" type="xml">
+            <list class="o_ilri_voucher" string="Voucher Scans" create="false" edit="false" delete="false"
+                  decoration-muted="state == 'rejected'">
+                <field name="redeemed_at"/>
+                <field name="registration_id"/>
+                <field name="kind" widget="badge"/>
+                <field name="sequence" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'valid'" decoration-danger="state == 'rejected'"/>
+                <field name="status" optional="show"/>
+                <field name="reject_reason" optional="hide"/>
+                <field name="is_override" optional="hide"/>
+                <field name="override_reason" optional="hide"/>
+                <field name="station_id" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="scan_source" optional="show"/>
+                <field name="token_kind" optional="hide"/>
+                <field name="client_ip" optional="hide"/>
+                <field name="scanned_code" optional="hide"/>
+                <field name="message" optional="hide"/>
+                <field name="event_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ilri_voucher_redemption_form" model="ir.ui.view">
+        <field name="name">ilri.voucher.redemption.form</field>
+        <field name="model">ilri.voucher.redemption</field>
+        <field name="arch" type="xml">
+            <form class="o_ilri_voucher" string="Voucher Scan" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="registration_id"/>
+                            <field name="event_id"/>
+                            <field name="kind"/>
+                            <field name="sequence" invisible="kind != 'drinks'"/>
+                            <field name="scanned_code"/>
+                            <field name="scan_source"/>
+                            <field name="token_kind"/>
+                            <field name="token_id" invisible="not token_id"/>
+                        </group>
+                        <group>
+                            <field name="state"/>
+                            <field name="status"/>
+                            <field name="reject_reason" invisible="state == 'valid'"/>
+                            <field name="is_override" invisible="not is_override"/>
+                            <field name="override_reason" invisible="not is_override"/>
+                            <field name="undo_of_id" invisible="not undo_of_id"/>
+                            <field name="device_time"/>
+                            <field name="message"/>
+                            <field name="redeemed_at"/>
+                            <field name="station_id"/>
+                            <field name="user_id"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ilri_voucher_redemption_pivot" model="ir.ui.view">
+        <field name="name">ilri.voucher.redemption.pivot</field>
+        <field name="model">ilri.voucher.redemption</field>
+        <field name="arch" type="xml">
+            <pivot string="Voucher Scans" sample="1">
+                <field name="user_id" type="row"/>
+                <field name="kind" type="col"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_ilri_voucher_redemption_graph" model="ir.ui.view">
+        <field name="name">ilri.voucher.redemption.graph</field>
+        <field name="model">ilri.voucher.redemption</field>
+        <field name="arch" type="xml">
+            <graph string="Voucher Scans" type="bar" stacked="1" sample="1">
+                <field name="redeemed_at" interval="hour"/>
+                <field name="kind"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_ilri_voucher_redemption_search" model="ir.ui.view">
+        <field name="name">ilri.voucher.redemption.search</field>
+        <field name="model">ilri.voucher.redemption</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="registration_id"/>
+                <field name="scanned_code"/>
+                <field name="event_id"/>
+                <field name="user_id"/>
+                <field name="station_id"/>
+                <filter string="Valid" name="valid" domain="[('state', '=', 'valid')]"/>
+                <filter string="Rejected" name="rejected" domain="[('state', '=', 'rejected')]"/>
+                <filter string="Needs attention" name="attention" domain="[('state', '=', 'attention')]"/>
+                <filter string="Undone" name="undone" domain="[('state', 'in', ('reversed', 'undo'))]"/>
+                <filter string="Overrides" name="overrides" domain="[('is_override', '=', True)]"/>
+                <separator/>
+                <filter string="Meals" name="meal" domain="[('kind', '=', 'meal')]"/>
+                <filter string="Drinks" name="drinks" domain="[('kind', '=', 'drinks')]"/>
+                <filter string="Check-ins" name="checkin" domain="[('kind', '=', 'checkin')]"/>
+                <separator/>
+                <filter string="In-app camera" name="src_camera" domain="[('scan_source', '=', 'camera')]"/>
+                <filter string="Phone camera link" name="src_link" domain="[('scan_source', '=', 'phone_link')]"/>
+                <filter string="Keyboard scanner" name="src_keyboard" domain="[('scan_source', '=', 'keyboard')]"/>
+                <filter string="Typed code" name="src_manual" domain="[('scan_source', '=', 'manual')]"/>
+                <filter string="Old plain codes" name="legacy" domain="[('token_kind', '=', 'legacy')]"/>
+                <separator/>
+                <filter string="My Scans" name="mine" domain="[('user_id', '=', uid)]"/>
+                <filter string="Today" name="today"
+                        domain="[('redeemed_at', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0, 0, 0)).to_utc().strftime('%Y-%m-%d %H:%M:%S'))]"/>
+                <group>
+                    <filter string="Station" name="group_station" context="{'group_by': 'station_id'}"/>
+                    <filter string="Scanned By" name="group_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Source" name="group_source" context="{'group_by': 'scan_source'}"/>
+                    <filter string="Hour" name="group_hour" context="{'group_by': 'redeemed_at:hour'}"/>
+                    <filter string="Voucher Type" name="group_kind" context="{'group_by': 'kind'}"/>
+                    <filter string="Result" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Reason" name="group_reason" context="{'group_by': 'reject_reason'}"/>
+                    <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                    <filter string="Attendee" name="group_attendee" context="{'group_by': 'registration_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ilri_voucher_redemption_log" model="ir.actions.act_window">
+        <field name="name">Voucher Scans</field>
+        <field name="res_model">ilri.voucher.redemption</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No scans yet</p>
+            <p>Every ticket and voucher scan is recorded here, valid or rejected, with who scanned it and where.</p>
+        </field>
+    </record>
+
+    <!-- Stations -->
+    <record id="view_ilri_voucher_station_list" model="ir.ui.view">
+        <field name="name">ilri.voucher.station.list</field>
+        <field name="model">ilri.voucher.station</field>
+        <field name="arch" type="xml">
+            <list class="o_ilri_voucher" string="Scanning Stations" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="station_type"/>
+                <field name="event_id" placeholder="All events"/>
+                <field name="user_ids" widget="many2many_avatar_user" placeholder="Any registration desk user"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ilri_voucher_station_search" model="ir.ui.view">
+        <field name="name">ilri.voucher.station.search</field>
+        <field name="model">ilri.voucher.station</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="event_id"/>
+                <field name="user_ids"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Type" name="group_type" context="{'group_by': 'station_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ilri_voucher_station" model="ir.actions.act_window">
+        <field name="name">Scanning Stations</field>
+        <field name="res_model">ilri.voucher.station</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a scanning station</p>
+            <p>Gate checks people in, Bar redeems drinks, Food redeems meals, Roaming does all three.</p>
+        </field>
+    </record>
+
+    <!-- Comp batches -->
+    <record id="view_ilri_voucher_comp_batch_list" model="ir.ui.view">
+        <field name="name">ilri.voucher.comp.batch.list</field>
+        <field name="model">ilri.voucher.comp.batch</field>
+        <field name="arch" type="xml">
+            <list class="o_ilri_voucher" string="Comp Batches" create="false">
+                <field name="create_date" string="Issued On"/>
+                <field name="name"/>
+                <field name="event_id" optional="hide"/>
+                <field name="category" widget="badge"/>
+                <field name="issue_mode" optional="show"/>
+                <field name="approved_by" widget="many2one_avatar_user"/>
+                <field name="create_uid" string="Issued By" widget="many2one_avatar_user" optional="show"/>
+                <field name="recipient_count" sum="Recipients"/>
+                <field name="meals_total" sum="Meals"/>
+                <field name="drinks_total" sum="Drinks"/>
+                <field name="note" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ilri_voucher_comp_batch_form" model="ir.ui.view">
+        <field name="name">ilri.voucher.comp.batch.form</field>
+        <field name="model">ilri.voucher.comp.batch</field>
+        <field name="arch" type="xml">
+            <form class="o_ilri_voucher" string="Comp Batch" create="false" edit="false">
+                <header>
+                    <button name="action_print" type="object" string="Print Tickets" icon="fa-print"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="event_id"/>
+                            <field name="category"/>
+                            <field name="issue_mode"/>
+                            <field name="approved_by"/>
+                            <field name="create_uid" string="Issued By"/>
+                            <field name="create_date" string="Issued On"/>
+                        </group>
+                        <group>
+                            <field name="meals_per_person"/>
+                            <field name="drinks_per_person"/>
+                            <field name="recipient_count"/>
+                            <field name="meals_total"/>
+                            <field name="drinks_total"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="No note"/>
+                    <field name="registration_ids">
+                        <list>
+                            <field name="name"/>
+                            <field name="email"/>
+                            <field name="meals_progress"/>
+                            <field name="drinks_progress"/>
+                            <field name="state" widget="badge"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ilri_voucher_comp_batch_search" model="ir.ui.view">
+        <field name="name">ilri.voucher.comp.batch.search</field>
+        <field name="model">ilri.voucher.comp.batch</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="event_id"/>
+                <field name="approved_by"/>
+                <group>
+                    <filter string="Category" name="group_category" context="{'group_by': 'category'}"/>
+                    <filter string="Approved By" name="group_approver" context="{'group_by': 'approved_by'}"/>
+                    <filter string="Event" name="group_event" context="{'group_by': 'event_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ilri_voucher_comp_batch" model="ir.actions.act_window">
+        <field name="name">Comp Batches</field>
+        <field name="res_model">ilri.voucher.comp.batch</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_category': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No complimentary vouchers issued yet</p>
+            <p>Use <b>Comp vouchers</b> on the dashboard to issue them.</p>
+        </field>
+    </record>
+</odoo>

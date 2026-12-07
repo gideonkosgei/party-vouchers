@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ilri_event_voucher.PinScanner">
+        <div class="o_ilri_voucher ilri-pin-app">
+            <!-- closed: outside the scanning window or after PINs expire -->
+            <div t-if="state.phase === 'closed'" class="ilri-pin-lock">
+                <div class="ilri-pin-top ilri-mono">
+                    <span><t t-esc="state.info.event"/> · Scanner</span>
+                    <span t-esc="state.now"/>
+                </div>
+                <div class="ilri-pin-body">
+                    <h1 class="ilri-pin-title">SCANNER CLOSED</h1>
+                    <p class="ilri-pin-sub" t-esc="state.info.closed"/>
+                </div>
+            </div>
+
+            <!-- lock screen -->
+            <div t-elif="state.phase === 'lock'" class="ilri-pin-lock">
+                <div class="ilri-pin-top ilri-mono">
+                    <span><t t-esc="state.info.event"/> · Scanner</span>
+                    <span t-esc="state.now"/>
+                </div>
+                <div class="ilri-pin-body">
+                    <h1 class="ilri-pin-title">ENTER YOUR PIN</h1>
+                    <p class="ilri-pin-sub">Scanning staff only</p>
+                    <div t-att-class="{'ilri-pin-dots': true, 'ilri-shake': state.shake}" role="img"
+                         t-att-aria-label="state.pin.length + ' of 4 digits entered'">
+                        <t t-foreach="dots" t-as="filled" t-key="filled_index">
+                            <span t-att-class="{'ilri-pin-dot': true, 'ilri-pin-dot-on': filled}"/>
+                        </t>
+                    </div>
+                    <div class="ilri-pin-msg" role="status" aria-live="assertive">
+                        <t t-if="state.forgot">Ask an event manager to reset your PIN.</t>
+                        <t t-else="" t-esc="state.message"/>
+                    </div>
+                    <div class="ilri-keypad">
+                        <t t-foreach="keys" t-as="key" t-key="key">
+                            <button type="button" class="ilri-key" t-att-disabled="state.busy"
+                                    t-on-click="() => this.press(key)" t-esc="key"/>
+                        </t>
+                        <button type="button" class="ilri-key ilri-key-text" t-on-click="() => (state.forgot = true)">Forgot?</button>
+                        <button type="button" class="ilri-key" t-att-disabled="state.busy" t-on-click="() => this.press('0')">0</button>
+                        <button type="button" class="ilri-key ilri-key-text" t-on-click="del" aria-label="Delete">⌫ Delete</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- signed in: one fixed screen, top bar 48px + body (never scrolls) + footer 74px -->
+            <div t-else="" class="ilri-m-app">
+                <header class="ilri-m-top">
+                    <button type="button" class="ilri-m-top-icon" t-on-click="exit"
+                            t-att-aria-label="state.phase === 'station' ? 'Lock the scanner' : 'Back to the station picker'">
+                        <i t-att-class="state.phase === 'station' ? 'fa fa-lock' : 'fa fa-times'" aria-hidden="true"/>
+                    </button>
+                    <div class="ilri-m-top-text">
+                        <span class="ilri-m-top-title">SCANNER</span>
+                        <span class="ilri-m-top-sub"><t t-esc="station ? station.name : 'Pick a station'"/> · <t t-esc="state.info.scanner.name"/></span>
+                    </div>
+                    <button type="button" class="ilri-m-top-icon" t-on-click="topRight"
+                            t-att-aria-label="cameraShown ? 'Switch between front and back camera' : 'Refresh'">
+                        <i class="fa fa-refresh" aria-hidden="true"/>
+                    </button>
+                </header>
+                <div t-if="state.message" class="ilri-m-toast" role="status" t-esc="state.message"/>
+
+                <!-- station picker -->
+                <div t-if="state.phase === 'station'" class="ilri-m-screen">
+                    <main class="ilri-m-body">
+                        <div class="ilri-m-caption" t-esc="state.info.event"/>
+                        <h1 class="ilri-m-page-title">PICK YOUR STATION</h1>
+                        <div class="ilri-m-stations">
+                            <t t-foreach="state.info.stations" t-as="st" t-key="st.id">
+                                <button type="button" t-att-class="{'ilri-m-station': true, 'ilri-m-station-on': st.id === state.info.station_id}"
+                                        t-on-click="() => this.pickStation(st.id)">
+                                    <span class="ilri-m-station-name" t-esc="st.name"/>
+                                    <span class="ilri-m-caption" t-esc="st.type"/>
+                                </button>
+                            </t>
+                        </div>
+                        <p t-if="!state.info.stations.length" class="ilri-m-line">No station is assigned to you. Ask an event manager.</p>
+                    </main>
+                    <footer class="ilri-m-foot">
+                        <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-main" t-on-click="() => this.lock()">
+                            <i class="fa fa-lock" aria-hidden="true"/> Lock
+                        </button>
+                    </footer>
+                </div>
+
+                <!-- "Confirm before redeeming": a QR link opened on this phone waits for a tap -->
+                <div t-elif="state.confirm" class="ilri-m-screen" role="dialog" aria-label="Redeem this voucher?">
+                    <main class="ilri-m-body">
+                        <div class="ilri-m-caption">QR link · <t t-esc="state.confirm.kind or 'voucher'"/></div>
+                        <h1 class="ilri-m-page-title" t-esc="state.confirm.name or 'Redeem this voucher?'"/>
+                        <p class="ilri-m-line" t-esc="state.confirm.status"/>
+                        <div class="ilri-m-code" t-esc="state.confirm.short_code or state.confirm.token"/>
+                    </main>
+                    <footer class="ilri-m-foot">
+                        <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-cancel" t-on-click="cancelConfirm">Cancel</button>
+                        <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main" t-att-disabled="state.busy"
+                                t-on-click="confirmRedeem">Redeem</button>
+                    </footer>
+                </div>
+
+                <IlriScanResultCompact t-elif="state.result" result="state.result" undoLeft="state.undoLeft"
+                                       nextLeft="state.nextLeft" onNext="() => this.next()"
+                                       onAction="(key, value) => this.onAction(key, value)"/>
+
+                <!-- a code was read: the camera is already stopped -->
+                <div t-elif="state.busy" class="ilri-m-screen">
+                    <main class="ilri-m-body ilri-m-body-center"><div class="ilri-m-checking">Checking…</div></main>
+                    <footer class="ilri-m-foot"/>
+                </div>
+
+                <!-- camera mode -->
+                <div t-elif="state.mode === 'camera'" class="ilri-m-screen ilri-m-screen-camera">
+                    <main class="ilri-m-body ilri-m-body-camera">
+                        <IlriCameraView t-key="state.facing + state.cameraKey" facing="state.facing" onCode.bind="onCameraCode"/>
+                        <button type="button" class="ilri-m-damaged" t-on-click="typeCode">QR damaged? Type the code</button>
+                    </main>
+                    <footer class="ilri-m-foot">
+                        <button type="button" class="ilri-btn ilri-m-btn" t-on-click="typeCode">
+                            <i class="fa fa-keyboard-o" aria-hidden="true"/> Type code
+                        </button>
+                        <button type="button" class="ilri-btn ilri-m-btn" t-on-click="switchCamera">
+                            <i class="fa fa-refresh" aria-hidden="true"/> Switch camera
+                        </button>
+                    </footer>
+                </div>
+
+                <!-- type mode: short code, ticket code or a USB scanner -->
+                <div t-else="" class="ilri-m-screen">
+                    <main class="ilri-m-body">
+                        <h1 class="ilri-m-page-title" t-esc="station and station.type === 'gate' ? 'CHECK-IN DESK' : 'TYPE A CODE'"/>
+                        <form class="ilri-m-form" t-on-submit="onSubmit">
+                            <label class="ilri-m-caption" for="ilri_scan_code">5-digit code under the QR, or the ticket code</label>
+                            <div class="ilri-m-form-row">
+                                <input id="ilri_scan_code" t-ref="input" class="ilri-input ilri-m-input"
+                                       t-model="state.code" t-on-keydown="onInputKey" autocomplete="off" autocapitalize="off"
+                                       spellcheck="false" placeholder="e.g. 48213" t-att-disabled="state.busy"/>
+                                <button type="submit" class="ilri-btn ilri-btn-primary ilri-m-btn" t-att-disabled="state.busy">Check</button>
+                            </div>
+                        </form>
+                        <div t-if="recent.length" class="ilri-m-recent">
+                            <div class="ilri-m-caption">Your latest scans</div>
+                            <ol>
+                                <t t-foreach="recent" t-as="row" t-key="row_index">
+                                    <li t-att-class="{'ilri-m-struck': row.state !== 'valid'}">
+                                        <span class="ilri-m-recent-time" t-esc="row.time"/>
+                                        <span class="ilri-m-recent-name" t-esc="row.attendee"/>
+                                        <span class="ilri-m-muted" t-esc="row.voucher"/>
+                                    </li>
+                                </t>
+                            </ol>
+                        </div>
+                    </main>
+                    <footer class="ilri-m-foot">
+                        <button t-if="state.undo" type="button" class="ilri-btn ilri-m-btn" t-on-click="undo">
+                            Undo <t t-esc="state.undoLeft"/>s
+                        </button>
+                        <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main" t-on-click="camera">
+                            <i class="fa fa-qrcode" aria-hidden="true"/> Camera
+                        </button>
+                    </footer>
+                </div>
+            </div>
+            <MainComponentsContainer/>
+        </div>
+    </t>
+</templates>

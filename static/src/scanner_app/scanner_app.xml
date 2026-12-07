@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ilri_event_voucher.Scanner">
+        <div class="o_ilri_voucher ilri-scanner o_action">
+            <header class="ilri-scanner-bar">
+                <div class="ilri-scanner-who ilri-mono">
+                    <select class="ilri-scanner-station" aria-label="Station" t-on-change="changeStation">
+                        <option value="">No station</option>
+                        <t t-foreach="state.scanner.stations" t-as="st" t-key="st.id">
+                            <option t-att-value="st.id" t-att-selected="st.id === state.scanner.station_id" t-esc="st.name"/>
+                        </t>
+                    </select>
+                    <span>· <t t-esc="state.scanner.staff"/></span>
+                </div>
+                <div class="ilri-scanner-time ilri-mono" t-esc="state.now"/>
+            </header>
+
+            <main t-att-class="{'ilri-scanner-main': true, 'ilri-scanner-main-result': state.result and !state.cameraOn}">
+                <div t-if="state.result and !state.cameraOn" class="ilri-bo-result">
+                    <IlriScanResultCompact result="state.result" undoLeft="state.undoLeft" nextLeft="state.nextLeft"
+                                           onNext="() => this.next()" onAction="(key, reason) => this.onAction(key, reason)"/>
+                </div>
+                <t t-else="">
+                    <div class="ilri-scanner-idle">
+                        <div class="ilri-caption" t-esc="state.scanner.event"/>
+                        <h1 class="ilri-page-title" t-esc="title"/>
+                        <form class="ilri-scan-form" t-on-submit="onSubmit">
+                            <label class="ilri-label" for="ilri_scan_code">Scan or type a code</label>
+                            <div class="ilri-scan-row">
+                                <input id="ilri_scan_code" t-ref="input" class="ilri-input ilri-scan-input ilri-mono"
+                                       t-model="state.code" t-on-keydown="onInputKey" autocomplete="off" autocapitalize="off"
+                                       placeholder="5-digit short code or ticket code" t-att-disabled="state.busy"/>
+                                <button type="submit" class="ilri-btn ilri-btn-primary ilri-btn-lg" t-att-disabled="state.busy">Scan</button>
+                            </div>
+                        </form>
+                        <button type="button" class="ilri-btn ilri-btn-primary ilri-btn-lg ilri-camera-btn ilri-scan-fab"
+                                t-on-click="camera" aria-label="Scan with the camera">
+                            <i class="fa fa-qrcode" aria-hidden="true"/> <span class="ilri-scan-fab-text">Scan</span>
+                        </button>
+                        <button t-if="state.undo" type="button" class="ilri-btn ilri-btn-lg" t-on-click="undo">
+                            Undo last scan (<t t-esc="state.undoLeft"/>s)
+                        </button>
+                        <div t-if="state.scanner.recent.length" class="ilri-scanner-recent">
+                            <div class="ilri-caption">Your latest scans</div>
+                            <ol>
+                                <t t-foreach="state.scanner.recent" t-as="row" t-key="row_index">
+                                    <li t-att-class="{'ilri-struck': row.state !== 'valid'}">
+                                        <span class="ilri-mono" t-esc="row.time"/>
+                                        <span t-esc="row.attendee"/>
+                                        <span class="ilri-muted" t-esc="row.voucher"/>
+                                        <span class="ilri-muted" t-esc="row.reason"/>
+                                    </li>
+                                </t>
+                            </ol>
+                        </div>
+                    </div>
+                </t>
+            </main>
+            <IlriCameraScanner t-if="state.cameraOn" paused="!!(state.result or state.busy)" title="title"
+                               onCode.bind="onCameraCode" onClose.bind="closeCamera">
+                <t t-set-slot="result">
+                    <div t-if="state.result" class="ilri-bo-result ilri-bo-result-cam">
+                        <IlriScanResultCompact result="state.result" undoLeft="state.undoLeft" nextLeft="state.nextLeft"
+                                               onNext="() => this.next()" onAction="(key, reason) => this.onAction(key, reason)"/>
+                    </div>
+                </t>
+            </IlriCameraScanner>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,338 @@
+// Public scanner page, signed in: one fixed screen with no scrolling at 360×560 CSS px and above.
+//   .ilri-m-app      flex column, 100dvh
+//   .ilri-m-top      48px top bar (same on every screen)
+//   .ilri-m-screen   the rest: .ilri-m-body (fills, never scrolls, content shrinks) + .ilri-m-foot (74px)
+// Nothing is positioned over the body except the toast (and the camera's own rail, inside the picture).
+// Monochrome only; tap targets ≥ 44px; text ≥ 10px.
+
+$m-top-h: 48px;
+$m-foot-h: 74px;
+$m-pad: 14px;
+
+.ilri-m-app {
+    position: relative; // the toast's anchor
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+    background: $ilri-page; color: $ilri-ink; font-family: $ilri-inter; overflow: hidden;
+}
+
+// ---------------------------------------------------------------- top bar
+.ilri-m-top {
+    flex: 0 0 $m-top-h; height: $m-top-h; display: flex; align-items: center; gap: 4px;
+    padding: 0 2px; padding-top: env(safe-area-inset-top); box-sizing: content-box;
+    background: $ilri-ink; color: $ilri-white;
+}
+.ilri-m-top-icon {
+    flex: 0 0 44px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent;
+    color: $ilri-white; font-size: 18px; display: inline-flex; align-items: center; justify-content: center;
+    &:active { background: rgba(255, 255, 255, 0.15); }
+    &:focus-visible { outline: 2px solid $ilri-white; outline-offset: -2px; }
+}
+.ilri-m-top-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.ilri-m-top-title { font-family: $ilri-mono; font-size: 11px; letter-spacing: $ilri-ls-caption; color: $ilri-grey-2; }
+.ilri-m-top-sub { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+// ---------------------------------------------------------------- toast (the only overlay)
+.ilri-m-toast {
+    position: absolute; left: 12px; right: 12px; top: calc(#{$m-top-h} + env(safe-area-inset-top) + 8px); z-index: 20;
+    padding: 10px 14px; border-radius: $ilri-radius; background: $ilri-ink; color: $ilri-white;
+    font-size: 13px; line-height: 1.3; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); pointer-events: none;
+}
+
+// ---------------------------------------------------------------- screen = body + footer
+.ilri-m-screen { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.ilri-m-body {
+    flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+    gap: clamp(6px, 1.6vh, 12px); width: 100%; max-width: 640px; margin: 0 auto;
+    padding: clamp(8px, 2vh, 14px) $m-pad; box-sizing: border-box;
+}
+.ilri-m-body-center { align-items: center; justify-content: center; }
+.ilri-m-foot {
+    flex: 0 0 auto; height: $m-foot-h; box-sizing: content-box; padding-bottom: env(safe-area-inset-bottom);
+    display: flex; align-items: center; gap: 8px; padding-left: $m-pad; padding-right: $m-pad;
+    background: $ilri-white; border-top: 1px solid $ilri-line-strong;
+}
+.ilri-m-btn {
+    flex: 1 1 0; min-width: 0; height: 50px; padding: 0 12px; font-size: 15px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation;
+}
+.ilri-m-btn-main { flex: 2 1 0; }
+.ilri-m-btn-cancel { flex: 0 0 96px; }
+
+// ---------------------------------------------------------------- shared text
+.ilri-m-caption { font-family: $ilri-mono; font-size: 10px; letter-spacing: $ilri-ls-caption; text-transform: uppercase; color: $ilri-grey; }
+.ilri-m-title { @include ilri-anton(clamp(20px, 6.5vw, 26px)); margin: 0; line-height: 1.05; }
+.ilri-m-page-title { @include ilri-anton(clamp(22px, 7vw, 30px)); margin: 0; line-height: 1.05; }
+.ilri-m-line { font-size: 13px; line-height: 1.3; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilri-m-muted { color: $ilri-grey; }
+.ilri-m-code { font-family: $ilri-mono; font-size: 13px; color: $ilri-grey; word-break: break-all; }
+.ilri-m-checking { @include ilri-anton(26px); }
+
+// ---------------------------------------------------------------- camera mode
+.ilri-m-body-camera { padding: 0; gap: 0; max-width: none; background: #000; }
+.ilri-m-camera { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: #000; color: $ilri-white; }
+.ilri-m-camera .ilri-qrv-frame { width: #{'min(72vw, 58%, 420px)'}; }
+.ilri-m-camera-msg {
+    height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    padding: 20px; text-align: center; font-size: 14px; color: $ilri-grey-2;
+}
+.ilri-m-camera-msg-title { @include ilri-anton(24px); color: $ilri-white; }
+.ilri-m-damaged {
+    flex: 0 0 44px; height: 44px; border: 0; background: $ilri-ink; color: $ilri-grey-2;
+    font-size: 13px; text-decoration: underline;
+}
+
+// ---------------------------------------------------------------- type mode
+.ilri-m-form { display: flex; flex-direction: column; gap: 6px; }
+.ilri-m-form-row { display: flex; gap: 8px; .ilri-m-btn { flex: 0 0 96px; } }
+.ilri-m-input { flex: 1 1 auto; min-width: 0; height: 50px; font-family: $ilri-mono; font-size: 18px; letter-spacing: 0.06em; }
+.ilri-m-recent {
+    min-height: 0; overflow: hidden;
+    ol { list-style: none; margin: 4px 0 0; padding: 0; }
+    li {
+        display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px dashed $ilri-line-strong;
+        font-size: 13px; white-space: nowrap; overflow: hidden;
+    }
+    .ilri-m-recent-time { flex: 0 0 auto; font-family: $ilri-mono; font-size: 12px; }
+    .ilri-m-recent-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .ilri-m-struck .ilri-m-recent-name { text-decoration: line-through; }
+}
+
+// ---------------------------------------------------------------- station picker
+.ilri-m-stations { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; overflow: hidden; }
+.ilri-m-station {
+    min-height: 56px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+    padding: 8px 12px; border: 1.5px solid $ilri-line-strong; border-radius: $ilri-radius; background: $ilri-white; color: $ilri-ink;
+    text-align: left;
+    .ilri-m-station-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+}
+.ilri-m-station-on { background: $ilri-ink; color: $ilri-white; border-color: $ilri-ink; .ilri-m-caption { color: $ilri-grey-2; } }
+
+// ---------------------------------------------------------------- attendee row
+.ilri-m-attendee {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border-radius: $ilri-radius; background: $ilri-white; border: 1px solid $ilri-line;
+}
+.ilri-m-avatar {
+    flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: $ilri-ink; color: $ilri-white;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+}
+.ilri-m-who { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.ilri-m-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilri-m-comp { margin-left: 6px; padding: 0 5px; border-radius: 4px; background: $ilri-ink; color: $ilri-white; font-family: $ilri-mono; font-size: 10px; vertical-align: 1px; }
+.ilri-m-attendee .ilri-m-code { font-size: 10px; color: $ilri-grey; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilri-m-locked {
+    flex: 0 0 auto; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ilri-m-locked-tag {
+    display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: $ilri-ink; color: $ilri-white;
+    font-family: $ilri-mono; font-size: 10px; letter-spacing: 0.08em; vertical-align: 1px;
+}
+
+// ---------------------------------------------------------------- question: WHICH DRINK? / HOW MANY
+.ilri-m-qhead { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
+.ilri-m-qicon {
+    flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; border: 2.5px solid $ilri-ink; box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center; @include ilri-anton(20px);
+}
+.ilri-m-qtext { min-width: 0; }
+.ilri-m-drinks { flex: 0 0 auto; display: grid; gap: 8px; padding-top: 6px; }
+.ilri-m-drink {
+    position: relative; height: 68px; min-width: 0; padding: 6px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; border: 1.5px solid $ilri-ink; border-radius: $ilri-radius; background: $ilri-white; color: $ilri-ink;
+    touch-action: manipulation;
+    &:disabled { border-color: $ilri-line-strong; color: $ilri-grey-2; }
+}
+.ilri-m-drink-name { @include ilri-anton(17px); line-height: 1.05; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ilri-m-drink-allow { font-family: $ilri-mono; font-size: 10px; font-weight: 700; }
+// REGISTERED: a small tag sitting on the tile's top edge, clear of the name and the allowance
+.ilri-m-reg {
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 1px 5px; border-radius: 4px; border: 1px solid $ilri-ink;
+    background: $ilri-white; color: $ilri-ink; font-family: $ilri-mono; font-size: 10px; font-weight: 700; line-height: 1.2;
+}
+.ilri-m-drink-on { background: $ilri-ink; color: $ilri-white; }
+.ilri-m-qty { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
+.ilri-m-step {
+    flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid $ilri-ink;
+    background: $ilri-white; color: $ilri-ink; font-size: 24px; font-weight: 700; line-height: 1; touch-action: manipulation;
+    &:disabled { border-color: $ilri-line-strong; color: $ilri-grey-2; }
+}
+.ilri-m-qty-value { flex: 1 1 auto; text-align: center; white-space: nowrap; }
+.ilri-m-qty-n { @include ilri-anton(clamp(28px, 10vw, 38px)); line-height: 1; }
+.ilri-m-qty-of { font-size: 13px; color: $ilri-grey; }
+.ilri-m-all {
+    flex: 0 0 auto; height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid $ilri-ink; background: $ilri-white;
+    color: $ilri-ink; font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+.ilri-m-all-on { background: $ilri-ink; color: $ilri-white; }
+.ilri-m-bar { flex: 0 0 4px; height: 4px; display: flex; border-radius: 2px; background: $ilri-line-strong; overflow: hidden; }
+.ilri-m-bar-used { background: $ilri-grey; }
+.ilri-m-bar-serving { background: $ilri-ink; }
+
+// ---------------------------------------------------------------- results: severity panel
+.ilri-m-panel {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: clamp(8px, 1.8vh, 12px) 12px;
+    border-radius: $ilri-radius-card; background: $ilri-white;
+}
+.ilri-m-icon {
+    flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 24px; font-weight: 700; line-height: 1;
+}
+.ilri-m-panel-text { min-width: 0; }
+.ilri-m-panel .ilri-m-line { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ilri-m-success .ilri-m-panel {
+    background: $ilri-ink; color: $ilri-white;
+    .ilri-m-icon { background: $ilri-white; color: $ilri-ink; }
+}
+.ilri-m-rejected .ilri-m-panel {
+    border: 3px solid $ilri-ink;
+    .ilri-m-icon { background: $ilri-ink; color: $ilri-white; }
+}
+.ilri-m-fullyused .ilri-m-panel { border-width: 5px; }
+.ilri-m-attention .ilri-m-panel, .ilri-m-question .ilri-m-panel {
+    border: 2.5px dashed $ilri-ink;
+    .ilri-m-icon { border: 2.5px solid $ilri-ink; box-sizing: border-box; }
+}
+.ilri-m-countdown {
+    flex: 0 0 3px; height: 3px; margin-top: -4px; background: $ilri-line-strong; border-radius: 2px; overflow: hidden;
+    span { display: block; height: 100%; background: $ilri-ink; transform-origin: left; animation: ilri-m-count linear forwards; }
+}
+@keyframes ilri-m-count { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .ilri-m-countdown span { animation: none; } }
+.ilri-m-note { font-size: 13px; font-weight: 600; }
+
+.ilri-m-tiles { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ilri-m-tile {
+    min-width: 0; padding: 6px 8px; border-radius: $ilri-radius; background: $ilri-white; border: 1px solid $ilri-line;
+    .ilri-m-tile-label { font-family: $ilri-mono; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: $ilri-grey; }
+    .ilri-m-tile-figure { @include ilri-anton(20px); line-height: 1.1; white-space: nowrap;
+        small { font-family: $ilri-inter; font-size: 10px; color: $ilri-grey; letter-spacing: 0; text-transform: none; } }
+}
+.ilri-m-tile-current { border: 2px solid $ilri-ink; }
+
+.ilri-m-history, .ilri-m-todo {
+    flex: 0 1 auto; min-height: 0; overflow: hidden;
+    ol { margin: 2px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.4; list-style: decimal; }
+    li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.ilri-m-history ol { padding-left: 0; list-style: none; font-family: $ilri-mono; font-size: 11px; }
+.ilri-m-more { font-family: $ilri-mono; font-size: 11px; color: $ilri-grey; }
+.ilri-m-scanned {
+    flex: 0 0 auto; padding: 6px 10px; border-radius: 6px; background: $ilri-white; font-family: $ilri-mono; font-size: 12px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ilri-m-info { flex: 0 0 auto; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilri-m-reason { display: flex; flex-direction: column; gap: 4px; .ilri-input { height: 44px; } }
+
+// ---------------------------------------------------------------- per-item status (ENTRY / MEAL / DRINKS)
+.ilri-m-items {
+    flex: 0 0 auto; list-style: none; margin: 0; padding: 0; background: $ilri-white;
+    border: 1.5px solid $ilri-ink; border-radius: $ilri-radius-card; overflow: hidden;
+}
+.ilri-m-item {
+    display: flex; align-items: center; gap: 10px; padding: 7px 10px; min-height: 40px; box-sizing: border-box;
+    & + & { border-top: 1px solid $ilri-line-strong; }
+}
+.ilri-m-item-current { background: $ilri-page-2; box-shadow: inset 4px 0 0 $ilri-ink; }
+.ilri-m-item-label {
+    flex: 0 0 52px; font-family: $ilri-mono; font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: $ilri-grey;
+}
+.ilri-m-item-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.ilri-m-item-status { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilri-m-item-detail { font-size: 11px; color: $ilri-grey; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilri-m-minibar { display: flex; gap: 2px; margin-top: 3px; max-width: 140px;
+    i { flex: 1 1 0; height: 4px; border-radius: 1px; background: $ilri-line-strong; }
+    i.ilri-m-minibar-on { background: $ilri-ink; }
+}
+// tags: small pills, never the option-card boxes
+.ilri-m-tag {
+    flex: 0 0 auto; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+    font-family: $ilri-mono; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap;
+    border: 1.5px solid $ilri-ink; background: $ilri-white; color: $ilri-ink; box-sizing: border-box;
+}
+.ilri-m-tag.tag-solid { background: $ilri-ink; color: $ilri-white; }
+.ilri-m-tag.tag-outline { background: $ilri-white; }
+.ilri-m-tag.tag-dashed { border-style: dashed; color: $ilri-grey; border-color: $ilri-grey; }
+
+// ALREADY SERVED JUST NOW: the first scan, highlighted
+.ilri-m-lastrow {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: $ilri-radius;
+    background: $ilri-page-2; border: 1.5px dashed $ilri-ink;
+    .ilri-m-lastrow-text { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; }
+}
+.ilri-m-hrow { font-size: 12px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+// ---------------------------------------------------------------- quantity card
+.ilri-m-qcard {
+    flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+    border: 2px solid $ilri-ink; border-radius: 14px; background: $ilri-white;
+}
+.ilri-m-qrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ilri-m-qcard .ilri-m-step {
+    flex: 0 0 60px; width: 60px; height: 60px; border-width: 2px; font-size: 30px;
+}
+.ilri-m-qnum { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.ilri-m-qcard .ilri-m-qty-n { @include ilri-anton(64px); line-height: 0.95; }
+.ilri-m-unit { margin-top: 2px; font-size: 13px; font-weight: 600; }
+.ilri-m-serveall {
+    height: 44px; border: 1.5px solid $ilri-ink; border-radius: $ilri-radius; background: $ilri-white; color: $ilri-ink;
+    font-size: 14px; font-weight: 600; touch-action: manipulation;
+    &:active { background: $ilri-page-2; }
+}
+.ilri-m-segs { display: flex; gap: 3px; }
+.ilri-m-seg {
+    flex: 1 1 0; height: 10px; border-radius: 2px; background: $ilri-line-strong; display: inline-block; box-sizing: border-box;
+}
+.ilri-m-seg-had { background: $ilri-ink; }
+.ilri-m-seg-now { background: repeating-linear-gradient(135deg, $ilri-ink 0 2px, $ilri-white 2px 5px); border: 1.5px solid $ilri-ink; }
+.ilri-m-legend {
+    display: flex; gap: 14px; font-family: $ilri-mono; font-size: 10px; color: $ilri-grey;
+    .ilri-m-seg { flex: 0 0 16px; width: 16px; height: 8px; vertical-align: -1px; margin-right: 4px; }
+}
+.ilri-m-qcontext { display: flex; justify-content: space-between; gap: 8px; font-size: 12px;
+    span:first-child { font-weight: 600; } span:last-child { color: $ilri-grey; white-space: nowrap; } }
+.ilri-m-also { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
+
+// a mid-height phone: the card a little smaller
+@media (max-height: 720px) {
+    .ilri-m-qcard { gap: 6px; padding: 8px 10px; }
+    .ilri-m-qcard .ilri-m-step { flex-basis: 52px; width: 52px; height: 52px; font-size: 26px; }
+    .ilri-m-qcard .ilri-m-qty-n { font-size: 52px; }
+    .ilri-m-item { min-height: 36px; padding: 5px 10px; }
+    .ilri-m-drink { height: 60px; }
+    .ilri-m-serveall { height: 44px; }
+    .ilri-m-unit { margin-top: 0; }
+}
+
+// ---------------------------------------------------------------- short screens
+@media (max-height: 620px) {
+    .ilri-m-progress, .ilri-m-caption-hide, .ilri-m-countdown, .ilri-m-legend { display: none; }
+    .ilri-m-qcard .ilri-m-step { flex-basis: 46px; width: 46px; height: 46px; font-size: 24px; }
+    .ilri-m-qcard .ilri-m-qty-n { font-size: 42px; }
+    .ilri-m-unit { font-size: 12px; }
+    .ilri-m-qcard { gap: 5px; padding: 6px 10px; }
+    .ilri-m-item { min-height: 32px; padding: 4px 10px; }
+    .ilri-m-item-status { font-size: 13px; }
+    .ilri-m-item-detail { font-size: 10px; }
+    .ilri-m-panel { padding: 6px 10px; }
+    .ilri-m-attendee { padding: 6px 10px; }
+    .ilri-m-avatar { flex-basis: 28px; width: 28px; height: 28px; font-size: 11px; }
+    .ilri-m-who { flex-direction: row; align-items: baseline; gap: 8px; }
+    .ilri-m-name { flex: 0 1 auto; min-width: 0; }
+    .ilri-m-attendee .ilri-m-code { flex: 0 0 auto; }
+    .ilri-m-line { font-size: 12px; }
+}
+@media (max-height: 620px) {
+    .ilri-m-drink { height: 52px; gap: 1px; padding: 4px; }
+    .ilri-m-drink-name { font-size: 15px; }
+}
+
+// ---------------------------------------------------------------- back-office scanner: the same screens
+// The result fills the action area (typed code) or the camera overlay; body + footer, no scrolling.
+.ilri-scanner-main.ilri-scanner-main-result {
+    display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0;
+}
+.ilri-scanner:has(> .ilri-scanner-main-result) { overflow: hidden; }
+.ilri-bo-result { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: $ilri-page; color: $ilri-ink; }
+.ilri-bo-result-cam { height: 100%; }
+.ilri-cam-result:has(> .ilri-bo-result) { overflow: hidden; }

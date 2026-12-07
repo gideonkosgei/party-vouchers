@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ilri_event_voucher.AttendeeDetail">
+        <t t-set="d" t-value="state.data"/>
+        <div t-if="d" t-att-class="{'o_ilri_voucher ilri-detail': true, 'ilri-detail-cancelled': d.cancelled}">
+            <!-- ticket header -->
+            <section class="ilri-ticket" aria-label="Ticket">
+                <div class="ilri-ticket-main">
+                    <span t-att-class="{'ilri-avatar ilri-avatar-xl': true, 'ilri-avatar-inverse': d.status !== 'not_arrived' and !d.cancelled}"
+                          t-esc="d.initials" aria-hidden="true"/>
+                    <div class="ilri-ticket-text">
+                        <div class="ilri-caption ilri-caption-dark" t-esc="d.caption"/>
+                        <h1 class="ilri-ticket-name" t-esc="d.name"/>
+                        <div class="ilri-ticket-email" t-esc="d.email"/>
+                        <div class="ilri-ticket-badges">
+                            <span t-att-class="{'ilri-badge ilri-badge-white': true, 'ilri-badge-cancelled': d.cancelled}"
+                                  t-esc="d.status_label"/>
+                            <span t-if="d.is_comp" class="ilri-badge ilri-badge-on-dark">COMP</span>
+                            <span t-if="d.checkin_label" class="ilri-badge ilri-badge-on-dark" t-esc="d.checkin_label"/>
+                            <span t-if="d.email_label" class="ilri-badge ilri-badge-on-dark" t-esc="d.email_label"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="ilri-ticket-stub">
+                    <div class="ilri-ticket-qr">
+                        <img t-if="d.qr" t-att-src="d.qr" alt="Ticket QR code"/>
+                    </div>
+                    <div class="ilri-ticket-token ilri-mono" t-esc="d.qr_token"/>
+                </div>
+            </section>
+
+            <!-- action bar -->
+            <div class="ilri-actionbar">
+                <div class="ilri-actionbar-left">
+                    <button type="button" class="ilri-btn" t-if="!d.cancelled" t-on-click="resend">
+                        <i class="fa fa-paper-plane-o" aria-hidden="true"/> Resend ticket
+                    </button>
+                    <button type="button" class="ilri-btn" t-if="!d.cancelled" t-on-click="print">
+                        <i class="fa fa-print" aria-hidden="true"/> Print ticket &amp; vouchers
+                    </button>
+                    <button type="button" class="ilri-btn" t-if="d.can_user and !d.cancelled" t-on-click="regenerate">
+                        <i class="fa fa-refresh" aria-hidden="true"/> Regenerate QR codes
+                    </button>
+                    <button type="button" class="ilri-btn" t-if="d.can_user" t-on-click="edit">
+                        <i class="fa fa-pencil" aria-hidden="true"/> Edit details
+                    </button>
+                </div>
+                <div class="ilri-actionbar-right" t-if="d.can_manage and !d.cancelled">
+                    <button type="button" class="ilri-btn" t-on-click="addComp">+ Add comp allowance</button>
+                    <button type="button" class="ilri-btn" t-on-click="manualRedeem">Manual redeem</button>
+                    <button type="button" class="ilri-btn ilri-btn-strike" t-on-click="cancel">Cancel registration</button>
+                </div>
+            </div>
+
+            <div class="ilri-detail-grid">
+                <!-- vouchers & status -->
+                <section class="ilri-card">
+                    <h2 class="ilri-card-title">Vouchers &amp; status</h2>
+                    <div class="ilri-tiles">
+                        <div t-att-class="{'ilri-tile': true, 'ilri-tile-latest': d.latest_tile === 'checkin'}">
+                            <div class="ilri-caption">Check-in</div>
+                            <div class="ilri-tile-figure" t-esc="d.checkin.done ? '✓' : '—'"/>
+                            <div class="ilri-tile-detail ilri-mono" t-esc="d.checkin.detail or 'Not arrived yet'"/>
+                        </div>
+                        <t t-foreach="[['meal', 'Meal'], ['drinks', 'Drinks']]" t-as="tile" t-key="tile[0]">
+                            <t t-set="t" t-value="d[tile[0]]"/>
+                            <div t-att-class="{'ilri-tile': true, 'ilri-tile-latest': d.latest_tile === tile[0]}">
+                                <div class="ilri-caption" t-esc="tile[1]"/>
+                                <div class="ilri-tile-figure"><t t-esc="t.left"/> / <t t-esc="t.total"/> <small>left</small></div>
+                                <div class="ilri-segments ilri-segments-lg">
+                                    <t t-foreach="segments(t)" t-as="seg" t-key="seg_index">
+                                        <span t-att-class="{'ilri-seg': true, 'ilri-seg-used': seg}"/>
+                                    </t>
+                                </div>
+                                <div class="ilri-tile-detail ilri-mono" t-esc="t.detail or '—'"/>
+                            </div>
+                        </t>
+                    </div>
+                    <dl class="ilri-kv">
+                        <t t-foreach="d.rows" t-as="row" t-key="row_index">
+                            <dt class="ilri-caption" t-esc="row[0]"/>
+                            <dd t-if="row[2]" class="ilri-kv-locked">
+                                <strong t-esc="row[1]"/>
+                                <span class="ilri-badge ilri-badge-solid ilri-badge-xs"><i class="fa fa-lock" aria-hidden="true"/> LOCKED</span>
+                                <span class="ilri-muted ilri-kv-sub" t-esc="row[2].registered"/>
+                            </dd>
+                            <dd t-else="" t-esc="row[1]"/>
+                        </t>
+                    </dl>
+                </section>
+
+                <!-- activity -->
+                <section class="ilri-card">
+                    <div class="ilri-card-head">
+                        <h2 class="ilri-card-title">Activity</h2>
+                        <button type="button" class="ilri-link" t-on-click="fullLog">Full log →</button>
+                    </div>
+                    <ol class="ilri-timeline">
+                        <t t-foreach="d.activity" t-as="item" t-key="item_index">
+                            <li t-att-class="'ilri-tl-' + item.kind + (item.struck ? ' ilri-tl-struck' : '')">
+                                <span class="ilri-tl-dot" aria-hidden="true"/>
+                                <div class="ilri-tl-title" t-esc="item.title"/>
+                                <div class="ilri-tl-detail ilri-mono" t-esc="item.detail"/>
+                            </li>
+                        </t>
+                    </ol>
+                </section>
+            </div>
+        </div>
+    </t>
+</templates>

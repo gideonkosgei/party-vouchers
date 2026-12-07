@@ -1,0 +1,827 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- small building blocks -->
+    <t t-name="ilri_event_voucher.ConfigToggle">
+        <button type="button" role="switch" t-att-aria-checked="value(name) ? 'true' : 'false'"
+                t-att-class="{'ilri-switch': true, 'ilri-switch-on': value(name)}" t-att-disabled="!canEdit"
+                t-on-click="() => this.set(name, !value(name))">
+            <span class="ilri-switch-knob"/>
+        </button>
+    </t>
+    <t t-name="ilri_event_voucher.ConfigRow">
+        <div class="ilri-config-row">
+            <div class="ilri-config-row-text">
+                <div class="ilri-config-row-label" t-esc="title or label(name)"/>
+                <div t-if="hint or help(name)" class="ilri-config-row-hint" t-esc="hint or help(name)"/>
+            </div>
+            <div class="ilri-config-row-control"><t t-out="0"/></div>
+        </div>
+    </t>
+    <t t-name="ilri_event_voucher.ConfigSegmented">
+        <div class="ilri-segmented ilri-segmented-sm" role="radiogroup" t-att-aria-label="label(name)">
+            <t t-foreach="selection(name)" t-as="opt" t-key="opt[0]">
+                <button type="button" role="radio" t-att-aria-checked="value(name) === opt[0] ? 'true' : 'false'"
+                        t-att-class="{'active': value(name) === opt[0]}" t-att-disabled="!canEdit"
+                        t-on-click="() => this.set(name, opt[0])" t-esc="opt[1]"/>
+            </t>
+        </div>
+    </t>
+    <t t-name="ilri_event_voucher.ConfigStepper">
+        <div class="ilri-stepper">
+            <button type="button" t-att-disabled="!canEdit or value(name) &lt;= 0" t-on-click="() => this.step(name, -1)"
+                    t-att-aria-label="'Less ' + label(name)">−</button>
+            <span class="ilri-stepper-value" t-esc="value(name) || 0"/>
+            <button type="button" t-att-disabled="!canEdit or value(name) &gt;= (max || 10)"
+                    t-on-click="() => this.step(name, 1, 0, max || 10)" t-att-aria-label="'More ' + label(name)">+</button>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.Configuration">
+        <div class="o_ilri_voucher ilri-config o_action" t-ref="root">
+            <t t-if="!d.event">
+                <div class="ilri-page-header">
+                    <h1 class="ilri-page-title">CONFIGURATION</h1>
+                    <p class="ilri-page-sub">Create an event first.</p>
+                </div>
+            </t>
+            <t t-else="">
+                <header class="ilri-page-header ilri-config-header">
+                    <div class="ilri-page-head">
+                        <div>
+                            <label class="ilri-caption ilri-config-event">
+                                <select class="ilri-config-event-select" t-on-change="switchEvent" aria-label="Event">
+                                    <t t-foreach="d.events" t-as="ev" t-key="ev.id">
+                                        <option t-att-value="ev.id" t-att-selected="ev.id === d.event.id" t-esc="ev.name"/>
+                                    </t>
+                                </select>
+                            </label>
+                            <h1 class="ilri-page-title">CONFIGURATION</h1>
+                            <p class="ilri-page-sub">Every setting here applies to this event only.
+                                <t t-if="!canEdit"> Only event managers can change them.</t></p>
+                        </div>
+                        <div class="ilri-page-actions">
+                            <button t-if="canEdit" type="button" class="ilri-btn" t-on-click="copySettings">
+                                Copy settings from another event
+                            </button>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="ilri-config-body">
+                    <nav class="ilri-config-nav" aria-label="Configuration sections">
+                        <t t-foreach="sections" t-as="group" t-key="group.group">
+                            <div class="ilri-caption ilri-config-nav-group" t-esc="group.group"/>
+                            <t t-foreach="group.items" t-as="item" t-key="item.id">
+                                <button type="button" t-att-class="{'ilri-config-nav-item': true, 'active': state.active === item.id}"
+                                        t-att-aria-current="state.active === item.id ? 'true' : 'false'"
+                                        t-on-click="() => this.go(item.id)" t-esc="item.label"/>
+                            </t>
+                        </t>
+                    </nav>
+
+                    <main class="ilri-config-main">
+                        <!-- 1. Event details -->
+                        <section id="ilri_cfg_details" data-section="details" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">EVENT DETAILS</h2>
+                            <div class="ilri-grid-2">
+                                <div class="ilri-field-block">
+                                    <label class="ilri-label" for="cfg_name">Name</label>
+                                    <input id="cfg_name" class="ilri-input" t-att-value="value('name')" t-att-disabled="!canEdit"
+                                           t-on-input="(ev) => this.set('name', ev.target.value)"/>
+                                </div>
+                                <div class="ilri-field-block">
+                                    <label class="ilri-label" for="cfg_tz">Time zone</label>
+                                    <select id="cfg_tz" class="ilri-input" t-att-disabled="!canEdit"
+                                            t-on-change="(ev) => this.set('date_tz', ev.target.value)">
+                                        <t t-foreach="d.tz_list" t-as="tz" t-key="tz">
+                                            <option t-att-value="tz" t-att-selected="tz === value('date_tz')" t-esc="tz"/>
+                                        </t>
+                                    </select>
+                                </div>
+                                <div class="ilri-field-block">
+                                    <label class="ilri-label" for="cfg_begin">Starts</label>
+                                    <input id="cfg_begin" type="datetime-local" class="ilri-input" t-att-disabled="!canEdit"
+                                           t-att-value="datetimeLocal('date_begin')" t-on-change="(ev) => this.setDatetime('date_begin', ev.target.value)"/>
+                                </div>
+                                <div class="ilri-field-block">
+                                    <label class="ilri-label" for="cfg_end">Ends</label>
+                                    <input id="cfg_end" type="datetime-local" class="ilri-input" t-att-disabled="!canEdit"
+                                           t-att-value="datetimeLocal('date_end')" t-on-change="(ev) => this.setDatetime('date_end', ev.target.value)"/>
+                                </div>
+                                <div class="ilri-field-block">
+                                    <label class="ilri-label" for="cfg_dress">Dress code</label>
+                                    <input id="cfg_dress" class="ilri-input" t-att-value="value('ilri_dress_code')" t-att-disabled="!canEdit"
+                                           t-on-input="(ev) => this.set('ilri_dress_code', ev.target.value)"/>
+                                </div>
+                                <div class="ilri-field-block">
+                                    <label class="ilri-label" for="cfg_seats">Most attendees (0: no limit)</label>
+                                    <input id="cfg_seats" type="number" min="0" class="ilri-input" t-att-disabled="!canEdit"
+                                           t-att-value="value('seats_limited') ? value('seats_max') : 0"
+                                           t-on-change="setSeats"/>
+                                </div>
+                            </div>
+                            <div class="ilri-config-kv">
+                                <span class="ilri-caption">Venue</span>
+                                <span t-esc="d.event.address || 'Not set'"/>
+                                <span class="ilri-muted">(edit the venue on the event form)</span>
+                            </div>
+                        </section>
+
+                        <!-- 2. Vouchers & allowances -->
+                        <section id="ilri_cfg_vouchers" data-section="vouchers" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">VOUCHERS &amp; ALLOWANCES</h2>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_meal_allowance'"/>
+                                <t t-set="title" t-value="'Meals per attendee'"/>
+                                <t t-set="hint" t-value="'Every regular ticket gets this many meal vouchers.'"/>
+                                <t t-call="ilri_event_voucher.ConfigStepper"><t t-set="max" t-value="10"/></t>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_drinks_allowance'"/>
+                                <t t-set="title" t-value="'Drinks per attendee (default)'"/>
+                                <t t-set="hint" t-value="'For beverages without their own number below.'"/>
+                                <t t-call="ilri_event_voucher.ConfigStepper"><t t-set="max" t-value="10"/></t>
+                            </t>
+                            <div class="ilri-config-sub">
+                                <div class="ilri-caption">Drinks per beverage</div>
+                                <t t-foreach="state.beverages" t-as="row" t-key="row_index">
+                                    <div class="ilri-config-row">
+                                        <input class="ilri-input ilri-input-inline" t-model="row.beverage" t-att-disabled="!canEdit"
+                                               placeholder="Beverage, e.g. Beer" aria-label="Beverage"/>
+                                        <div class="ilri-config-row-control">
+                                            <div class="ilri-stepper">
+                                                <button type="button" t-att-disabled="!canEdit" t-on-click="() => this.stepBeverage(row, -1)" aria-label="Fewer drinks">−</button>
+                                                <span class="ilri-stepper-value" t-esc="row.drinks"/>
+                                                <button type="button" t-att-disabled="!canEdit" t-on-click="() => this.stepBeverage(row, 1)" aria-label="More drinks">+</button>
+                                            </div>
+                                            <button t-if="canEdit" type="button" class="ilri-link" t-on-click="() => this.removeBeverage(row)">Remove</button>
+                                        </div>
+                                    </div>
+                                </t>
+                                <button t-if="canEdit" type="button" class="ilri-link" t-on-click="addBeverage">+ Add beverage</button>
+                            </div>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_voucher_layout'"/>
+                                <t t-set="hint" t-value="{
+                                    separate: 'A meal voucher and a drinks voucher, each with its own QR.',
+                                    combined: 'One voucher QR for meal and drinks. The station says which is served.',
+                                    one_qr: 'The admission QR also serves meals and drinks. The station says which: gate, food counter or bar.',
+                                }[value('ilri_voucher_layout')]"/>
+                                <t t-call="ilri_event_voucher.ConfigSegmented"/>
+                            </t>
+                            <t t-if="value('ilri_voucher_layout') === 'separate'" t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_drinks_voucher_mode'"/>
+                                <t t-call="ilri_event_voucher.ConfigSegmented"/>
+                            </t>
+                            <t t-set="tot" t-value="totals"/>
+                            <div class="ilri-config-summary">
+                                <div class="ilri-config-summary-figures">
+                                    <div>
+                                        <div class="ilri-caption">Meals in total</div>
+                                        <div class="ilri-config-big" t-esc="tot.meals"/>
+                                        <div t-if="tot.mealOver" class="ilri-config-warn">✕ Over the caterer's limit of <t t-esc="tot.mealLimit"/></div>
+                                    </div>
+                                    <div>
+                                        <div class="ilri-caption">Drinks in total</div>
+                                        <div class="ilri-config-big" t-esc="tot.drinks"/>
+                                        <div t-if="tot.drinkOver" class="ilri-config-warn">✕ Over the bar's limit of <t t-esc="tot.drinkLimit"/></div>
+                                    </div>
+                                </div>
+                                <div class="ilri-grid-2">
+                                    <div class="ilri-field-block">
+                                        <label class="ilri-label" for="cfg_meal_limit">Caterer meal limit (0: none)</label>
+                                        <input id="cfg_meal_limit" type="number" min="0" class="ilri-input" t-att-disabled="!canEdit"
+                                               t-att-value="value('ilri_meal_limit')" t-on-input="(ev) => this.set('ilri_meal_limit', parseInt(ev.target.value) || 0)"/>
+                                    </div>
+                                    <div class="ilri-field-block">
+                                        <label class="ilri-label" for="cfg_drink_limit">Bar drink limit (0: none)</label>
+                                        <input id="cfg_drink_limit" type="number" min="0" class="ilri-input" t-att-disabled="!canEdit"
+                                               t-att-value="value('ilri_drink_limit')" t-on-input="(ev) => this.set('ilri_drink_limit', parseInt(ev.target.value) || 0)"/>
+                                    </div>
+                                </div>
+                                <div class="ilri-hint">For <t t-esc="d.totals.attendees"/> attendees<t t-if="d.totals.overrides">, <t t-esc="d.totals.overrides"/> with a manual override</t>. Comps are counted with their own allowance.</div>
+                            </div>
+                        </section>
+
+                        <!-- 3. Scanning rules -->
+                        <section id="ilri_cfg_scanning" data-section="scanning" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">SCANNING RULES</h2>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_before_checkin'"/>
+                                <t t-set="title" t-value="'Meals and drinks before check-in'"/>
+                                <t t-set="hint" t-value="{
+                                    allow: 'Guests are served without checking in at the gate.',
+                                    check_in_here: 'The scanner offers Check in &amp; serve in one tap.',
+                                    refuse: 'Not served until checked in at the gate.',
+                                }[value('ilri_before_checkin')]"/>
+                                <t t-call="ilri_event_voucher.ConfigSegmented"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_duplicate_window'"/>
+                                <t t-set="title" t-value="'Repeat-scan window'"/>
+                                <t t-set="hint" t-value="'A second scan of the same code within this time is not counted.'"/>
+                                <t t-call="ilri_event_voucher.ConfigSegmented"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_undo_window'"/>
+                                <t t-set="title" t-value="'Undo a scan'"/>
+                                <t t-set="hint" t-value="'Only the person who scanned can undo.'"/>
+                                <t t-call="ilri_event_voucher.ConfigSegmented"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_auto_return'"/>
+                                <t t-set="title" t-value="'Back to scanning after a success'"/>
+                                <t t-call="ilri_event_voucher.ConfigSegmented"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_max_drinks_per_scan'"/>
+                                <t t-set="title" t-value="'Max drinks per scan'"/>
+                                <t t-set="hint" t-value="'0: the guest\'s whole allowance. 1: one drink per scan (no SERVE HOW MANY? step).'"/>
+                                <input type="number" min="0" max="50" class="ilri-input ilri-input-num" t-att-disabled="!canEdit"
+                                       t-att-value="value('ilri_max_drinks_per_scan')" aria-label="Max drinks per scan"
+                                       t-on-input="(ev) => this.set('ilri_max_drinks_per_scan', Math.max(0, parseInt(ev.target.value) || 0))"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_manager_wrong_station'"/>
+                                <t t-set="title" t-value="'Managers can redeem at the wrong station'"/>
+                                <t t-set="hint" t-value="'Logged as an override, with a reason.'"/>
+                                <t t-call="ilri_event_voucher.ConfigToggle"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_scan_cues'"/>
+                                <t t-set="title" t-value="'Sound and vibration'"/>
+                                <t t-call="ilri_event_voucher.ConfigToggle"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_accept_other_events'"/>
+                                <t t-set="title" t-value="'Accept tickets from other events'"/>
+                                <t t-call="ilri_event_voucher.ConfigToggle"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_enforce_hours'"/>
+                                <t t-set="title" t-value="'Only during the event (and station hours)'"/>
+                                <t t-call="ilri_event_voucher.ConfigToggle"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_doors_open_minutes'"/>
+                                <t t-set="title" t-value="'Doors open (minutes before the start)'"/>
+                                <input type="number" min="0" max="600" class="ilri-input ilri-input-num" t-att-disabled="!canEdit"
+                                       t-att-value="value('ilri_doors_open_minutes')" aria-label="Doors open minutes"
+                                       t-on-input="(ev) => this.set('ilri_doors_open_minutes', parseInt(ev.target.value) || 0)"/>
+                            </t>
+                            <div class="ilri-config-sub">
+                                <div class="ilri-caption">QR CODES</div>
+                                <div t-if="d.qr.base_url_problem" class="ilri-notice ilri-notice-strong" role="alert">
+                                    <strong>Phones cannot open the QR links.</strong>
+                                    <span t-esc="d.qr.base_url_problem"/>
+                                </div>
+                                <div t-if="d.qr.old_tickets" class="ilri-notice" role="status">
+                                    <span><strong>Resend tickets so phone scanning works.</strong>&#160;
+                                        <t t-esc="d.qr.old_tickets"/> ticket(s) still carry the old QR codes, which only the in-app reader accepts.</span>
+                                    <button t-if="canEdit" type="button" class="ilri-btn" t-on-click="resendOldTickets">
+                                        Resend <t t-esc="d.qr.old_tickets"/> ticket(s)
+                                    </button>
+                                </div>
+                                <div class="ilri-config-kv"><span class="ilri-caption">QR link</span><span class="ilri-mono" t-esc="d.qr.example"/></div>
+                            </div>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_confirm_before_redeem'"/>
+                                <t t-set="title" t-value="'Confirm before redeeming'"/>
+                                <t t-set="hint" t-value="'When a staff phone opens a QR link: show the guest first, redeem on a tap.'"/>
+                                <t t-call="ilri_event_voucher.ConfigToggle"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_legacy_codes_until'"/>
+                                <t t-set="title" t-value="'Accept old plain codes until'"/>
+                                <t t-set="hint" t-value="'In-app reader only. Empty: always.'"/>
+                                <input type="datetime-local" class="ilri-input ilri-input-inline" t-att-disabled="!canEdit"
+                                       aria-label="Accept old plain codes until"
+                                       t-att-value="datetimeLocal('ilri_legacy_codes_until')"
+                                       t-on-change="(ev) => this.setDatetime('ilri_legacy_codes_until', ev.target.value)"/>
+                            </t>
+                        </section>
+
+                        <!-- 4. Stations & staff -->
+                        <section id="ilri_cfg_stations" data-section="stations" class="ilri-config-section">
+                            <div class="ilri-card">
+                                <div class="ilri-card-head">
+                                    <h2 class="ilri-card-title">STATIONS &amp; STAFF</h2>
+                                    <button t-if="canEdit" type="button" class="ilri-btn" t-on-click="() => this.editStation()">+ Add station</button>
+                                </div>
+                                <div class="ilri-station-cards">
+                                    <t t-foreach="d.stations" t-as="st" t-key="st.id">
+                                        <div t-att-class="{'ilri-station-card': true, 'ilri-off': !st.active}">
+                                            <div class="ilri-station-card-head">
+                                                <span t-att-class="{'ilri-station-name': true, 'ilri-struck': !st.active}" t-esc="st.name"/>
+                                                <span class="ilri-badge ilri-badge-outline ilri-badge-xs" t-esc="st.type.toUpperCase()"/>
+                                            </div>
+                                            <div class="ilri-mono ilri-muted">
+                                                <t t-if="st.service_start or st.service_end"><t t-esc="hours(st.service_start)"/>–<t t-esc="hours(st.service_end)"/></t>
+                                                <t t-else="">Event hours</t>
+                                                <t t-if="st.shared"> · all events</t>
+                                            </div>
+                                            <div class="ilri-station-staff">
+                                                <t t-if="st.staff.length"><t t-esc="st.staff.length"/> Odoo user(s)</t>
+                                                <t t-else="">Any desk user</t>
+                                                · <t t-esc="st.scanners"/> PIN scanner(s)
+                                            </div>
+                                            <div t-if="canEdit" class="ilri-station-card-actions">
+                                                <button type="button" class="ilri-link" t-on-click="() => this.editStation(st)">Edit</button>
+                                                <button type="button" class="ilri-link" t-on-click="() => this.toggleStation(st)"
+                                                        t-esc="st.active ? 'Archive' : 'Restore'"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <!-- Scanner PINs -->
+                            <div class="ilri-card ilri-pins-card">
+                                <div class="ilri-card-head">
+                                    <div>
+                                        <h2 class="ilri-card-title">SCANNER PINS</h2>
+                                        <p class="ilri-page-sub">Staff sign in on any phone or tablet with a 4-digit PIN. No username or password.</p>
+                                    </div>
+                                    <button t-if="canEdit" type="button" class="ilri-btn ilri-btn-primary" t-on-click="() => this.addScanner()">+ Add scanner</button>
+                                </div>
+                                <p class="ilri-pin-camera-note">
+                                    Staff can scan with the phone camera after signing in once on that phone.
+                                    Use the same browser that opens links.
+                                </p>
+                                <div class="ilri-pin-link">
+                                    <span class="ilri-caption">Scanner page</span>
+                                    <a class="ilri-mono" t-att-href="d.event.scan_url" target="_blank" t-esc="d.event.scan_url"/>
+                                    <button type="button" class="ilri-link" t-on-click="copyScanUrl">Copy link</button>
+                                </div>
+
+                                <div t-if="state.newPin" class="ilri-new-pin" role="alert">
+                                    <div class="ilri-caption">NEW PIN FOR <t t-esc="state.newPin.name.toUpperCase()"/></div>
+                                    <div class="ilri-new-pin-value" t-esc="state.newPin.pin"/>
+                                    <p class="ilri-new-pin-note">Shown once. Share it in person. Only a scrambled (hashed) copy is stored.</p>
+                                    <div class="ilri-new-pin-actions">
+                                        <button type="button" class="ilri-btn" t-on-click="copyPin">Copy</button>
+                                        <button type="button" class="ilri-btn ilri-btn-primary" t-on-click="() => (state.newPin = null)">Done</button>
+                                    </div>
+                                </div>
+
+                                <table class="ilri-pin-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Scanner</th><th>Stations</th><th>PIN</th><th>Status</th><th>Last used</th><th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-if="!d.scanners.length"><td colspan="6" class="ilri-muted">No scanners yet. Add one per person who scans.</td></tr>
+                                        <t t-foreach="d.scanners" t-as="sc" t-key="sc.id">
+                                            <t t-set="badge" t-value="statusBadge(sc)"/>
+                                            <tr>
+                                                <td>
+                                                    <div class="ilri-attendee-cell">
+                                                        <span class="ilri-avatar" t-esc="sc.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()"/>
+                                                        <div class="ilri-attendee-text">
+                                                            <span t-att-class="{'ilri-attendee-name': true, 'ilri-struck': !sc.active}" t-esc="sc.name"/>
+                                                            <span t-if="sc.user" class="ilri-attendee-email" t-esc="sc.user"/>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td><t t-esc="sc.stations.map((s) => s.name).join(', ') || 'Any station'"/></td>
+                                                <td class="ilri-mono"><t t-if="sc.has_pin">••••</t><t t-else="">—</t></td>
+                                                <td><span t-att-class="'ilri-badge ilri-badge-xs ' + badge.cls" t-esc="badge.label"/></td>
+                                                <td class="ilri-muted"><t t-esc="sc.last_used || 'Never'"/></td>
+                                                <td class="text-end ilri-pin-actions">
+                                                    <t t-if="canEdit">
+                                                        <button type="button" class="ilri-link" t-on-click="() => this.scannerAction(sc, 'set_pin')"
+                                                                t-esc="sc.has_pin ? 'Reset PIN' : 'Set PIN'" t-if="sc.active"/>
+                                                        <button t-if="sc.status === 'expired'" type="button" class="ilri-link" t-on-click="() => this.scannerAction(sc, 'reactivate')">Reactivate</button>
+                                                        <button t-if="sc.status === 'locked'" type="button" class="ilri-link" t-on-click="() => this.scannerAction(sc, 'unlock')">Unlock</button>
+                                                        <button t-if="sc.sessions" type="button" class="ilri-link" t-on-click="() => this.scannerAction(sc, 'end_sessions')">End sessions</button>
+                                                        <button type="button" class="ilri-link" t-on-click="() => this.addScanner(sc)">Edit</button>
+                                                        <button type="button" class="ilri-link" t-on-click="() => this.scannerAction(sc, sc.active ? 'disable' : 'enable')"
+                                                                t-esc="sc.active ? 'Disable' : 'Enable'"/>
+                                                    </t>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                                <div class="ilri-pin-rules ilri-mono">
+                                    <span><t t-esc="value('ilri_pin_max_tries')"/> wrong tries → locked <t t-esc="value('ilri_pin_lock_minutes')"/> min</span>
+                                    <span>Locks after <t t-esc="value('ilri_idle_lock_minutes')"/> min idle</span>
+                                    <span>Sessions end after 12 h</span>
+                                    <span>PINs expire the day after the event</span>
+                                </div>
+                                <div class="ilri-caption ilri-sessions-title">Active sessions</div>
+                                <table class="ilri-pin-table">
+                                    <thead><tr><th>Scanner</th><th>Station</th><th>Device</th><th>IP</th><th>Started</th><th>Last</th><th/></tr></thead>
+                                    <tbody>
+                                        <tr t-if="!d.sessions.length"><td colspan="7" class="ilri-muted">Nobody is signed in.</td></tr>
+                                        <t t-foreach="d.sessions" t-as="se" t-key="se.id">
+                                            <tr>
+                                                <td t-esc="se.scanner"/><td t-esc="se.station or '—'"/><td t-esc="se.device"/>
+                                                <td class="ilri-mono" t-esc="se.ip"/><td class="ilri-mono" t-esc="se.started"/>
+                                                <td class="ilri-muted" t-esc="se.last"/>
+                                                <td class="text-end"><button t-if="canEdit" type="button" class="ilri-link"
+                                                        t-on-click="() => this.call('ilri_config_end_session', se.id)">End</button></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <!-- 5. Roles & access -->
+                        <section id="ilri_cfg_roles" data-section="roles" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">ROLES &amp; ACCESS</h2>
+                            <t t-foreach="d.roles" t-as="role" t-key="role.key">
+                                <div class="ilri-role">
+                                    <div class="ilri-role-head">
+                                        <span class="ilri-role-name" t-esc="role.label"/>
+                                        <span class="ilri-muted" t-esc="role.help"/>
+                                    </div>
+                                    <div class="ilri-role-users">
+                                        <span t-if="!role.users.length" class="ilri-muted">Nobody</span>
+                                        <t t-foreach="role.users" t-as="u" t-key="u.id">
+                                            <span class="ilri-role-user">
+                                                <span t-esc="u.name"/>
+                                                <span class="ilri-muted ilri-mono" t-esc="u.last"/>
+                                                <button t-if="canEdit" type="button" class="ilri-link" t-att-aria-label="'Remove role from ' + u.name"
+                                                        t-on-click="() => this.setRole(u.id, false)">✕</button>
+                                            </span>
+                                        </t>
+                                    </div>
+                                </div>
+                            </t>
+                            <div t-if="canEdit" class="ilri-role-add">
+                                <select class="ilri-input" t-model="state.roleUser" aria-label="User">
+                                    <option value="">Give a role to…</option>
+                                    <t t-foreach="d.users" t-as="u" t-key="u.id"><option t-att-value="u.id" t-esc="u.name"/></t>
+                                </select>
+                                <select class="ilri-input" t-model="state.roleKey" aria-label="Role">
+                                    <t t-foreach="d.roles" t-as="role" t-key="role.key"><option t-att-value="role.key" t-esc="role.label"/></t>
+                                </select>
+                                <button type="button" class="ilri-btn" t-att-disabled="!state.roleUser" t-on-click="addRole">Give role</button>
+                            </div>
+                        </section>
+
+                        <!-- 6. Registration form -->
+                        <section id="ilri_cfg_registration" data-section="registration" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">REGISTRATION FORM</h2>
+                            <div class="ilri-form-preview">
+                                <t t-foreach="[['ilri_require_name', 'Name'], ['ilri_require_email', 'Email'], ['ilri_require_meal', 'Dietary preference'], ['ilri_require_drink', 'Beverage preference']]" t-as="f" t-key="f[0]">
+                                    <div class="ilri-form-preview-field">
+                                        <span t-att-class="{'ilri-label': true, 'ilri-req': value(f[0])}" t-esc="f[1]"/>
+                                        <div class="ilri-form-preview-input"/>
+                                        <label class="ilri-form-preview-toggle">
+                                            <t t-set="name" t-value="f[0]"/>
+                                            <t t-call="ilri_event_voucher.ConfigToggle"/>
+                                            <span>Required</span>
+                                        </label>
+                                    </div>
+                                </t>
+                            </div>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_website_registration'"/>
+                                <t t-set="title" t-value="'Self-registration on the website'"/>
+                                <t t-call="ilri_event_voucher.ConfigToggle"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_registration_deadline'"/>
+                                <t t-set="title" t-value="'Registration deadline'"/>
+                                <input type="datetime-local" class="ilri-input" t-att-disabled="!canEdit" aria-label="Registration deadline"
+                                       t-att-value="datetimeLocal('ilri_registration_deadline')"
+                                       t-on-change="(ev) => this.setDatetime('ilri_registration_deadline', ev.target.value)"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_duplicate_email_policy'"/>
+                                <t t-set="title" t-value="'Same email twice'"/>
+                                <t t-call="ilri_event_voucher.ConfigSegmented"/>
+                            </t>
+                        </section>
+
+                        <!-- 7. Catering options -->
+                        <section id="ilri_cfg_catering" data-section="catering" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">CATERING OPTIONS</h2>
+                            <t t-foreach="[['meal', 'Dietary'], ['drink', 'Beverage']]" t-as="k" t-key="k[0]">
+                                <div class="ilri-config-sub">
+                                    <div class="ilri-caption" t-esc="k[1]"/>
+                                    <div class="ilri-option-chips">
+                                        <t t-foreach="d.options[k[0]]" t-as="opt" t-key="opt.id">
+                                            <span t-att-class="{'ilri-option-chip': true, 'ilri-off': !opt.active}">
+                                                <t t-if="state.renaming === opt.id">
+                                                    <input class="ilri-input ilri-input-inline" t-att-value="opt.name" aria-label="New label"
+                                                           t-on-keydown="(ev) => ev.key === 'Enter' and this.option('rename', k[0], opt, {name: ev.target.value})"/>
+                                                </t>
+                                                <t t-else="">
+                                                    <span t-att-class="{'ilri-struck': !opt.active}" t-esc="opt.name"/>
+                                                    <span class="ilri-option-count" t-esc="opt.count"/>
+                                                </t>
+                                                <t t-if="canEdit">
+                                                    <t t-if="opt.active">
+                                                        <button type="button" class="ilri-chip-btn" title="Move left" t-on-click="() => this.moveOption(k[0], opt, -1)">‹</button>
+                                                        <button type="button" class="ilri-chip-btn" title="Move right" t-on-click="() => this.moveOption(k[0], opt, 1)">›</button>
+                                                        <button type="button" class="ilri-chip-btn" title="Rename" t-on-click="() => (state.renaming = opt.id)">✎</button>
+                                                        <button type="button" class="ilri-chip-btn" t-att-title="opt.count ? 'Archive (chosen by attendees)' : 'Delete'"
+                                                                t-on-click="() => this.option(opt.count ? 'archive' : 'delete', k[0], opt)">✕</button>
+                                                    </t>
+                                                    <button t-else="" type="button" class="ilri-chip-btn" title="Restore"
+                                                            t-on-click="() => this.option('restore', k[0], opt)">↺</button>
+                                                </t>
+                                            </span>
+                                        </t>
+                                    </div>
+                                    <div t-if="canEdit" class="ilri-option-add">
+                                        <input class="ilri-input" t-att-value="state.optionInput[k[0]]" t-on-input="(ev) => this.setOptionInput(k[0], ev.target.value)" t-att-placeholder="'New ' + k[1].toLowerCase() + ' option'"
+                                               t-att-aria-label="'New ' + k[1].toLowerCase() + ' option'"
+                                               t-on-keydown="(ev) => ev.key === 'Enter' and this.option('add', k[0], null, {name: state.optionInput[k[0]]})"/>
+                                        <button type="button" class="ilri-btn" t-att-disabled="!state.optionInput[k[0]]"
+                                                t-on-click="() => this.option('add', k[0], null, {name: state.optionInput[k[0]]})">Add</button>
+                                    </div>
+                                </div>
+                            </t>
+                            <p class="ilri-hint">Numbers are attendees who chose the option. An option somebody chose is archived, not deleted.</p>
+                        </section>
+
+                        <!-- 8. Complimentary -->
+                        <section id="ilri_cfg_comps" data-section="comps" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">COMPLIMENTARY</h2>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_comp_meals'"/>
+                                <t t-set="title" t-value="'Extra meals when adding a comp to an attendee'"/>
+                                <t t-set="hint" t-value="'New comp guests get the same meal and drinks as everyone.'"/>
+                                <t t-call="ilri_event_voucher.ConfigStepper"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_comp_drinks'"/>
+                                <t t-set="title" t-value="'Extra drinks when adding a comp to an attendee'"/>
+                                <t t-call="ilri_event_voucher.ConfigStepper"/>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_comp_max_per_batch'"/>
+                                <t t-set="title" t-value="'Most comps in one batch'"/>
+                                <input type="number" min="1" class="ilri-input ilri-input-num" t-att-disabled="!canEdit" aria-label="Most comps per batch"
+                                       t-att-value="value('ilri_comp_max_per_batch')"
+                                       t-on-input="(ev) => this.set('ilri_comp_max_per_batch', parseInt(ev.target.value) || 0)"/>
+                            </t>
+                            <div class="ilri-config-sub">
+                                <div class="ilri-caption">Categories offered</div>
+                                <div class="ilri-option-chips">
+                                    <t t-foreach="d.comp_categories" t-as="cat" t-key="cat.code">
+                                        <button type="button" t-att-class="{'ilri-chip': true, 'active': hasCategory(cat.code)}"
+                                                t-att-aria-pressed="hasCategory(cat.code) ? 'true' : 'false'" t-att-disabled="!canEdit"
+                                                t-on-click="() => this.toggleCategory(cat.code)" t-esc="cat.label"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="ilri-config-sub">
+                                <div class="ilri-caption">Approvers (empty: any event manager)</div>
+                                <div class="ilri-option-chips">
+                                    <t t-foreach="value('ilri_comp_approver_ids')" t-as="u" t-key="u.id">
+                                        <span class="ilri-option-chip"><span t-esc="u.name"/>
+                                            <button t-if="canEdit" type="button" class="ilri-chip-btn" t-on-click="() => this.toggleApprover(u)" t-att-aria-label="'Remove ' + u.name">✕</button>
+                                        </span>
+                                    </t>
+                                    <select t-if="canEdit" class="ilri-input ilri-input-inline" aria-label="Add approver"
+                                            t-on-change="addApprover">
+                                        <option value="">+ Add approver</option>
+                                        <t t-foreach="nonApprovers" t-as="u" t-key="u.id"><option t-att-value="u.id" t-esc="u.name"/></t>
+                                    </select>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 9. Ticket design -->
+                        <section id="ilri_cfg_ticket" data-section="ticket" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">TICKET DESIGN</h2>
+                            <div class="ilri-ticket-design">
+                                <div class="ilri-ticket-thumb" aria-hidden="true">
+                                    <img t-att-src="logoUrl" alt=""/>
+                                    <span t-if="value('ilri_ticket_caption')" class="ilri-ticket-thumb-pill" t-esc="value('ilri_ticket_caption')"/>
+                                    <div class="ilri-ticket-thumb-title" t-esc="value('name')"/>
+                                    <div class="ilri-mono ilri-ticket-thumb-no"><t t-esc="value('ilri_ticket_prefix') || d.ticket_preview.prefix"/>0001</div>
+                                    <div class="ilri-ticket-thumb-tag" t-esc="hashtagPreview"/>
+                                </div>
+                                <div class="ilri-ticket-fields">
+                                    <div class="ilri-field-block">
+                                        <span class="ilri-label">Logo</span>
+                                        <label t-if="canEdit" class="ilri-btn">Upload logo<input type="file" accept="image/*" class="d-none" t-on-change="uploadLogo"/></label>
+                                        <button t-if="canEdit and (d.event.logo or state.draft.ilri_ticket_logo)" type="button" class="ilri-link"
+                                                t-on-click="() => (state.draft.ilri_ticket_logo = false)">Use the default logo</button>
+                                    </div>
+                                    <t t-foreach="[['ilri_ticket_caption', 'Caption', 'Optional, e.g. 2026 edition'], ['ilri_hashtag', 'Hashtag', 'ILRIStaffParty'], ['ilri_ticket_prefix', 'Ticket number prefix', d.ticket_preview.prefix]]" t-as="f" t-key="f[0]">
+                                        <div class="ilri-field-block">
+                                            <label class="ilri-label" t-att-for="'cfg_' + f[0]" t-esc="f[1]"/>
+                                            <input t-att-id="'cfg_' + f[0]" class="ilri-input" t-att-placeholder="f[2]" t-att-disabled="!canEdit"
+                                                   t-att-value="value(f[0]) || ''" t-on-input="(ev) => this.set(f[0], ev.target.value)"/>
+                                        </div>
+                                    </t>
+                                    <div class="ilri-config-buttons">
+                                        <button type="button" class="ilri-btn" t-on-click="previewTicket">Preview PDF</button>
+                                        <button t-if="canEdit" type="button" class="ilri-btn" t-on-click="sendTest">Send test to me</button>
+                                    </div>
+                                    <p class="ilri-hint">Save first: the preview and the test use the saved design.</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 10. Emails & reminders -->
+                        <section id="ilri_cfg_emails" data-section="emails" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">EMAILS &amp; REMINDERS</h2>
+                            <t t-foreach="d.emails" t-as="em" t-key="em.key">
+                                <t t-call="ilri_event_voucher.ConfigRow">
+                                    <t t-set="name" t-value="em.field"/>
+                                    <t t-set="title" t-value="em.label"/>
+                                    <t t-set="hint" t-value="em.help + (em.template ? ' Template: ' + em.template : '')"/>
+                                    <button t-if="em.template_id and canEdit" type="button" class="ilri-link" t-on-click="() => this.editTemplate(em)">Edit</button>
+                                    <t t-call="ilri_event_voucher.ConfigToggle"/>
+                                </t>
+                            </t>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_day_before_hour'"/>
+                                <t t-set="title" t-value="'Day-before reminder at'"/>
+                                <input type="time" class="ilri-input ilri-input-num" t-att-disabled="!canEdit or !value('ilri_email_day_before')"
+                                       aria-label="Day-before reminder time" t-att-value="hours(value('ilri_day_before_hour'))"
+                                       t-on-change="(ev) => this.set('ilri_day_before_hour', ev.target.valueAsNumber / 3600000 || 0)"/>
+                            </t>
+                        </section>
+
+                        <!-- 11. Data & export -->
+                        <section id="ilri_cfg_data" data-section="data" class="ilri-config-section ilri-card">
+                            <h2 class="ilri-card-title">DATA &amp; EXPORT</h2>
+                            <div class="ilri-config-buttons">
+                                <a class="ilri-btn" t-att-href="exportUrl('attendees')">Attendees (.xlsx)</a>
+                                <a class="ilri-btn" t-att-href="exportUrl('scans')">Scans (.xlsx)</a>
+                                <a class="ilri-btn" t-att-href="exportUrl('comps')">Comps (.xlsx)</a>
+                                <a class="ilri-btn" t-att-href="exportUrl('catering')">Caterer list (.xlsx)</a>
+                            </div>
+                            <t t-call="ilri_event_voucher.ConfigRow">
+                                <t t-set="name" t-value="'ilri_archive_after'"/>
+                                <t t-set="title" t-value="'Archive the event after'"/>
+                                <input type="date" class="ilri-input" t-att-disabled="!canEdit" aria-label="Archive date"
+                                       t-att-value="value('ilri_archive_after') || ''" t-on-change="(ev) => this.set('ilri_archive_after', ev.target.value || false)"/>
+                            </t>
+                            <div t-if="canEdit" class="ilri-config-danger">
+                                <div>
+                                    <div class="ilri-config-row-label">Reset test scans</div>
+                                    <div class="ilri-config-row-hint">Removes every scan of this event. Only before the event starts.</div>
+                                </div>
+                                <button type="button" class="ilri-btn ilri-btn-strike" t-att-disabled="d.event.started" t-on-click="resetScans">Reset test scans</button>
+                            </div>
+                            <div t-if="d.is_admin" class="ilri-config-danger ilri-config-delete">
+                                <div>
+                                    <div class="ilri-config-row-label">Delete event data</div>
+                                    <div class="ilri-config-row-hint">Deletes every scan of this event, and the attendees if you choose.
+                                        Settings, stations and scanners stay. Administrators only.</div>
+                                </div>
+                                <button type="button" class="ilri-btn ilri-btn-strike" t-on-click="deleteData">Delete data…</button>
+                            </div>
+                        </section>
+                    </main>
+                </div>
+
+                <div t-if="changeCount" class="ilri-savebar" role="region" aria-label="Unsaved changes">
+                    <span><t t-esc="changeCount"/> unsaved change<t t-if="changeCount !== 1">s</t></span>
+                    <div class="ilri-savebar-actions">
+                        <button type="button" class="ilri-btn ilri-btn-ghost" t-on-click="discard" t-att-disabled="state.saving">Discard</button>
+                        <button type="button" class="ilri-btn ilri-btn-inverse" t-on-click="save" t-att-disabled="state.saving">Save</button>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <!-- dialogs -->
+    <t t-name="ilri_event_voucher.ConfigDialog">
+        <Dialog size="'md'" header="false" footer="false" contentClass="'ilri-config-dialog-content'">
+            <div class="o_ilri_voucher ilri-dialog ilri-config-dialog">
+                <div class="ilri-header-band">
+                    <div t-if="props.caption" class="ilri-header-caption" t-esc="props.caption"/>
+                    <h2 class="ilri-header-title" t-esc="props.title"/>
+                    <button type="button" class="ilri-close" aria-label="Close" t-on-click="props.close">✕</button>
+                </div>
+                <div class="ilri-config-dialog-body">
+                    <t t-call="{{ props.body }}"><t t-set="ctx" t-value="this.ctx"/></t>
+                    <div t-if="state.error" class="ilri-inline-error" role="alert" t-esc="state.error"/>
+                </div>
+                <div class="ilri-footer">
+                    <span class="ilri-footer-note"/>
+                    <div class="ilri-footer-actions">
+                        <button type="button" class="ilri-btn" t-on-click="props.close">Cancel</button>
+                        <button type="button" class="ilri-btn ilri-btn-primary" t-att-disabled="state.busy" t-on-click="confirm"
+                                t-esc="props.confirmLabel or 'Save'"/>
+                    </div>
+                </div>
+            </div>
+        </Dialog>
+    </t>
+
+    <t t-name="ilri_event_voucher.ConfigCopyBody">
+        <label class="ilri-label" for="cfg_copy_source">Copy from</label>
+        <select id="cfg_copy_source" class="ilri-input" t-model="ctx.source">
+            <t t-foreach="ctx.events" t-as="ev" t-key="ev.id"><option t-att-value="ev.id" t-esc="ev.name"/></t>
+        </select>
+        <p class="ilri-hint">Allowances, scanning rules, registration form, catering options, comps, ticket design and emails.
+            Not copied: dates, stations, scanners and the registration deadline.</p>
+    </t>
+
+    <t t-name="ilri_event_voucher.ConfigStationBody">
+        <div class="ilri-grid-2">
+            <div class="ilri-field-block">
+                <label class="ilri-label ilri-req" for="cfg_st_name">Name</label>
+                <input id="cfg_st_name" class="ilri-input" t-model="ctx.values.name" placeholder="e.g. Bar 2"/>
+            </div>
+            <div class="ilri-field-block">
+                <span class="ilri-label">Type</span>
+                <div class="ilri-segmented ilri-segmented-sm" role="radiogroup" aria-label="Type">
+                    <t t-foreach="ctx.types" t-as="t" t-key="t[0]">
+                        <button type="button" role="radio" t-att-aria-checked="ctx.values.type === t[0] ? 'true' : 'false'"
+                                t-att-class="{'active': ctx.values.type === t[0]}" t-on-click="() => (ctx.values.type = t[0])" t-esc="t[1]"/>
+                    </t>
+                </div>
+            </div>
+            <div class="ilri-field-block">
+                <label class="ilri-label" for="cfg_st_from">Service from (empty: event hours)</label>
+                <input id="cfg_st_from" type="time" class="ilri-input" t-model="ctx.values.from"/>
+            </div>
+            <div class="ilri-field-block">
+                <label class="ilri-label" for="cfg_st_until">Service until</label>
+                <input id="cfg_st_until" type="time" class="ilri-input" t-model="ctx.values.until"/>
+            </div>
+        </div>
+        <div class="ilri-field-block">
+            <span class="ilri-label">Odoo users who may scan here (none: any desk user)</span>
+            <div class="ilri-option-chips ilri-user-pick">
+                <t t-foreach="ctx.users" t-as="u" t-key="u.id">
+                    <button type="button" t-att-class="{'ilri-chip': true, 'active': ctx.values.staff.includes(u.id)}"
+                            t-att-aria-pressed="ctx.values.staff.includes(u.id) ? 'true' : 'false'"
+                            t-on-click="() => ctx.toggleUser(ctx.values, u.id)" t-esc="u.name"/>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.ConfigScannerBody">
+        <div class="ilri-field-block">
+            <label class="ilri-label ilri-req" for="cfg_sc_name">Name</label>
+            <input id="cfg_sc_name" class="ilri-input" t-model="ctx.values.name" placeholder="e.g. Jane at Bar 1"/>
+        </div>
+        <div class="ilri-field-block">
+            <span class="ilri-label">Stations (none: any station of the event)</span>
+            <div class="ilri-option-chips">
+                <t t-foreach="ctx.stations" t-as="s" t-key="s.id">
+                    <button type="button" t-att-class="{'ilri-chip': true, 'active': ctx.values.stations.includes(s.id)}"
+                            t-att-aria-pressed="ctx.values.stations.includes(s.id) ? 'true' : 'false'"
+                            t-on-click="() => ctx.toggle(ctx.values, s.id)" t-esc="s.name"/>
+                </t>
+            </div>
+        </div>
+        <div t-if="ctx.isNew" class="ilri-field-block">
+            <label class="ilri-label" for="cfg_sc_pin">PIN (empty: a random one)</label>
+            <input id="cfg_sc_pin" class="ilri-input ilri-mono" inputmode="numeric" maxlength="4" autocomplete="off"
+                   t-model="ctx.values.pin" placeholder="••••"/>
+            <div class="ilri-hint">4 digits. Not 1234, repeats or years. Each PIN is unique in the event.</div>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.ConfigPinBody">
+        <p t-if="ctx.reset">The old PIN stops working at once and their open sessions end.</p>
+        <div class="ilri-field-block">
+            <label class="ilri-label" for="cfg_pin_new">New PIN (empty: a random one)</label>
+            <input id="cfg_pin_new" class="ilri-input ilri-mono" inputmode="numeric" maxlength="4" autocomplete="off"
+                   t-model="ctx.values.pin" placeholder="••••"/>
+            <div class="ilri-hint">4 digits. Not 1234, repeats or years. Each PIN is unique in the event.</div>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.ConfigDeleteBody">
+        <p>This deletes <b>every scan</b> of <b t-esc="ctx.event"/> (check-ins, meals, drinks)
+            and the scanner sign-in log. It cannot be undone. Export first if you need a copy.</p>
+        <div class="ilri-config-delete-choice" role="radiogroup" aria-label="Attendees">
+            <label class="ilri-config-delete-option">
+                <input type="radio" name="cfg_del_att" t-att-checked="!ctx.attendees" t-on-change="() => (ctx.attendees = false)"/>
+                <span><b>Keep the attendees</b><br/>
+                    <span class="ilri-hint">Their tickets keep working; everyone is back to not arrived with all vouchers unused.</span></span>
+            </label>
+            <label class="ilri-config-delete-option">
+                <input type="radio" name="cfg_del_att" t-att-checked="ctx.attendees" t-on-change="() => (ctx.attendees = true)"/>
+                <span><b>Also delete the attendees</b> (<t t-esc="ctx.count"/>)<br/>
+                    <span class="ilri-hint">Including comp guests and comp batches. Their tickets and QR links stop working.</span></span>
+            </label>
+        </div>
+        <div class="ilri-field-block">
+            <label class="ilri-label ilri-req" for="cfg_del_pw">Your password</label>
+            <input id="cfg_del_pw" type="password" class="ilri-input" t-model="ctx.password" autocomplete="current-password"/>
+        </div>
+        <div class="ilri-field-block">
+            <label class="ilri-label ilri-req" for="cfg_del_typed">Type DELETE to confirm</label>
+            <input id="cfg_del_typed" class="ilri-input ilri-mono" t-model="ctx.typed" autocomplete="off"/>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.ConfigResetBody">
+        <p>This removes <b>every scan</b> of this event (check-ins, meals, drinks) and gives all vouchers back.
+            It cannot be undone.</p>
+        <label class="ilri-label" for="cfg_reset">Type RESET to confirm</label>
+        <input id="cfg_reset" class="ilri-input ilri-mono" t-model="ctx.typed" autocomplete="off"/>
+    </t>
+</templates>

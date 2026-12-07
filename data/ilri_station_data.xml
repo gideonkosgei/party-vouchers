@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+    <!-- Default stations, valid at every event. Rename, add staff or archive them under
+         Events > Configuration > Scanning Stations. -->
+    <record id="station_gate" model="ilri.voucher.station">
+        <field name="name">Gate</field>
+        <field name="station_type">gate</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="station_bar_1" model="ilri.voucher.station">
+        <field name="name">Bar 1</field>
+        <field name="station_type">bar</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="station_food_a" model="ilri.voucher.station">
+        <field name="name">Food counter A</field>
+        <field name="station_type">food</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="station_roaming" model="ilri.voucher.station">
+        <field name="name">Roaming</field>
+        <field name="station_type">roaming</field>
+        <field name="sequence">4</field>
+    </record>
+</odoo>

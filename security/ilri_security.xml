@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Viewer: sees the event dashboard and the attendees, changes nothing. Scanners (registration desk) are viewers too. -->
+    <record id="group_ilri_viewer" model="res.groups">
+        <field name="name">Event Viewer</field>
+        <field name="category_id" ref="base.module_category_marketing_events"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="event.group_event_registration_desk" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_ilri_viewer'))]"/>
+    </record>
+    <!-- Registration desk staff see their own scans; event managers see every scan. -->
+    <record id="rule_ilri_voucher_redemption_own" model="ir.rule">
+        <field name="name">Voucher scans: own scans</field>
+        <field name="model_id" ref="model_ilri_voucher_redemption"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('event.group_event_registration_desk'))]"/>
+    </record>
+    <record id="rule_ilri_voucher_redemption_all" model="ir.rule">
+        <field name="name">Voucher scans: all scans</field>
+        <field name="model_id" ref="model_ilri_voucher_redemption"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('event.group_event_manager'))]"/>
+    </record>
+</odoo>

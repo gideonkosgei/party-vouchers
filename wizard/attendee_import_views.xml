@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="ilri_event_attendee_import_view_form" model="ir.ui.view">
+        <field name="name">ilri.event.attendee.import.form</field>
+        <field name="model">ilri.event.attendee.import</field>
+        <field name="arch" type="xml">
+            <form class="o_ilri_voucher" string="Import Attendees">
+                <field name="state" invisible="1"/>
+                <group invisible="state == 'done'">
+                    <group>
+                        <field name="event_id" readonly="context.get('default_event_id')" options="{'no_create': True}"/>
+                        <field name="file" filename="filename"/>
+                        <field name="filename" invisible="1"/>
+                    </group>
+                    <group>
+                        <field name="default_ticket_id" options="{'no_create': True}" invisible="not event_id"/>
+                        <field name="send_email"/>
+                        <field name="update_existing"/>
+                    </group>
+                </group>
+                <div class="text-muted small mb-2" invisible="state == 'done'">
+                    Accepts .csv, .xlsx or .xls with four columns: <b>Name</b>, <b>Email</b>,
+                    <b>Dietary preference</b> (Vegetarian / Non-vegetarian) and <b>Beverage preference</b>
+                    (Juice / Soda, Wine, Beer). Common spellings are accepted (veg, non veg, soda...); a missing or
+                    unrecognised preference imports as "Not specified" and is listed in the summary.
+                    Emails already registered for the event are skipped, so re-importing is safe.
+                    <a href="/ilri_event_voucher/static/import_template/attendees_template.csv" download="attendees_template.csv">Download a template</a>.
+                </div>
+                <field name="summary" nolabel="1" invisible="not summary"/>
+                <footer>
+                    <button name="action_check" type="object" string="Check File" class="btn-secondary"
+                            invisible="state == 'done'"/>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"
+                            invisible="state == 'done'"
+                            confirm="Import these attendees as confirmed registrations?"/>
+                    <button name="action_view_attendees" type="object" string="View Attendees" class="btn-primary"
+                            invisible="state != 'done'"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ilri_event_attendee_import" model="ir.actions.act_window">
+        <field name="name">Import Attendees</field>
+        <field name="res_model">ilri.event.attendee.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Entry point 1: event form header -->
+    <record id="view_event_form_inherit_ilri_import" model="ir.ui.view">
+        <field name="name">event.event.form.ilri.import</field>
+        <field name="model">event.event</field>
+        <field name="inherit_id" ref="event.view_event_form"/>
+        <field name="arch" type="xml">
+            <field name="stage_id" position="before">
+                <button name="%(action_ilri_event_attendee_import)d" type="action" string="Import Attendees"
+                        class="btn btn-secondary" groups="event.group_event_user"
+                        context="{'default_event_id': id}"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Entry point 2: attendee list header (event preselected when opened from an event) -->
+    <record id="view_event_registration_tree_inherit_ilri_import" model="ir.ui.view">
+        <field name="name">event.registration.list.ilri.import</field>
+        <field name="model">event.registration</field>
+        <field name="inherit_id" ref="event.view_event_registration_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <header>
+                    <button name="%(action_ilri_event_attendee_import)d" type="action" string="Import Attendees"
+                            display="always" groups="event.group_event_user"/>
+                </header>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- ============================================================ Register attendee (4 fields) -->
+    <record id="view_ilri_register_attendee_form" model="ir.ui.view">
+        <field name="name">event.registration.form.ilri.register</field>
+        <field name="model">event.registration</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form string="Register attendee" class="o_ilri_voucher ilri-dialog-form">
+                <field name="event_id" invisible="1"/>
+                <field name="state" invisible="1"/>
+                <field name="event_ticket_id" invisible="1"/>
+                <field name="ilri_option_data" invisible="1"/>
+                <field name="ilri_email_error" invisible="1"/>
+                <field name="ilri_require_email" invisible="1"/>
+                <field name="ilri_require_meal" invisible="1"/>
+                <field name="ilri_require_drink" invisible="1"/>
+                <field name="ilri_source" invisible="1"/>
+                <div class="ilri-dialog ilri-register">
+                    <div class="ilri-header-band">
+                        <div class="ilri-header-caption"><field name="ilri_event_caption"/></div>
+                        <div class="ilri-header-title">
+                            <span invisible="context.get('ilri_edit')">Register attendee</span>
+                            <span invisible="not context.get('ilri_edit')">Edit details</span>
+                        </div>
+                        <div class="ilri-header-subtitle" invisible="context.get('ilri_edit')">Four details. The ticket and vouchers are generated automatically.</div>
+                        <div class="ilri-header-subtitle" invisible="not context.get('ilri_edit')">Only these four details can be changed. Vouchers and scans stay as they are.</div>
+                        <button special="cancel" class="ilri-close" string="✕" title="Close" aria-label="Close"/>
+                    </div>
+                    <div class="ilri-dialog-body">
+                        <div class="ilri-grid-2">
+                            <div class="ilri-field-block">
+                                <label for="name" string="Full name" class="ilri-label ilri-req"/>
+                                <field name="name" class="ilri-field" required="1" placeholder="e.g. Jane Doe"
+                                       default_focus="1"/>
+                            </div>
+                            <div class="ilri-field-block">
+                                <label for="email" string="Email" class="ilri-label ilri-req" invisible="not ilri_require_email"/>
+                                <label for="email" string="Email" class="ilri-label" invisible="ilri_require_email"/>
+                                <field name="email" class="ilri-field" required="ilri_require_email" widget="email"
+                                       placeholder="name@cgiar.org"/>
+                                <div class="ilri-hint" invisible="ilri_email_error or ilri_duplicate_note">The ticket is sent here.</div>
+                                <div class="ilri-inline-error" invisible="not ilri_email_error">
+                                    <i class="fa fa-times" aria-hidden="true" title="Error"/> <field name="ilri_email_error" class="d-inline"/>
+                                </div>
+                                <field name="ilri_duplicate_note" invisible="not ilri_duplicate_note" class="ilri-duplicate"/>
+                            </div>
+                        </div>
+                        <div class="ilri-field-block">
+                            <label for="meal_preference" string="Dietary preference" class="ilri-label ilri-req"
+                                   invisible="not ilri_require_meal"/>
+                            <label for="meal_preference" string="Dietary preference" class="ilri-label"
+                                   invisible="ilri_require_meal"/>
+                            <field name="meal_preference" widget="ilri_option_cards" options="{'kind': 'meal'}"
+                                   required="ilri_require_meal" nolabel="1"/>
+                        </div>
+                        <div class="ilri-field-block">
+                            <label for="drink_preference" string="Beverage preference" class="ilri-label ilri-req"
+                                   invisible="not ilri_require_drink"/>
+                            <label for="drink_preference" string="Beverage preference" class="ilri-label"
+                                   invisible="ilri_require_drink"/>
+                            <field name="drink_preference" widget="ilri_option_cards" options="{'kind': 'drink'}"
+                                   required="ilri_require_drink" nolabel="1"/>
+                        </div>
+                    </div>
+                </div>
+                <footer>
+                    <div class="ilri-footer-note me-auto">
+                        <field name="ilri_register_note" invisible="context.get('ilri_edit')"/>
+                    </div>
+                    <button special="cancel" string="Cancel" class="btn-secondary"/>
+                    <button name="action_ilri_register_another" type="object" string="Save &amp; add another"
+                            class="btn-secondary" invisible="context.get('ilri_edit')"/>
+                    <button name="action_ilri_register_email" type="object" string="Register &amp; email ticket"
+                            class="btn-primary" invisible="context.get('ilri_edit')"/>
+                    <button name="action_ilri_save_details" type="object" string="Save details"
+                            class="btn-primary" invisible="not context.get('ilri_edit')"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ Attendee list -->
+    <record id="view_ilri_attendee_list" model="ir.ui.view">
+        <field name="name">event.registration.list.ilri.attendees</field>
+        <field name="model">event.registration</field>
+        <field name="priority">1</field>
+        <field name="arch" type="xml">
+            <list string="Attendees" js_class="ilri_attendee_list" class="o_ilri_voucher ilri-attendee-list" create="false"
+                  default_order="name" sample="1">
+                <field name="email" column_invisible="True"/>
+                <field name="is_comp" column_invisible="True"/>
+                <field name="state" column_invisible="True"/>
+                <field name="drinks_allowance" column_invisible="True"/>
+                <field name="meal_redeemed_at" column_invisible="True"/>
+                <field name="last_activity_datetime" column_invisible="True"/>
+                <field name="event_id" column_invisible="True"/>
+                <field name="name" string="Attendee" widget="ilri_attendee_cell"/>
+                <field name="meal_preference" string="Dietary" widget="ilri_preference"/>
+                <field name="drink_preference" string="Beverage" widget="ilri_preference"/>
+                <field name="drink_choice" column_invisible="1"/>
+                <field name="drink_choice_locked" column_invisible="1"/>
+                <field name="attendee_status" string="Status" widget="ilri_status_badge"/>
+                <field name="checkin_datetime" string="Checked in" widget="ilri_time"/>
+                <field name="meal_count" string="Meal" widget="ilri_meal_dot"/>
+                <field name="drinks_count" string="Drinks" widget="ilri_drink_segments"/>
+                <field name="last_activity_label" string="Last activity" widget="ilri_activity"/>
+                <widget name="ilri_row_menu" width="44px"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ilri_attendee_kanban" model="ir.ui.view">
+        <field name="name">event.registration.kanban.ilri.attendees</field>
+        <field name="model">event.registration</field>
+        <field name="priority">1</field>
+        <field name="arch" type="xml">
+            <kanban js_class="ilri_attendee_kanban" class="o_ilri_voucher ilri-attendee-kanban" create="false" sample="1">
+                <field name="email"/>
+                <field name="is_comp"/>
+                <field name="drinks_allowance"/>
+                <field name="meal_redeemed_at"/>
+                <templates>
+                    <t t-name="card" class="ilri-kanban-card">
+                        <field name="name" widget="ilri_attendee_cell"/>
+                        <div class="ilri-kanban-row">
+                            <field name="attendee_status" widget="ilri_status_badge"/>
+                            <field name="meal_count" widget="ilri_meal_dot"/>
+                            <field name="drinks_count" widget="ilri_drink_segments"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ============================================================ Attendee detail -->
+    <record id="view_ilri_attendee_form" model="ir.ui.view">
+        <field name="name">event.registration.form.ilri.attendee</field>
+        <field name="model">event.registration</field>
+        <field name="priority">1</field>
+        <field name="arch" type="xml">
+            <form string="Attendee" class="o_ilri_voucher ilri-attendee-form" create="false">
+                <field name="name" invisible="1"/>
+                <field name="state" invisible="1"/>
+                <field name="attendee_status" invisible="1"/>
+                <field name="write_date" invisible="1"/>
+                <sheet>
+                    <widget name="ilri_attendee_detail"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ Search: status chips, preferences -->
+    <record id="view_registration_search_inherit_ilri_status" model="ir.ui.view">
+        <field name="name">event.registration.search.ilri.status</field>
+        <field name="model">event.registration</field>
+        <field name="inherit_id" ref="event.view_registration_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter string="Not arrived" name="ilri_st_not_arrived" domain="[('attendee_status', '=', 'not_arrived')]"/>
+                <filter string="Checked in" name="ilri_st_checked_in" domain="[('attendee_status', '=', 'checked_in')]"/>
+                <filter string="Partly used" name="ilri_st_partly_used" domain="[('attendee_status', '=', 'partly_used')]"/>
+                <filter string="All used" name="ilri_st_all_used" domain="[('attendee_status', '=', 'all_used')]"/>
+                <filter string="Cancelled" name="ilri_st_cancelled" domain="[('attendee_status', '=', 'cancelled')]"/>
+                <separator/>
+                <filter string="Non-vegetarian" name="ilri_meal_non_veg" domain="[('meal_preference', '=', 'non_veg')]"/>
+                <filter string="Vegetarian" name="ilri_meal_veg" domain="[('meal_preference', '=', 'veg')]"/>
+                <filter string="Dietary not specified" name="ilri_meal_none" domain="[('meal_preference', '=', False)]"/>
+                <separator/>
+                <filter string="Juice / Soda" name="ilri_drink_juice_soda" domain="[('drink_preference', '=', 'juice_soda')]"/>
+                <filter string="Wine" name="ilri_drink_wine" domain="[('drink_preference', '=', 'wine')]"/>
+                <filter string="Beer" name="ilri_drink_beer" domain="[('drink_preference', '=', 'beer')]"/>
+                <filter string="Beverage not specified" name="ilri_drink_none" domain="[('drink_preference', '=', False)]"/>
+                <separator/>
+                <filter string="Preferences not specified" name="ilri_prefs_missing" domain="[('ilri_preferences_missing', '=', True)]"/>
+                <group>
+                    <filter string="Status" name="ilri_group_status" context="{'group_by': 'attendee_status'}"/>
+                    <filter string="Comp" name="ilri_group_comp_flag" context="{'group_by': 'is_comp'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================ Bulk actions (list "Actions" menu) -->
+    <record id="action_server_ilri_resend_tickets" model="ir.actions.server">
+        <field name="name">Resend tickets</field>
+        <field name="model_id" ref="event.model_event_registration"/>
+        <field name="binding_model_id" ref="event.model_event_registration"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="groups_id" eval="[(4, ref('event.group_event_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_ilri_resend_ticket()</field>
+    </record>
+    <record id="action_server_ilri_print_tickets" model="ir.actions.server">
+        <field name="name">Print tickets &amp; vouchers</field>
+        <field name="model_id" ref="event.model_event_registration"/>
+        <field name="binding_model_id" ref="event.model_event_registration"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="groups_id" eval="[(4, ref('event.group_event_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_ilri_print_ticket()</field>
+    </record>
+    <record id="action_server_ilri_preference_reminder" model="ir.actions.server">
+        <field name="name">Send preference reminder</field>
+        <field name="model_id" ref="event.model_event_registration"/>
+        <field name="binding_model_id" ref="event.model_event_registration"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="groups_id" eval="[(4, ref('event.group_event_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_ilri_preference_reminder()</field>
+    </record>
+    <record id="action_server_ilri_regenerate_tokens" model="ir.actions.server">
+        <field name="name">Regenerate QR codes</field>
+        <field name="model_id" ref="event.model_event_registration"/>
+        <field name="binding_model_id" ref="event.model_event_registration"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="groups_id" eval="[(4, ref('event.group_event_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_ilri_regenerate_tokens()</field>
+    </record>
+    <record id="action_server_ilri_cancel_registrations" model="ir.actions.server">
+        <field name="name">Cancel registrations</field>
+        <field name="model_id" ref="event.model_event_registration"/>
+        <field name="binding_model_id" ref="event.model_event_registration"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="groups_id" eval="[(4, ref('event.group_event_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_ilri_cancel()</field>
+    </record>
+</odoo>

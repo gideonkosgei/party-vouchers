@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ilri_event_voucher.ScanResultCompact">
+        <div t-att-class="{
+                 ['ilri-m-screen ilri-m-result ilri-m-' + r.severity]: true,
+                 'ilri-m-fullyused': !!r.fully_used,
+                 'ilri-m-invalid': !!r.what_to_do,
+                 'ilri-m-serve': !!r.serve}" t-att-data-status="r.status">
+            <main class="ilri-m-body" role="alert" aria-live="assertive">
+
+                <!-- PICK A DRINK TYPE / HOW MANY BEERS? / ONLY n LEFT: nothing is recorded until the button is tapped -->
+                <t t-if="r.serve">
+                    <div class="ilri-m-qhead">
+                        <span class="ilri-m-qicon" aria-hidden="true">?</span>
+                        <div class="ilri-m-qtext">
+                            <h2 class="ilri-m-title" t-esc="r.title"/>
+                            <div class="ilri-m-line" t-esc="r.subtitle"/>
+                        </div>
+                    </div>
+                    <t t-call="ilri_event_voucher.ScanResultCompactAttendee"/>
+                    <div t-if="serve.ask_beverage" class="ilri-m-drinks" role="radiogroup" aria-label="Drink type"
+                         t-att-style="'grid-template-columns: repeat(' + serve.options.length + ', minmax(0, 1fr))'">
+                        <t t-foreach="serve.options" t-as="opt" t-key="opt.key">
+                            <button type="button" role="radio" t-att-aria-checked="state.beverage === opt.key ? 'true' : 'false'"
+                                    t-att-class="{'ilri-m-drink': true, 'ilri-m-drink-on': state.beverage === opt.key}"
+                                    t-att-disabled="!opt.max" t-att-data-key="opt.key" t-on-click="() => this.chooseBeverage(opt)">
+                                <span t-if="opt.key === serve.registered" class="ilri-m-reg">REGISTERED</span>
+                                <span class="ilri-m-drink-name" t-esc="opt.label"/>
+                                <span class="ilri-m-drink-allow" t-esc="upTo(opt)"/>
+                            </button>
+                        </t>
+                    </div>
+
+                    <div t-if="showCard" class="ilri-m-qcard">
+                        <div class="ilri-m-qrow">
+                            <button type="button" class="ilri-m-step" aria-label="One less"
+                                    t-att-disabled="state.quantity &lt;= 1" t-on-click="() => this.setQuantity(state.quantity - 1)">−</button>
+                            <div class="ilri-m-qnum" aria-live="polite">
+                                <span class="ilri-m-qty-n" t-esc="state.quantity"/>
+                                <span class="ilri-m-unit" t-esc="unitLine"/>
+                            </div>
+                            <button type="button" class="ilri-m-step" aria-label="One more"
+                                    t-att-disabled="state.quantity &gt;= counts.max" t-on-click="() => this.setQuantity(state.quantity + 1)">+</button>
+                        </div>
+                        <button t-if="counts.max > 1" type="button" class="ilri-m-serveall" t-on-click="serveAll" t-esc="serveAllLabel"/>
+                        <div class="ilri-m-segs" aria-hidden="true">
+                            <t t-foreach="segments" t-as="seg" t-key="seg_index"><span t-att-class="'ilri-m-seg ilri-m-seg-' + seg"/></t>
+                        </div>
+                        <div class="ilri-m-legend" aria-hidden="true">
+                            <span><i class="ilri-m-seg ilri-m-seg-had"/> had</span>
+                            <span><i class="ilri-m-seg ilri-m-seg-now"/> now</span>
+                            <span><i class="ilri-m-seg ilri-m-seg-left"/> left</span>
+                        </div>
+                        <div class="ilri-m-qcontext"><span t-esc="contextLeft"/><span t-esc="contextRight"/></div>
+                    </div>
+
+                    <div class="ilri-m-also">
+                        <div class="ilri-m-caption ilri-m-caption-hide">Also on this ticket</div>
+                        <t t-call="ilri_event_voucher.ScanItems"><t t-set="rows" t-value="itemRows(['entry', 'meal'])"/></t>
+                    </div>
+                </t>
+
+                <t t-else="">
+                    <div class="ilri-m-panel">
+                        <span class="ilri-m-icon" aria-hidden="true" t-esc="icon"/>
+                        <div class="ilri-m-panel-text">
+                            <h2 class="ilri-m-title" t-esc="r.title"/>
+                            <div t-if="r.subtitle" class="ilri-m-line" t-esc="subtitle"/>
+                        </div>
+                    </div>
+                    <div t-if="r.severity === 'success' and props.nextLeft" class="ilri-m-countdown" aria-hidden="true">
+                        <span t-att-style="'animation-duration: ' + r.auto_return + 's'"/>
+                    </div>
+                    <div t-if="r.all_used" class="ilri-m-note">Everything on this ticket is now used.</div>
+
+                    <t t-call="ilri_event_voucher.ScanResultCompactAttendee"/>
+
+                    <!-- ALREADY SERVED JUST NOW: what the first scan did -->
+                    <div t-if="r.last_line" class="ilri-m-lastrow">
+                        <span class="ilri-m-item-label">LAST</span>
+                        <span class="ilri-m-lastrow-text" t-esc="r.last_line"/>
+                    </div>
+
+                    <t t-call="ilri_event_voucher.ScanItems"><t t-set="rows" t-value="itemRows()"/></t>
+
+                    <!-- the records of the item that is used up -->
+                    <div t-if="history.shown.length" class="ilri-m-history">
+                        <div class="ilri-m-caption">History</div>
+                        <t t-foreach="history.shown" t-as="line" t-key="line_index"><div class="ilri-m-hrow" t-esc="line"/></t>
+                        <div t-if="history.more" class="ilri-m-more">+<t t-esc="history.more"/> more</div>
+                    </div>
+
+                    <!-- NOT A VALID VOUCHER -->
+                    <t t-if="r.what_to_do">
+                        <div t-if="r.scanned" class="ilri-m-scanned">Scanned: <t t-esc="r.scanned"/></div>
+                        <div class="ilri-m-todo">
+                            <div class="ilri-m-caption">What to do</div>
+                            <ol>
+                                <t t-foreach="r.what_to_do" t-as="step" t-key="step_index"><li t-esc="step"/></t>
+                            </ol>
+                            <div class="ilri-m-line ilri-m-muted" t-esc="r.what_to_do_footer"/>
+                        </div>
+                    </t>
+
+                    <div t-if="r.status === 'offline' and r.code" class="ilri-m-scanned" t-esc="r.code"/>
+
+                    <div t-if="state.askReason" class="ilri-m-reason">
+                        <label class="ilri-m-caption" for="ilri_override_reason">Reason (logged as an override)</label>
+                        <input id="ilri_override_reason" class="ilri-input" t-model="state.reason"
+                               placeholder="e.g. Guest in a wheelchair at the bar" t-on-keydown.stop=""/>
+                    </div>
+                </t>
+            </main>
+
+            <footer class="ilri-m-foot">
+                <t t-if="r.serve">
+                    <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-cancel" t-on-click="() => props.onNext()">Cancel</button>
+                    <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main"
+                            t-att-disabled="serveDisabled" t-on-click="confirmServe" t-esc="serveLabel"/>
+                </t>
+                <t t-elif="state.askReason">
+                    <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-cancel" t-on-click="() => (state.askReason = false)">Back</button>
+                    <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main" t-on-click="confirmOverride"
+                            t-att-disabled="!state.reason.trim()">Serve</button>
+                </t>
+                <t t-else="">
+                    <t t-foreach="secondary" t-as="action" t-key="action.key">
+                        <button type="button" class="ilri-btn ilri-m-btn" t-on-click="() => this.act(action.key)" t-esc="action.label"/>
+                    </t>
+                    <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main"
+                            t-on-click="() => r.what_to_do ? this.act('scan_again') : props.onNext()" t-esc="nextLabel"/>
+                </t>
+            </footer>
+        </div>
+    </t>
+
+    <!-- ENTRY / MEAL / DRINKS: status in plain words, a detail line, a tag -->
+    <t t-name="ilri_event_voucher.ScanItems">
+        <ul t-if="rows.length" class="ilri-m-items">
+            <t t-foreach="rows" t-as="row" t-key="row.key">
+                <li t-att-class="{'ilri-m-item': true, 'ilri-m-item-current': row.current}" t-att-data-item="row.key">
+                    <span class="ilri-m-item-label" t-esc="row.label"/>
+                    <span class="ilri-m-item-text">
+                        <span class="ilri-m-item-status" t-esc="row.status"/>
+                        <span t-if="row.detail" class="ilri-m-item-detail" t-esc="row.detail"/>
+                        <span t-if="row.bar" class="ilri-m-minibar" aria-hidden="true">
+                            <t t-foreach="row.bar" t-as="on" t-key="on_index"><i t-att-class="{'ilri-m-minibar-on': on}"/></t>
+                        </span>
+                    </span>
+                    <span t-att-class="'ilri-m-tag ' + row.tag.cls" t-esc="row.tag.text"/>
+                </li>
+            </t>
+        </ul>
+    </t>
+
+    <t t-name="ilri_event_voucher.ScanResultCompactAttendee">
+        <div t-if="r.attendee" class="ilri-m-attendee">
+            <span class="ilri-m-avatar" aria-hidden="true" t-esc="r.attendee.initials"/>
+            <div class="ilri-m-who">
+                <span class="ilri-m-name"><t t-esc="r.attendee.name"/><span t-if="r.attendee.is_comp" class="ilri-m-comp">COMP</span></span>
+                <span t-if="r.attendee.ticket_no" class="ilri-m-code" t-esc="r.attendee.ticket_no"/>
+            </div>
+        </div>
+    </t>
+</templates>

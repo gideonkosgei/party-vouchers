@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- /voucher/scan/<event>: staff sign in with a PIN on any phone or tablet -->
+    <template id="pin_scanner_page" name="ILRI PIN scanner">
+        <t t-call="web.layout">
+            <t t-set="html_data" t-value="{'lang': 'en'}"/>
+            <t t-set="title" t-value="event.name + ' · Scanner'"/>
+            <t t-set="head">
+                <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
+                <meta name="robots" content="noindex, nofollow"/>
+                <meta name="theme-color" content="#111111"/>
+                <t t-call-assets="ilri_event_voucher.assets_pin_scanner" t-js="false"/>
+                <t t-call-assets="ilri_event_voucher.assets_pin_scanner" t-css="false"/>
+                <script type="text/javascript">
+                    odoo.define("ilri_event_voucher.pin_scanner_boot", ["@ilri_event_voucher/pin_scanner/pin_scanner"], function (require) {
+                        require("@ilri_event_voucher/pin_scanner/pin_scanner").mountPinScanner(<t t-out="scanner_info"/>);
+                    });
+                </script>
+            </t>
+            <body class="o_web_client ilri-pin-body-page"/>
+        </t>
+    </template>
+</odoo>

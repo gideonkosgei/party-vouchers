@@ -1,0 +1,111 @@
+// Public scanner page: black PIN lock screen, then the same scan screen as the back office.
+
+// one fixed screen: never scrolls, never zooms (100dvh follows the phone's address bar; 100vh fallback)
+html, body.ilri-pin-body-page {
+    height: 100vh; height: 100dvh; margin: 0; overflow: hidden; overscroll-behavior: none; background: $ilri-ink;
+}
+body.ilri-pin-body-page { font-family: $ilri-inter; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ilri-pin-app { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; touch-action: manipulation; }
+
+.ilri-pin-lock {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    background: $ilri-ink;
+    color: $ilri-white;
+    user-select: none;
+}
+.ilri-pin-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    color: $ilri-grey-2;
+    text-transform: uppercase;
+    letter-spacing: $ilri-ls-caption;
+    font-size: 12px;
+}
+.ilri-pin-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px 32px;
+}
+.ilri-pin-title { @include ilri-anton(40px); color: $ilri-white; margin: 0; text-align: center; }
+.ilri-pin-sub { margin: 8px 0 0; font-size: $ilri-fs-body; color: $ilri-grey-2; text-align: center; }
+.ilri-pin-dots { display: flex; gap: 18px; margin: 30px 0 10px; }
+.ilri-pin-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid $ilri-white;
+    transition: background 80ms;
+}
+.ilri-pin-dot-on { background: $ilri-white; }
+.ilri-shake { animation: ilri-shake 420ms ease-in-out; }
+@keyframes ilri-shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-10px); }
+    40%, 80% { transform: translateX(10px); }
+}
+.ilri-pin-msg { min-height: 22px; margin-bottom: 18px; font-family: $ilri-mono; font-size: 13px; color: $ilri-white; text-align: center; }
+.ilri-keypad { display: grid; grid-template-columns: repeat(3, 72px); gap: 16px 26px; }
+.ilri-key {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 1.5px solid #6B6B6B;
+    background: transparent;
+    color: $ilri-white;
+    font-family: $ilri-inter;
+    font-size: 28px;
+    font-weight: 500;
+    cursor: pointer;
+    touch-action: manipulation;
+    &:active:not(:disabled) { background: $ilri-white; color: $ilri-ink; }
+    &:focus-visible { outline: 2px solid $ilri-white; outline-offset: 3px; }
+    &:disabled { opacity: 0.5; }
+}
+.ilri-key-text { border-color: transparent; padding: 0; font-size: 13px; white-space: nowrap; color: $ilri-grey-2; }
+
+.ilri-scanner-right { display: flex; align-items: center; gap: 12px; }
+.ilri-scanner-lock {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid $ilri-grey;
+    border-radius: 6px;
+    background: transparent;
+    color: $ilri-white;
+    font-size: 13px;
+    cursor: pointer;
+}
+button.ilri-scanner-station { cursor: pointer; }
+.ilri-station-pick { display: grid; gap: 10px; .ilri-btn { justify-content: space-between; } }
+.ilri-scan-message { font-size: $ilri-fs-body; color: $ilri-ink; border-left: 3px solid $ilri-ink; padding: 6px 10px; background: $ilri-white; }
+
+@media (max-height: 640px) {
+    .ilri-keypad { gap: 10px 22px; grid-template-columns: repeat(3, 64px); }
+    .ilri-key { width: 64px; height: 64px; }
+    .ilri-pin-dots { margin-top: 18px; }
+}
+@media (max-height: 580px) {
+    .ilri-pin-top { padding: 10px 16px; }
+    .ilri-pin-body { padding: 4px 16px 12px; }
+    .ilri-pin-title { font-size: 32px; }
+    .ilri-pin-dots { margin: 12px 0 6px; }
+    .ilri-pin-msg { margin-bottom: 8px; }
+    .ilri-keypad { gap: 8px 22px; grid-template-columns: repeat(3, 58px); }
+    .ilri-key { width: 58px; height: 58px; }
+    .ilri-key:not(.ilri-key-text) { font-size: 24px; }
+}
+.ilri-scanner-bar .ilri-scanner-who { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+// "Confirm before redeeming": a QR link opened on a staff phone waits for a tap
+.ilri-link-confirm-status { font-size: 18px; font-weight: 600; margin: 0 0 18px; }
+.ilri-link-confirm-actions { display: flex; gap: 10px; margin-bottom: 14px; .ilri-btn { flex: 1 1 0; } }

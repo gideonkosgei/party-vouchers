@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="ilri_voucher_comp_wizard_view_form" model="ir.ui.view">
+        <field name="name">ilri.voucher.comp.wizard.form</field>
+        <field name="model">ilri.voucher.comp.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Complimentary Vouchers" class="o_ilri_voucher ilri-dialog-form">
+                <field name="event_id" invisible="1"/>
+                <div class="ilri-dialog ilri-comp">
+                    <div class="ilri-header-band">
+                        <div class="ilri-header-caption"><field name="event_caption"/></div>
+                        <div class="ilri-header-title">Complimentary vouchers</div>
+                        <div class="ilri-header-subtitle">For guests, vendors, performers or anyone not registered.</div>
+                        <button special="cancel" class="ilri-close" string="✕" title="Close" aria-label="Close"/>
+                    </div>
+                    <div class="ilri-dialog-body">
+                        <div class="ilri-field-block">
+                            <label for="issue_mode" string="Issue to" class="ilri-label"/>
+                            <field name="issue_mode" widget="radio" options="{'horizontal': true}" class="ilri-segmented-field"/>
+                        </div>
+
+                        <div class="ilri-field-block" invisible="issue_mode != 'named'">
+                            <label for="line_ids" string="Guests" class="ilri-label"/>
+                            <field name="line_ids" nolabel="1" class="ilri-lines">
+                                <list editable="bottom">
+                                    <field name="name" placeholder="Guest name" required="1"/>
+                                    <field name="email" widget="email" placeholder="email (optional)"/>
+                                </list>
+                            </field>
+                        </div>
+
+                        <div class="ilri-grid-2">
+                            <div class="ilri-field-block" invisible="issue_mode != 'batch'">
+                                <label for="batch_label" string="Batch label" class="ilri-label"/>
+                                <field name="batch_label" class="ilri-field" placeholder="e.g. Live band &amp; crew"
+                                       required="issue_mode == 'batch'"/>
+                            </div>
+                            <div class="ilri-field-block" invisible="issue_mode != 'existing'">
+                                <label for="registration_id" string="Attendee" class="ilri-label"/>
+                                <field name="registration_id" class="ilri-field" options="{'no_create': True, 'no_open': True}"
+                                       required="issue_mode == 'existing'" placeholder="Search a name"/>
+                            </div>
+                            <div class="ilri-field-block">
+                                <label for="category" string="Category" class="ilri-label"/>
+                                <field name="category" class="ilri-field"/>
+                            </div>
+                            <div class="ilri-field-block" invisible="issue_mode != 'named'"/>
+
+                            <div class="ilri-field-block">
+                                <label for="send_to" string="Send PDFs to (optional)" class="ilri-label"/>
+                                <field name="send_to" class="ilri-field" placeholder="coordinator@example.com"/>
+                            </div>
+                            <div class="ilri-field-block">
+                                <label for="approved_by" string="Approved by" class="ilri-label"/>
+                                <field name="approved_by" class="ilri-field" options="{'no_create': True, 'no_open': True}"/>
+                            </div>
+                        </div>
+
+                        <div class="ilri-field-block" invisible="issue_mode == 'existing'">
+                            <div class="ilri-label">Meal and drinks</div>
+                            <div class="ilri-hint">Comp guests are served like everyone else: the event's meal and
+                                the drinks set per drink type (Configuration › Meals &amp; drinks).</div>
+                        </div>
+                        <div class="ilri-field-block" invisible="issue_mode != 'existing'">
+                            <div class="ilri-label">Extra vouchers to add</div>
+                            <div class="ilri-grid-2">
+                                <div class="ilri-select-card">
+                                    <div class="ilri-select-main">
+                                        <div class="ilri-select-head">
+                                            <field name="include_meal" nolabel="1" class="ilri-check-field"/>
+                                            <span class="ilri-select-title">Meal</span>
+                                        </div>
+                                        <div class="ilri-select-sub">Per recipient</div>
+                                    </div>
+                                    <field name="meals_per_person" widget="ilri_stepper" options="{'min': 0, 'max': 10}"
+                                           readonly="not include_meal"/>
+                                </div>
+                                <div class="ilri-select-card">
+                                    <div class="ilri-select-main">
+                                        <div class="ilri-select-head">
+                                            <field name="include_drinks" nolabel="1" class="ilri-check-field"/>
+                                            <span class="ilri-select-title">Drinks</span>
+                                        </div>
+                                        <div class="ilri-select-sub">Per recipient</div>
+                                    </div>
+                                    <field name="drinks_per_person" widget="ilri_stepper" options="{'min': 0, 'max': 10}"
+                                           readonly="not include_drinks"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ilri-grid-2">
+                            <div class="ilri-field-block" invisible="issue_mode != 'batch'">
+                                <label for="batch_count" string="Number of recipients" class="ilri-label"/>
+                                <field name="batch_count" class="ilri-field" required="issue_mode == 'batch'"/>
+                            </div>
+                            <div class="ilri-field-block">
+                                <label for="note" string="Reason / note" class="ilri-label"/>
+                                <field name="note" class="ilri-field ilri-oneline" placeholder="e.g. Performing 2–6 PM"/>
+                            </div>
+                        </div>
+
+                        <field name="summary_html" nolabel="1" class="ilri-summary"/>
+                    </div>
+                </div>
+                <footer>
+                    <div class="ilri-footer-note me-auto">Comps count toward the meal and drink totals and appear in reports.</div>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                    <button name="action_generate_email" type="object" string="Generate &amp; email" class="btn-secondary"/>
+                    <button name="action_generate_print" type="object" string="Generate &amp; print" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ilri_comp_vouchers" model="ir.actions.act_window">
+        <field name="name">Comp Vouchers</field>
+        <field name="res_model">ilri.voucher.comp.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="groups_id" eval="[(4, ref('event.group_event_manager'))]"/>
+    </record>
+
+    <record id="ilri_voucher_manual_redeem_view_form" model="ir.ui.view">
+        <field name="name">ilri.voucher.manual.redeem.form</field>
+        <field name="model">ilri.voucher.manual.redeem</field>
+        <field name="arch" type="xml">
+            <form string="Manual redeem" class="o_ilri_voucher ilri-dialog-form">
+                <div class="ilri-dialog">
+                    <div class="ilri-header-band">
+                        <div class="ilri-header-caption"><field name="registration_id" readonly="1" options="{'no_open': True}"/></div>
+                        <div class="ilri-header-title">Manual redeem</div>
+                        <div class="ilri-header-subtitle">Redeem a voucher without a scan. Logged as an override, with your reason.</div>
+                        <button special="cancel" class="ilri-close" string="✕" title="Close" aria-label="Close"/>
+                    </div>
+                    <div class="ilri-dialog-body">
+                        <div class="ilri-field-block">
+                            <label for="kind" string="Redeem" class="ilri-label"/>
+                            <field name="kind" widget="radio" options="{'horizontal': true}" class="ilri-segmented-field"/>
+                        </div>
+                        <field name="ask_drink" invisible="1"/>
+                        <div class="ilri-field-block" invisible="not ask_drink">
+                            <label for="beverage" string="Which drink? (first drink: applies to all, can't be changed)" class="ilri-label"/>
+                            <field name="beverage" widget="radio" options="{'horizontal': true}" class="ilri-segmented-field"
+                                   required="ask_drink"/>
+                        </div>
+                        <div class="ilri-field-block">
+                            <label for="reason" string="Reason" class="ilri-label ilri-req"/>
+                            <field name="reason" class="ilri-field" placeholder="e.g. Phone battery dead, ID checked"/>
+                        </div>
+                    </div>
+                </div>
+                <footer>
+                    <div class="ilri-footer-note me-auto">Event managers only. Shows in the activity timeline and the scan log.</div>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                    <button name="action_redeem" type="object" string="Redeem" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

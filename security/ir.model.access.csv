@@ -1,0 +1,32 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ilri_event_attendee_import_user,ilri.event.attendee.import.user,model_ilri_event_attendee_import,event.group_event_user,1,1,1,1
+access_ilri_event_ticket_print_desk,ilri.event.ticket.print.desk,model_ilri_event_ticket_print,event.group_event_registration_desk,1,1,1,1
+access_ilri_voucher_redemption_desk,ilri.voucher.redemption desk,model_ilri_voucher_redemption,event.group_event_registration_desk,1,0,0,0
+access_ilri_voucher_redemption_manager,ilri.voucher.redemption manager,model_ilri_voucher_redemption,event.group_event_manager,1,0,0,0
+access_ilri_voucher_redemption_system,ilri.voucher.redemption system,model_ilri_voucher_redemption,base.group_system,1,1,1,1
+access_ilri_event_drink_allowance_desk,ilri.event.drink.allowance desk,model_ilri_event_drink_allowance,event.group_event_registration_desk,1,0,0,0
+access_ilri_event_drink_allowance_manager,ilri.event.drink.allowance manager,model_ilri_event_drink_allowance,event.group_event_manager,1,1,1,1
+access_ilri_voucher_station_desk,ilri.voucher.station desk,model_ilri_voucher_station,event.group_event_registration_desk,1,0,0,0
+access_ilri_voucher_station_manager,ilri.voucher.station manager,model_ilri_voucher_station,event.group_event_manager,1,1,1,1
+access_ilri_voucher_comp_batch_user,ilri.voucher.comp.batch user,model_ilri_voucher_comp_batch,event.group_event_user,1,0,0,0
+access_ilri_voucher_comp_batch_manager,ilri.voucher.comp.batch manager,model_ilri_voucher_comp_batch,event.group_event_manager,1,0,1,0
+access_ilri_voucher_comp_wizard_manager,ilri.voucher.comp.wizard manager,model_ilri_voucher_comp_wizard,event.group_event_manager,1,1,1,1
+access_ilri_voucher_comp_wizard_line_manager,ilri.voucher.comp.wizard.line manager,model_ilri_voucher_comp_wizard_line,event.group_event_manager,1,1,1,1
+access_ilri_catering_option_desk,ilri.catering.option desk,model_ilri_catering_option,event.group_event_registration_desk,1,0,0,0
+access_ilri_catering_option_manager,ilri.catering.option manager,model_ilri_catering_option,event.group_event_manager,1,1,1,1
+access_ilri_catering_option_public,ilri.catering.option public,model_ilri_catering_option,base.group_public,1,0,0,0
+access_ilri_catering_option_portal,ilri.catering.option portal,model_ilri_catering_option,base.group_portal,1,0,0,0
+access_ilri_voucher_manual_redeem_manager,ilri.voucher.manual.redeem manager,model_ilri_voucher_manual_redeem,event.group_event_manager,1,1,1,1
+access_ilri_voucher_scanner_user,ilri.voucher.scanner user,model_ilri_voucher_scanner,event.group_event_user,1,0,0,0
+access_ilri_voucher_scanner_manager,ilri.voucher.scanner manager,model_ilri_voucher_scanner,event.group_event_manager,1,1,1,1
+access_ilri_voucher_scanner_session_manager,ilri.voucher.scanner.session manager,model_ilri_voucher_scanner_session,event.group_event_manager,1,1,0,0
+access_ilri_voucher_scanner_audit_manager,ilri.voucher.scanner.audit manager,model_ilri_voucher_scanner_audit,event.group_event_manager,1,0,0,0
+access_ilri_event_viewer,event.event viewer,event.model_event_event,group_ilri_viewer,1,0,0,0
+access_ilri_event_registration_viewer,event.registration viewer,event.model_event_registration,group_ilri_viewer,1,0,0,0
+access_ilri_event_ticket_viewer,event.event.ticket viewer,event.model_event_event_ticket,group_ilri_viewer,1,0,0,0
+access_ilri_event_stage_viewer,event.stage viewer,event.model_event_stage,group_ilri_viewer,1,0,0,0
+access_ilri_voucher_station_viewer,ilri.voucher.station viewer,model_ilri_voucher_station,group_ilri_viewer,1,0,0,0
+access_ilri_catering_option_viewer,ilri.catering.option viewer,model_ilri_catering_option,group_ilri_viewer,1,0,0,0
+access_ilri_drink_allowance_viewer,ilri.event.drink.allowance viewer,model_ilri_event_drink_allowance,group_ilri_viewer,1,0,0,0
+access_ilri_voucher_token_viewer,ilri.voucher.token viewer,model_ilri_voucher_token,ilri_event_voucher.group_ilri_viewer,1,0,0,0
+access_ilri_voucher_token_user,ilri.voucher.token user,model_ilri_voucher_token,event.group_event_user,1,0,1,0

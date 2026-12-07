@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="paperformat_ilri_ticket" model="report.paperformat">
+        <field name="name">ILRI Staff Party Ticket (A4, no margins)</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">0</field>
+        <field name="margin_bottom">0</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <!-- 96 dpi without smart shrinking: 1 CSS mm prints as 1 mm. -->
+        <field name="disable_shrinking" eval="True"/>
+        <field name="dpi">96</field>
+    </record>
+
+    <!-- Keep Odoo's report action (Print menu + confirmation email attachment), only swap its paper format. -->
+    <record id="event.action_report_event_registration_full_page_ticket" model="ir.actions.report">
+        <field name="paperformat_id" ref="paperformat_ilri_ticket"/>
+    </record>
+
+    <template id="event_registration_report_template_full_page_ticket"
+              inherit_id="event.event_registration_report_template_full_page_ticket">
+        <xpath expr="//t[@t-foreach='docs']" position="replace">
+            <t t-foreach="docs" t-as="attendee">
+                <t t-call="web.html_container">
+                    <t t-set="event" t-value="attendee.event_id._set_tz_context()"/>
+                    <t t-call="ilri_event_voucher.ilri_ticket_page" t-lang="event.lang or attendee.env.lang"/>
+                </t>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="ilri_ticket_page">
+        <div class="article o_ilri_ticket"
+             t-att-data-oe-model="attendee._name"
+             t-att-data-oe-id="attendee.id"
+             t-att-data-oe-lang="attendee.env.context.get('lang')">
+            <t t-call="ilri_event_voucher.ilri_ticket_body"/>
+        </div>
+    </template>
+
+    <!-- one ticket (an A4-sized .o_ilri_page): printed alone, or scaled down 2 or 4 to a sheet -->
+    <template id="ilri_ticket_body">
+        <t t-set="v" t-value="attendee._ilri_ticket_values()"/>
+        <t t-if="v['premium']" t-call="ilri_event_voucher.ilri_ticket_premium"/>
+        <t t-else="">
+            <div class="o_ilri_page">
+
+                <!-- 1. MAIN TICKET -->
+                <div class="o_ilri_main">
+                    <div class="o_ilri_stub_bg"/>
+                    <div class="o_ilri_deco_clip">
+                        <div class="o_ilri_deco o_ilri_deco_circle"/>
+                        <div class="o_ilri_deco o_ilri_deco_ring"/>
+                        <div class="o_ilri_deco o_ilri_deco_gold"/>
+                        <div class="o_ilri_confetti o_ilri_confetti_1"/>
+                        <div class="o_ilri_confetti o_ilri_confetti_2"/>
+                        <div class="o_ilri_confetti o_ilri_confetti_3"/>
+                        <div class="o_ilri_confetti o_ilri_confetti_4"/>
+                        <div class="o_ilri_confetti o_ilri_confetti_5"/>
+                    </div>
+                    <div class="o_ilri_notch o_ilri_notch_top"/>
+                    <div class="o_ilri_notch o_ilri_notch_bottom"/>
+                    <table class="o_ilri_main_table">
+                        <tr>
+                            <td class="o_ilri_main_left">
+                                <div class="o_ilri_main_content">
+                                    <table class="o_ilri_brand_row">
+                                        <tr>
+                                            <td>
+                                                <img t-if="attendee.event_id.ilri_ticket_logo" class="o_ilri_logo" t-att-src="image_data_uri(attendee.event_id.ilri_ticket_logo)" alt="Event logo"/>
+                                                <img t-else="" class="o_ilri_logo" src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo.png" alt="ILRI | CGIAR"/>
+                                            </td>
+                                            <td class="o_ilri_pill_cell"><span t-if="attendee.event_id.ilri_ticket_caption" class="o_ilri_pill" t-out="attendee.event_id.ilri_ticket_caption"/></td>
+                                        </tr>
+                                    </table>
+                                    <div class="o_ilri_invited">YOU'RE INVITED TO THE</div>
+                                    <div class="o_ilri_headline">
+                                        <span class="o_ilri_headline_solid" t-out="v['headline_solid']"/>
+                                        <span class="o_ilri_headline_outline" t-if="v['headline_outline']" t-out="v['headline_outline']"/>
+                                    </div>
+                                    <div class="o_ilri_year" t-out="v['year']"/>
+                                    <div class="o_ilri_tagline">The ultimate end-of-year bash. Main character energy only.</div>
+                                    <table class="o_ilri_details">
+                                        <tr>
+                                            <td>
+                                                <div class="o_ilri_label">DATE</div>
+                                                <div class="o_ilri_value" t-out="v['date_str']"/>
+                                            </td>
+                                            <td>
+                                                <div class="o_ilri_label">TIME</div>
+                                                <div class="o_ilri_value" t-out="v['time_str']"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <div class="o_ilri_label">VENUE</div>
+                                                <div class="o_ilri_value" t-foreach="v['venue_lines']" t-as="line" t-out="line"/>
+                                            </td>
+                                            <td>
+                                                <div class="o_ilri_label">DRESS CODE</div>
+                                                <div class="o_ilri_value" t-out="v['dress_code']"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </td>
+                            <td class="o_ilri_stub">
+                                <div class="o_ilri_stub_inner">
+                                <div class="o_ilri_admit">ADMIT ONE<span t-attf-class="o_ilri_comp_badge #{'o_ilri_staff_badge' if not v['is_comp'] else ''}" t-out="v['badge']"/></div>
+                                <div t-if="v['one_qr']" class="o_ilri_one_qr">ENTRY · MEAL · DRINKS</div>
+                                <div class="o_ilri_qr_box">
+                                    <img class="o_ilri_qr_main" t-att-src="v['qr_main']" t-att-data-qr-value="v['qr_main_value']" alt="Admission QR code"/>
+                                </div>
+                                <img class="o_ilri_barcode_main" t-att-src="v['barcode_main']" t-att-data-barcode-value="v['qr_main_token']" alt="Admission barcode"/>
+                                <div class="o_ilri_qr_token" t-out="v['qr_main_token']"/>
+                                <div t-attf-class="o_ilri_attendee #{'o_ilri_attendee_long' if len(attendee.name or '') &gt; 18 else ''}"
+                                     t-out="(attendee.name or '').upper()"/>
+                                <div class="o_ilri_ticket_meta"><t t-out="v['ticket_type']"/> · No. <t t-out="attendee.id"/></div>
+                                <div class="o_ilri_ticket_code" t-out="v['ticket_code']"/>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- 2. CUT LINE (none with one QR for entry, meal and drinks: no vouchers to tear off) -->
+                <table t-if="not v['one_qr']" class="o_ilri_cut">
+                    <tr>
+                        <td class="o_ilri_cut_rule"><div/></td>
+                        <td class="o_ilri_cut_text">YOUR REDEEMABLE VOUCHERS · TEAR ALONG THE LINE</td>
+                        <td class="o_ilri_cut_rule"><div/></td>
+                    </tr>
+                </table>
+
+                <!-- 3. VOUCHERS: one row of up to 2 tall cards, or a grid (2x2, or 3 per row) of smaller ones -->
+                <table t-foreach="v['voucher_rows']" t-as="row"
+                       t-attf-class="o_ilri_pair o_ilri_vouchers o_ilri_vouchers_#{v['voucher_size']}">
+                    <tr>
+                        <t t-foreach="row" t-as="voucher">
+                            <td t-if="not voucher_first" class="o_ilri_gap"/>
+                            <td class="o_ilri_voucher">
+                                <div t-if="voucher" t-attf-class="o_ilri_voucher_inner o_ilri_voucher_#{voucher['colour']}">
+                                    <div class="o_ilri_tick"/>
+                                    <table class="o_ilri_voucher_table"><tr><td class="o_ilri_voucher_body">
+                                    <table class="o_ilri_voucher_main">
+                                        <tr>
+                                            <td class="o_ilri_voucher_qr"><img t-att-src="voucher['qr']" t-att-data-qr-value="voucher['code']" t-att-alt="voucher['title'] + ' voucher QR code'"/><div class="o_ilri_qr_token" t-out="voucher['token']"/></td>
+                                            <td class="o_ilri_voucher_text">
+                                                <div class="o_ilri_voucher_no">VOUCHER <t t-out="voucher['number']"/></div>
+                                                <div t-attf-class="o_ilri_voucher_title o_ilri_#{voucher['colour']}" t-out="voucher['title']"/>
+                                                <div class="o_ilri_voucher_desc" t-out="voucher['desc']"/>
+                                                <div class="o_ilri_qr_token o_ilri_qr_token_side" t-out="voucher['token']"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    </td></tr></table>
+                                    <!-- pinned to the bottom of the card: whose voucher, and a box the server ticks -->
+                                    <div class="o_ilri_voucher_foot"><table>
+                                        <tr>
+                                            <td class="o_ilri_holder">
+                                                <div class="o_ilri_holder_name" t-out="(attendee.name or '').upper()"/>
+                                                <div class="o_ilri_holder_code" t-out="v['ticket_code']"/>
+                                            </td>
+                                            <td class="o_ilri_gap_sm"/>
+                                            <td t-if="(voucher.get('served') or 1) == 1" class="o_ilri_served">SERVED</td>
+                                            <td t-else="" class="o_ilri_served o_ilri_served_multi">
+                                                <div class="o_ilri_served_label">SERVED</div>
+                                                <div class="o_ilri_served_boxes"><span t-foreach="range(voucher['served'])" t-as="box" class="o_ilri_served_box"/></div>
+                                            </td>
+                                        </tr>
+                                    </table></div>
+                                </div>
+                            </td>
+                        </t>
+                    </tr>
+                </table>
+
+                <!-- 4. FOOTER -->
+                <div class="o_ilri_footer">
+                    <span class="o_ilri_footer_left">International Livestock Research Institute · a CGIAR Research Center</span>
+                    <span class="o_ilri_footer_right">Registration for <t t-out="event.name"/></span>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- The premium ticket (one QR for entry, meal and drinks). wkhtmltopdf: fixed mm boxes, absolute
+         positions and tables only; no flex, grid, CSS variables or box-shadow. -->
+    <template id="ilri_ticket_premium">
+        <div class="o_ilri_page o_ilri_premium">
+            <div class="o_ilri_pt">
+                <!-- a) left panel -->
+                <div class="o_ilri_pt_left">
+                    <div class="o_ilri_pt_ring o_ilri_pt_ring_1"/>
+                    <div class="o_ilri_pt_ring o_ilri_pt_ring_2"/>
+                    <div class="o_ilri_pt_frame"/>
+                    <div class="o_ilri_pt_content">
+                        <img t-if="attendee.event_id.ilri_ticket_logo" class="o_ilri_pt_logo"
+                             t-att-src="image_data_uri(attendee.event_id.ilri_ticket_logo)" alt="Event logo"/>
+                        <img t-else="" class="o_ilri_pt_logo" src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo_white.png" alt="ILRI | CGIAR"/>
+                        <div class="o_ilri_pt_eyebrow">ILRI END-OF-YEAR CELEBRATION</div>
+                        <div class="o_ilri_pt_title">
+                            <div t-foreach="v['title_lines']" t-as="line" t-out="line"/>
+                        </div>
+                        <div class="o_ilri_pt_year" t-out="v['year']"/>
+                        <div class="o_ilri_pt_tagline">An evening to celebrate the year, together.</div>
+                        <div class="o_ilri_pt_rule"/>
+                        <table class="o_ilri_pt_details">
+                            <tr>
+                                <td>
+                                    <div class="o_ilri_pt_label">DATE</div>
+                                    <div class="o_ilri_pt_big" t-out="v['date_short']"/>
+                                </td>
+                                <td>
+                                    <div class="o_ilri_pt_label">TIME</div>
+                                    <div class="o_ilri_pt_big" t-out="v['time_short']"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <t t-if="v['venue_text']">
+                                        <div class="o_ilri_pt_label">VENUE</div>
+                                        <div class="o_ilri_pt_small" t-out="v['venue_text']"/>
+                                    </t>
+                                </td>
+                                <td>
+                                    <t t-if="v['dress_code']">
+                                        <div class="o_ilri_pt_label">DRESS CODE</div>
+                                        <div class="o_ilri_pt_small" t-out="v['dress_code']"/>
+                                    </t>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <table class="o_ilri_pt_bottom">
+                        <tr>
+                            <td t-out="(attendee.event_id.ilri_ticket_caption or '').upper()"/>
+                            <td class="o_ilri_pt_right">NO. <t t-out="v['number']"/></td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- b) stub -->
+                <div class="o_ilri_pt_stub">
+                    <div class="o_ilri_pt_stub_in">
+                        <table class="o_ilri_pt_admit">
+                            <tr>
+                                <td class="o_ilri_pt_admit_line"><div/></td>
+                                <td class="o_ilri_pt_admit_text">ADMIT ONE</td>
+                                <td class="o_ilri_pt_admit_line"><div/></td>
+                            </tr>
+                        </table>
+                        <div t-attf-class="o_ilri_pt_name #{'o_ilri_pt_name_long' if v['name_long'] else ''}"
+                             t-out="attendee.name or ''"/>
+                        <div class="o_ilri_pt_pill_row"><span class="o_ilri_pt_pill" t-out="v['category']"/></div>
+                        <div class="o_ilri_pt_qrbox">
+                            <img class="o_ilri_pt_qr" t-att-src="v['qr_ink']" t-att-data-qr-value="v['qr_main_value']" alt="Ticket QR code"/>
+                            <div class="o_ilri_pt_corner o_ilri_pt_corner_tl"/>
+                            <div class="o_ilri_pt_corner o_ilri_pt_corner_tr"/>
+                            <div class="o_ilri_pt_corner o_ilri_pt_corner_bl"/>
+                            <div class="o_ilri_pt_corner o_ilri_pt_corner_br"/>
+                        </div>
+                        <div class="o_ilri_pt_manual">MANUAL CODE</div>
+                        <div class="o_ilri_pt_code" t-out="v['qr_main_token']"/>
+                    </div>
+                    <div class="o_ilri_pt_stub_foot">
+                        <div class="o_ilri_pt_strong">One code for everything.</div>
+                        <div>Show it at the gate, food counter and bar. Printed or on your phone.</div>
+                    </div>
+                </div>
+
+                <div class="o_ilri_pt_notch o_ilri_pt_notch_top"/>
+                <div class="o_ilri_pt_notch o_ilri_pt_notch_bottom"/>
+            </div>
+
+            <!-- 2. what the ticket includes -->
+            <div class="o_ilri_pt_includes">
+                <table>
+                    <tr>
+                        <td class="o_ilri_pt_inc_head">
+                            <div class="o_ilri_pt_label">YOUR TICKET INCLUDES</div>
+                            <div class="o_ilri_pt_inc_title">Entry, dinner &amp; drinks</div>
+                        </td>
+                        <td t-foreach="v['includes']" t-as="item" class="o_ilri_pt_inc">
+                            <div><span class="o_ilri_pt_inc_num" t-out="item['number']"/> <span class="o_ilri_pt_inc_label" t-out="item['label']"/></div>
+                            <div t-foreach="item['lines']" t-as="line" class="o_ilri_pt_inc_line" t-out="line"/>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- 3. footer -->
+            <table class="o_ilri_pt_footer">
+                <tr>
+                    <td>International Livestock Research Institute · a CGIAR Research Center</td>
+                    <td class="o_ilri_pt_right o_ilri_pt_mono" t-out="v['ticket_code']"/>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <!-- several tickets per sheet: 2 (A5 size, landscape A4) or 4 (A6 size, 2 x 2 on portrait A4) -->
+    <record id="paperformat_ilri_ticket_landscape" model="report.paperformat">
+        <field name="name">ILRI Tickets, 2 per page (A4 landscape, no margins)</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">0</field>
+        <field name="margin_bottom">0</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="disable_shrinking" eval="True"/>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_ilri_tickets_2up" model="ir.actions.report">
+        <field name="name">Tickets, 2 per page</field>
+        <field name="model">event.registration</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ilri_event_voucher.ilri_tickets_2up</field>
+        <field name="report_file">ilri_event_voucher.ilri_tickets_2up</field>
+        <field name="print_report_name">'Tickets (2 per page)'</field>
+        <field name="paperformat_id" ref="paperformat_ilri_ticket_landscape"/>
+        <field name="binding_model_id" ref="event.model_event_registration"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_ilri_tickets_4up" model="ir.actions.report">
+        <field name="name">Tickets, 4 per page</field>
+        <field name="model">event.registration</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ilri_event_voucher.ilri_tickets_4up</field>
+        <field name="report_file">ilri_event_voucher.ilri_tickets_4up</field>
+        <field name="print_report_name">'Tickets (4 per page)'</field>
+        <field name="paperformat_id" ref="paperformat_ilri_ticket"/>
+        <field name="binding_model_id" ref="event.model_event_registration"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="ilri_tickets_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="range(0, len(docs), per_sheet)" t-as="start">
+                <div t-attf-class="article o_ilri_ticket o_ilri_sheet o_ilri_sheet_#{per_sheet}">
+                    <t t-foreach="docs[start:start + per_sheet]" t-as="attendee">
+                        <t t-set="event" t-value="attendee.event_id._set_tz_context()"/>
+                        <div t-attf-class="o_ilri_slot o_ilri_slot_#{attendee_index}">
+                            <t t-call="ilri_event_voucher.ilri_ticket_body" t-lang="event.lang or attendee.env.lang"/>
+                        </div>
+                    </t>
+                    <div class="o_ilri_sheet_cut o_ilri_sheet_cut_v"/>
+                    <div t-if="per_sheet == 4" class="o_ilri_sheet_cut o_ilri_sheet_cut_h"/>
+                    <!-- 6, 8, 10: rows of two tickets (one QR events: the ticket without vouchers) -->
+                    <t t-if="per_sheet &gt; 4">
+                        <div t-foreach="range(1, per_sheet // 2)" t-as="cut_row"
+                             t-attf-class="o_ilri_sheet_cut o_ilri_sheet_cut_h o_ilri_sheet_cut_h#{cut_row}"/>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <template id="ilri_tickets_2up">
+        <t t-set="per_sheet" t-value="2"/>
+        <t t-call="ilri_event_voucher.ilri_tickets_sheet"/>
+    </template>
+
+    <template id="ilri_tickets_4up">
+        <t t-set="per_sheet" t-value="4"/>
+        <t t-call="ilri_event_voucher.ilri_tickets_sheet"/>
+    </template>
+
+    <!-- 6, 8 or 10 per page, in rows of two: only the ticket itself (one QR for entry, meal and drinks) -->
+    <record id="action_report_ilri_tickets_6up" model="ir.actions.report">
+        <field name="name">Tickets, 6 per page (one QR)</field>
+        <field name="model">event.registration</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ilri_event_voucher.ilri_tickets_6up</field>
+        <field name="report_file">ilri_event_voucher.ilri_tickets_6up</field>
+        <field name="print_report_name">'Tickets (6 per page)'</field>
+        <field name="paperformat_id" ref="paperformat_ilri_ticket"/>
+    </record>
+
+    <template id="ilri_tickets_6up">
+        <t t-set="per_sheet" t-value="6"/>
+        <t t-call="ilri_event_voucher.ilri_tickets_sheet"/>
+    </template>
+
+    <record id="action_report_ilri_tickets_8up" model="ir.actions.report">
+        <field name="name">Tickets, 8 per page (one QR)</field>
+        <field name="model">event.registration</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ilri_event_voucher.ilri_tickets_8up</field>
+        <field name="report_file">ilri_event_voucher.ilri_tickets_8up</field>
+        <field name="print_report_name">'Tickets (8 per page)'</field>
+        <field name="paperformat_id" ref="paperformat_ilri_ticket"/>
+    </record>
+
+    <template id="ilri_tickets_8up">
+        <t t-set="per_sheet" t-value="8"/>
+        <t t-call="ilri_event_voucher.ilri_tickets_sheet"/>
+    </template>
+
+    <record id="action_report_ilri_tickets_10up" model="ir.actions.report">
+        <field name="name">Tickets, 10 per page (one QR)</field>
+        <field name="model">event.registration</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ilri_event_voucher.ilri_tickets_10up</field>
+        <field name="report_file">ilri_event_voucher.ilri_tickets_10up</field>
+        <field name="print_report_name">'Tickets (10 per page)'</field>
+        <field name="paperformat_id" ref="paperformat_ilri_ticket"/>
+    </record>
+
+    <template id="ilri_tickets_10up">
+        <t t-set="per_sheet" t-value="10"/>
+        <t t-call="ilri_event_voucher.ilri_tickets_sheet"/>
+    </template>
+</odoo>

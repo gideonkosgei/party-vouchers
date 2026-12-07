@@ -1,0 +1,72 @@
+// Full-screen QR reader: black, white viewfinder corners, results slide over the camera.
+.ilri-cam {
+    position: fixed; inset: 0; z-index: 1060; display: flex; flex-direction: column;
+    background: $ilri-ink; color: $ilri-white; font-family: $ilri-inter;
+}
+.ilri-cam-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; flex: 0 0 auto; }
+.ilri-cam-title { flex: 1 1 auto; font-family: $ilri-mono; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.ilri-cam-tools { display: flex; gap: 8px; }
+.ilri-cam-icon {
+    width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid $ilri-grey; background: transparent; color: $ilri-white;
+    font-size: 18px; display: inline-flex; align-items: center; justify-content: center;
+    &.ilri-cam-on { background: $ilri-white; color: $ilri-ink; border-color: $ilri-white; }
+    &:focus-visible { outline: 2px solid $ilri-white; outline-offset: 2px; }
+}
+.ilri-cam-view { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: #000; }
+.ilri-qrv { position: absolute; inset: 0; overflow: hidden; touch-action: manipulation; }
+// the rail: 1× / 2× / TORCH stacked on the right edge of the picture (40px round, the active one white);
+// the outer 44px box is the tap target
+.ilri-qrv-rail {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 2;
+    display: flex; flex-direction: column; gap: 6px;
+}
+.ilri-qrv-rail-btn {
+    position: relative; width: 44px; height: 44px; padding: 0; border: 0; background: transparent;
+    color: $ilri-white; font-family: $ilri-mono; font-size: 13px; font-weight: 700; touch-action: manipulation;
+    &::before {
+        content: ''; position: absolute; left: 2px; top: 2px; width: 40px; height: 40px; border-radius: 50%;
+        background: rgba(0, 0, 0, 0.55); border: 1.5px solid rgba(255, 255, 255, 0.55); z-index: -1;
+    }
+    &.ilri-qrv-rail-on { color: $ilri-ink; &::before { background: $ilri-white; border-color: $ilri-white; } }
+    &.ilri-qrv-rail-text { font-size: 10px; letter-spacing: 0.04em; }
+    &:focus-visible { outline: 2px solid $ilri-white; outline-offset: 0; border-radius: 50%; }
+}
+.ilri-qrv-rail-btn { isolation: isolate; }
+// the guide: a large square, the picture around it dimmed (no blend modes: the picture stays true)
+.ilri-qrv-frame {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: #{'min(78vw, 62vh, 440px)'}; aspect-ratio: 1 / 1; border-radius: 14px;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); pointer-events: none;
+}
+.ilri-qrv-corner { position: absolute; width: 38px; height: 38px; border: 0 solid $ilri-white; }
+.ilri-qrv-tl { top: 0; left: 0; border-top-width: 5px; border-left-width: 5px; border-top-left-radius: 14px; }
+.ilri-qrv-tr { top: 0; right: 0; border-top-width: 5px; border-right-width: 5px; border-top-right-radius: 14px; }
+.ilri-qrv-bl { bottom: 0; left: 0; border-bottom-width: 5px; border-left-width: 5px; border-bottom-left-radius: 14px; }
+.ilri-qrv-br { bottom: 0; right: 0; border-bottom-width: 5px; border-right-width: 5px; border-bottom-right-radius: 14px; }
+.ilri-cam-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ilri-cam-hint {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px;
+    background: rgba(17, 17, 17, 0.8); font-family: $ilri-mono; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+    pointer-events: none;
+}
+.ilri-cam-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; color: $ilri-grey-2; }
+.ilri-cam-problem { align-items: flex-start; text-align: left; color: $ilri-white; max-width: 520px; margin: 0 auto;
+    ol { padding-left: 20px; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
+}
+.ilri-cam-problem-title { font-family: $ilri-anton; font-weight: normal; font-size: 34px; margin: 0 0 14px; }
+.ilri-cam-result { position: absolute; inset: 0; overflow-y: auto; background: $ilri-page; color: $ilri-ink; }
+.ilri-cam-foot { flex: 0 0 auto; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px dashed $ilri-grey; }
+.ilri-cam-label { display: block; font-family: $ilri-mono; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: $ilri-grey-2; margin-bottom: 6px; }
+.ilri-cam-manual-row { display: flex; gap: 8px; .ilri-input { flex: 1 1 auto; height: 48px; font-size: 18px; letter-spacing: 0.08em; } .ilri-btn { height: 48px; } }
+.ilri-cam-link { border: 0; background: transparent; color: $ilri-grey-2; text-decoration: underline; padding: 6px 0; font-size: 14px; }
+
+// the big "Scan" button: floating on phones
+.ilri-scan-fab {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    @media (max-width: 767.98px) {
+        position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 1050;
+        width: 76px; height: 76px; border-radius: 50%; padding: 0; font-size: 28px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+        .ilri-scan-fab-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    }
+}

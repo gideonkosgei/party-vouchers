@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ilri_event_voucher.AttendeeHeader">
+        <div class="ilri-page-header">
+            <div class="ilri-page-head">
+                <div class="ilri-page-titles">
+                    <div class="ilri-caption" t-esc="header.state.event"/>
+                    <h1 class="ilri-page-title">Attendees</h1>
+                    <div class="ilri-page-sub">Every guest and where they are: arrival, meal and drinks.</div>
+                </div>
+                <div class="ilri-page-actions">
+                    <button type="button" class="ilri-btn" t-on-click="() => header.import()">
+                        <i class="fa fa-upload" aria-hidden="true"/> Import
+                    </button>
+                    <button t-if="exportAll" type="button" class="ilri-btn" t-on-click="() => this.exportAll()">
+                        <i class="fa fa-download" aria-hidden="true"/> Export
+                    </button>
+                    <button type="button" class="ilri-btn ilri-btn-primary" t-on-click="() => header.register()">
+                        + Register attendee
+                    </button>
+                </div>
+            </div>
+            <div class="ilri-chips" role="group" aria-label="Filter by status">
+                <t t-set="active" t-value="header.activeChip()"/>
+                <t t-foreach="header.chips" t-as="chip" t-key="chip.key">
+                    <button type="button" t-att-class="{'ilri-chip': true, 'active': active === chip.key}"
+                            t-att-aria-pressed="active === chip.key ? 'true' : 'false'"
+                            t-att-data-chip="chip.key" t-on-click="() => header.selectChip(chip)">
+                        <span t-esc="chip.label"/>
+                        <span class="ilri-chip-count" t-esc="header.state.counts[chip.key] or 0"/>
+                    </button>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.AttendeeMenus">
+        <div class="ilri-filter-menus">
+            <t t-foreach="header.menus" t-as="menu" t-key="menu.key">
+                <Dropdown>
+                    <button type="button" t-att-class="{'ilri-btn ilri-menu-btn': true,
+                            'active': menu.items.some((i) => header.isActive(i.filter))}">
+                        <t t-esc="menu.label"/> <i class="fa fa-caret-down" aria-hidden="true"/>
+                    </button>
+                    <t t-set-slot="content">
+                        <t t-foreach="menu.items" t-as="item" t-key="item.filter">
+                            <DropdownItem onSelected="() => header.toggle(item.filter)" closingMode="'none'"
+                                          class="{'selected': header.isActive(item.filter)}">
+                                <i t-att-class="header.isActive(item.filter) ? 'fa fa-check me-2' : 'fa fa-fw me-2'"/>
+                                <t t-esc="item.label"/>
+                            </DropdownItem>
+                        </t>
+                    </t>
+                </Dropdown>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.AttendeeListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//div[@t-ref='root']" position="attributes">
+            <attribute name="class" add="o_ilri_voucher ilri-attendee-view" separator=" "/>
+        </xpath>
+        <xpath expr="//Layout" position="before">
+            <t t-call="ilri_event_voucher.AttendeeHeader"/>
+        </xpath>
+        <xpath expr="//t[@t-set-slot='layout-actions']" position="inside">
+            <t t-call="ilri_event_voucher.AttendeeMenus"/>
+        </xpath>
+    </t>
+
+    <t t-name="ilri_event_voucher.AttendeeKanbanView" t-inherit="web.KanbanView" t-inherit-mode="primary">
+        <xpath expr="//div[@t-ref='root']" position="attributes">
+            <attribute name="class" add="o_ilri_voucher ilri-attendee-view" separator=" "/>
+        </xpath>
+        <xpath expr="//Layout" position="before">
+            <t t-call="ilri_event_voucher.AttendeeHeader"/>
+        </xpath>
+        <xpath expr="//t[@t-set-slot='layout-actions']" position="inside">
+            <t t-call="ilri_event_voucher.AttendeeMenus"/>
+        </xpath>
+    </t>
+</templates>

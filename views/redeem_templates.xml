@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="redeem_page" name="ILRI voucher scanner">
+        &lt;!DOCTYPE html&gt;
+        <html lang="en">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <title>Redeem Vouchers</title>
+                <link rel="stylesheet" href="/ilri_event_voucher/static/src/scanner/scanner.css"/>
+            </head>
+            <body>
+                <div class="wrap">
+                    <header>
+                        <h1>Redeem Vouchers</h1>
+                        <a href="/odoo/event-dashboard">Dashboard</a>
+                    </header>
+
+                    <form method="post" action="/ilri_voucher/redeem" id="redeem_form" autocomplete="off">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <label class="lbl" for="station_id">STATION</label>
+                        <select name="station_id" id="station_id">
+                            <option value="">No station (any voucher)</option>
+                            <option t-foreach="scanner['stations']" t-as="station" t-att-value="station['id']"
+                                    t-att-data-type="station['type']"
+                                    t-att-selected="station['id'] == scanner['station_id']"
+                                    t-out="station['name']"/>
+                        </select>
+
+                        <div t-attf-class="result #{result and result['state'] or ''}" id="result">
+                            <t t-if="result">
+                                <div class="result_msg" t-out="result['message']"/>
+                                <div class="result_sub" t-if="result['attendee']">
+                                    <t t-out="result['attendee']"/>
+                                    <t t-if="result['meals']"> · Meals <t t-out="result['meals']"/> · Drinks <t t-out="result['drinks']"/></t>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="result_msg">Ready to scan</div>
+                                <div class="result_sub">Scan a ticket or voucher, or type its code.</div>
+                            </t>
+                        </div>
+                        <div class="choices" id="choices" t-att-style="'' if result and result['state'] == 'choose' else 'display:none'">
+                            <input type="hidden" name="pending_code" t-att-value="code or ''"/>
+                            <button type="submit" name="choice" value="meal">Redeem meal</button>
+                            <button type="submit" name="choice" value="drinks">Redeem drink</button>
+                        </div>
+
+                        <div class="scanrow">
+                            <input type="text" name="code" id="code" autofocus="autofocus"
+                                   placeholder="Scan or type code"/>
+                            <button type="submit">Scan</button>
+                        </div>
+                    </form>
+                    <button type="button" class="secondary" id="camera_btn" style="display:none">Scan with camera</button>
+                    <video id="camera" playsinline="playsinline" muted="muted"/>
+
+                    <div class="lbl">YOUR LATEST SCANS</div>
+                    <table>
+                        <tbody id="recent">
+                            <tr t-foreach="scanner['recent']" t-as="scan" t-att-class="scan['state']">
+                                <td class="time" t-out="scan['time']"/>
+                                <td t-out="scan['attendee']"/>
+                                <td t-out="scan['voucher']"/>
+                                <td class="reason" t-out="scan['reason']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <script src="/ilri_event_voucher/static/src/scanner/scanner.js"/>
+            </body>
+        </html>
+    </template>
+</odoo>

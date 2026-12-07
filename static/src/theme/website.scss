@@ -1,0 +1,46 @@
+// Website registration modal in the ILRI theme (frontend bundle).
+.ilri-web-register {
+    font-family: $ilri-inter;
+    color: $ilri-ink;
+    .modal-content { border: 0; border-radius: $ilri-radius-dialog; overflow: hidden; }
+    .modal-header.ilri-header-band {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 22px $ilri-dialog-pad;
+        border: 0;
+        .modal-title { margin: 0; }
+    }
+    .ilri-dialog-body { display: flex; flex-direction: column; gap: 16px; padding: 22px $ilri-dialog-pad; }
+    .ilri-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .ilri-field-block { display: flex; flex-direction: column; min-width: 0; border: 0; padding: 0; margin: 0; }
+    legend.ilri-label { float: none; width: auto; }
+    .ilri-input { height: 42px; }
+    .ilri-option-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ilri-option-cards:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .modal-footer {
+        border-top: 1px dashed $ilri-line-strong;
+        padding: 16px $ilri-dialog-pad;
+        .btn { height: $ilri-control-h; border-radius: $ilri-radius; }
+        .btn-primary { background: $ilri-ink; border-color: $ilri-ink; color: $ilri-white; }
+        .btn-secondary { background: $ilri-white; border: 1px solid $ilri-line-strong; color: $ilri-ink; }
+    }
+    input:invalid:focus { border-color: $ilri-ink; box-shadow: none; }
+}
+.ilri-web-alert {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 12px 16px;
+    border: 1.5px solid $ilri-ink;
+    border-radius: $ilri-radius;
+    background: $ilri-white;
+    color: $ilri-ink;
+    font-weight: 600;
+}
+@media (max-width: 575.98px) {
+    .ilri-web-register {
+        .ilri-grid-2, .ilri-option-cards, .ilri-option-cards:has(> :nth-child(3)) { grid-template-columns: 1fr; }
+        .ilri-dialog-body, .modal-header.ilri-header-band { padding: 18px 20px; }
+    }
+}

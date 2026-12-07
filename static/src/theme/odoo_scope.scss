@@ -1,0 +1,436 @@
+// Odoo's own widgets in the ILRI theme. Everything here is scoped to body.ilri-theme, which
+// theme_service.js sets only while the Events app is open: other apps keep Odoo's look.
+
+// Scope: the Events app (body.ilri-theme, set by theme_service.js), the root of every view and
+// client action of this module (.o_ilri_voucher), and dialogs that contain one.
+body.ilri-theme, .o_ilri_voucher, .modal-content:has(.o_ilri_voucher) {
+    // ------------------------------------------------------------ Bootstrap variables
+    --bs-primary: #{$ilri-ink};
+    --primary: #{$ilri-ink};
+    --bs-primary-rgb: 17, 17, 17;
+    --primary-rgb: 17, 17, 17;
+    --bs-secondary-rgb: 107, 107, 107;
+    --secondary-rgb: 107, 107, 107;
+    --bs-success: #{$ilri-ink};
+    --success: #{$ilri-ink};
+    --bs-success-rgb: 17, 17, 17;
+    --success-rgb: 17, 17, 17;
+    --bs-info: #{$ilri-grey};
+    --info: #{$ilri-grey};
+    --bs-info-rgb: 107, 107, 107;
+    --info-rgb: 107, 107, 107;
+    --bs-warning: #{$ilri-grey};
+    --warning: #{$ilri-grey};
+    --bs-warning-rgb: 107, 107, 107;
+    --warning-rgb: 107, 107, 107;
+    --bs-danger: #{$ilri-ink};
+    --danger: #{$ilri-ink};
+    --bs-danger-rgb: 17, 17, 17;
+    --danger-rgb: 17, 17, 17;
+    --bs-link-color: #{$ilri-ink};
+    --link-color: #{$ilri-ink};
+    --bs-link-color-rgb: 17, 17, 17;
+    --link-color-rgb: 17, 17, 17;
+    --bs-link-hover-color: #{$ilri-grey};
+    --link-hover-color: #{$ilri-grey};
+    --bs-link-hover-color-rgb: 107, 107, 107;
+    --link-hover-color-rgb: 107, 107, 107;
+    --bs-focus-ring-color: rgba(17, 17, 17, 0.25);
+    --focus-ring-color: rgba(17, 17, 17, 0.25);
+    --bs-primary-text-emphasis: #{$ilri-ink};
+    --primary-text-emphasis: #{$ilri-ink};
+    --bs-primary-bg-subtle: #{$ilri-page};
+    --primary-bg-subtle: #{$ilri-page};
+    --bs-primary-border-subtle: #{$ilri-line-strong};
+    --primary-border-subtle: #{$ilri-line-strong};
+    --bs-success-text-emphasis: #{$ilri-ink};
+    --success-text-emphasis: #{$ilri-ink};
+    --bs-success-bg-subtle: #{$ilri-page};
+    --success-bg-subtle: #{$ilri-page};
+    --bs-success-border-subtle: #{$ilri-line-strong};
+    --success-border-subtle: #{$ilri-line-strong};
+    --bs-info-text-emphasis: #{$ilri-grey};
+    --info-text-emphasis: #{$ilri-grey};
+    --bs-info-bg-subtle: #{$ilri-page};
+    --info-bg-subtle: #{$ilri-page};
+    --bs-info-border-subtle: #{$ilri-line-strong};
+    --info-border-subtle: #{$ilri-line-strong};
+    --bs-warning-text-emphasis: #{$ilri-grey};
+    --warning-text-emphasis: #{$ilri-grey};
+    --bs-warning-bg-subtle: #{$ilri-page};
+    --warning-bg-subtle: #{$ilri-page};
+    --bs-warning-border-subtle: #{$ilri-line-strong};
+    --warning-border-subtle: #{$ilri-line-strong};
+    --bs-danger-text-emphasis: #{$ilri-ink};
+    --danger-text-emphasis: #{$ilri-ink};
+    --bs-danger-bg-subtle: #{$ilri-page};
+    --danger-bg-subtle: #{$ilri-page};
+    --bs-danger-border-subtle: #{$ilri-line-strong};
+    --danger-border-subtle: #{$ilri-line-strong};
+    font-family: $ilri-inter;
+
+    .o_web_client, .o_action_manager, .o_content, .modal-content, .o-dropdown--menu {
+        font-family: $ilri-inter;
+    }
+
+
+    // Odoo 18 compiles Bootstrap without a prefix: the --bs-* lines above have unprefixed twins.
+    // These widgets hard-code the brand colour instead of reading a variable.
+    .o_select_file_button { background: $ilri-ink !important; border-color: $ilri-ink !important; color: $ilri-white !important; }
+    --o-stat-text-color: #{$ilri-ink};
+    .oe_stat_button .o_button_icon, .oe_stat_button .o_stat_value { color: $ilri-ink !important; }
+    .o_searchview:focus-within + .o_searchview_dropdown_toggler { border-color: $ilri-ink !important; }
+    .o_switch_view.active, .o_switch_view:focus { border-color: $ilri-ink !important; }
+    .o-mail-Message-bubble { border-color: $ilri-line !important; background-color: $ilri-page !important; }
+    .o-mail-MessagingMenu-counter, .o_notification_counter { background-color: $ilri-ink !important; color: $ilri-white !important; }
+
+    // ------------------------------------------------------------ text, links, decorations
+    a, .btn-link, .o_form_uri, .o_field_many2one .o_form_uri,
+    .text-primary, .text-action, .link-primary, .o_field_widget a {
+        color: $ilri-ink !important;
+    }
+    a:hover, .btn-link:hover { color: $ilri-grey !important; }
+    .text-success, .text-danger { color: $ilri-ink !important; }
+    .text-info, .text-warning, .text-muted, .o_text_muted { color: $ilri-grey !important; }
+    .bg-primary, .bg-success, .bg-danger, .text-bg-primary, .text-bg-success, .text-bg-danger {
+        background-color: $ilri-ink !important;
+        color: $ilri-white !important;
+    }
+    .bg-info, .bg-warning, .text-bg-info, .text-bg-warning {
+        background-color: $ilri-line !important;
+        color: $ilri-ink !important;
+    }
+    .border-primary, .border-success, .border-danger, .border-info, .border-warning {
+        border-color: $ilri-ink !important;
+    }
+    .o_list_table .text-danger, .o_list_table .text-success { color: $ilri-ink !important; font-weight: 600; }
+
+    // ------------------------------------------------------------ buttons
+    .btn-primary, .btn-primary:disabled, .btn-primary.disabled {
+        --bs-btn-color: #{$ilri-white};
+        --btn-color: #{$ilri-white};
+        --bs-btn-bg: #{$ilri-ink};
+        --btn-bg: #{$ilri-ink};
+        --bs-btn-border-color: #{$ilri-ink};
+        --btn-border-color: #{$ilri-ink};
+        --bs-btn-hover-color: #{$ilri-white};
+        --btn-hover-color: #{$ilri-white};
+        --bs-btn-hover-bg: #1D1D1D;
+        --btn-hover-bg: #1D1D1D;
+        --bs-btn-hover-border-color: #1D1D1D;
+        --btn-hover-border-color: #1D1D1D;
+        --bs-btn-active-color: #{$ilri-white};
+        --btn-active-color: #{$ilri-white};
+        --bs-btn-active-bg: #111111;
+        --btn-active-bg: #111111;
+        --bs-btn-active-border-color: #111111;
+        --btn-active-border-color: #111111;
+        --bs-btn-disabled-bg: #{$ilri-grey};
+        --btn-disabled-bg: #{$ilri-grey};
+        --bs-btn-disabled-border-color: #{$ilri-grey};
+        --btn-disabled-border-color: #{$ilri-grey};
+        --bs-btn-focus-shadow-rgb: 17, 17, 17;
+        --btn-focus-shadow-rgb: 17, 17, 17;
+    }
+    .btn-secondary, .btn-light, .btn-outline-primary, .btn-outline-secondary, .o_switch_view {
+        --bs-btn-color: #{$ilri-ink};
+        --btn-color: #{$ilri-ink};
+        --bs-btn-bg: #{$ilri-white};
+        --btn-bg: #{$ilri-white};
+        --bs-btn-border-color: #{$ilri-line-strong};
+        --btn-border-color: #{$ilri-line-strong};
+        --bs-btn-hover-color: #{$ilri-ink};
+        --btn-hover-color: #{$ilri-ink};
+        --bs-btn-hover-bg: #{$ilri-page};
+        --btn-hover-bg: #{$ilri-page};
+        --bs-btn-hover-border-color: #{$ilri-ink};
+        --btn-hover-border-color: #{$ilri-ink};
+        --bs-btn-active-color: #{$ilri-white};
+        --btn-active-color: #{$ilri-white};
+        --bs-btn-active-bg: #{$ilri-ink};
+        --btn-active-bg: #{$ilri-ink};
+        --bs-btn-active-border-color: #{$ilri-ink};
+        --btn-active-border-color: #{$ilri-ink};
+        --bs-btn-focus-shadow-rgb: 17, 17, 17;
+        --btn-focus-shadow-rgb: 17, 17, 17;
+    }
+    .btn-success, .btn-danger, .btn-info, .btn-warning {
+        --bs-btn-color: #{$ilri-white};
+        --btn-color: #{$ilri-white};
+        --bs-btn-bg: #{$ilri-ink};
+        --btn-bg: #{$ilri-ink};
+        --bs-btn-border-color: #{$ilri-ink};
+        --btn-border-color: #{$ilri-ink};
+        --bs-btn-hover-color: #{$ilri-white};
+        --btn-hover-color: #{$ilri-white};
+        --bs-btn-hover-bg: #1D1D1D;
+        --btn-hover-bg: #1D1D1D;
+        --bs-btn-hover-border-color: #1D1D1D;
+        --btn-hover-border-color: #1D1D1D;
+    }
+    .btn-link {
+        --bs-btn-color: #{$ilri-ink};
+        --btn-color: #{$ilri-ink};
+        --bs-btn-hover-color: #{$ilri-grey};
+        --btn-hover-color: #{$ilri-grey};
+        --bs-btn-active-color: #{$ilri-ink};
+        --btn-active-color: #{$ilri-ink};
+    }
+    .btn {
+        border-radius: $ilri-radius;
+    }
+    .o_control_panel .btn, .modal-footer .btn, .o_form_statusbar .btn {
+        min-height: 36px;
+        font-weight: 500;
+    }
+    .o_switch_view.active {
+        background-color: $ilri-ink !important;
+        border-color: $ilri-ink !important;
+        color: $ilri-white !important;
+    }
+
+    // ------------------------------------------------------------ inputs and choices
+    .form-control:focus, .form-select:focus, .o_input:focus,
+    .o_field_widget input:focus, .o_field_widget textarea:focus {
+        border-color: $ilri-ink !important;
+        box-shadow: none !important;
+    }
+    .o_input, .o_field_widget input.o_input {
+        border-color: $ilri-line-strong;
+    }
+    .form-check-input {
+        border-color: $ilri-grey;
+        &:checked { background-color: $ilri-ink !important; border-color: $ilri-ink !important; }
+        &:focus { border-color: $ilri-ink; box-shadow: 0 0 0 0.2rem rgba(17, 17, 17, 0.15); }
+    }
+    .form-switch .form-check-input:not(:checked) {
+        --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%239C9C9C'/%3e%3c/svg%3e");
+        --form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%239C9C9C'/%3e%3c/svg%3e");
+    }
+    .o_field_boolean_toggle .form-check-input:checked,
+    .o_boolean_toggle .form-check-input:checked { background-color: $ilri-ink !important; }
+
+    // horizontal radio widgets become segmented controls (the reference's "ISSUE TO")
+    .o_field_radio .o_horizontal {
+        display: flex !important;
+        width: 100%;
+        border: 1px solid $ilri-line-strong;
+        border-radius: $ilri-radius;
+        overflow: hidden;
+        .o_radio_item {
+            flex: 1 1 0;
+            margin: 0 !important;
+            padding: 0;
+            position: relative;
+            & + .o_radio_item { border-left: 1px solid $ilri-line-strong; }
+        }
+        .o_radio_input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .form-check-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: $ilri-control-h - 2px;
+            margin: 0;
+            padding: 0 10px;
+            cursor: pointer;
+            font-weight: 500;
+            color: $ilri-ink;
+            white-space: nowrap;
+        }
+        .o_radio_item:has(.o_radio_input:checked) {
+            background: $ilri-ink;
+            .form-check-label { color: $ilri-white; font-weight: 600; }
+        }
+    }
+
+    // ------------------------------------------------------------ badges and statuses
+    .badge {
+        border-radius: 5px;
+        font-weight: 600;
+    }
+    .badge.text-bg-success, .badge.text-bg-primary, .badge.text-bg-danger,
+    .o_field_badge .text-bg-success, .o_field_badge .text-bg-danger {
+        background-color: $ilri-ink !important;
+        color: $ilri-white !important;
+    }
+    .badge.text-bg-info, .badge.text-bg-warning, .badge.text-bg-secondary, .badge.text-bg-light,
+    .badge.bg-light, .o_field_badge .badge:not([class*="text-bg-"]) {
+        background-color: $ilri-white !important;
+        color: $ilri-ink !important;
+        box-shadow: inset 0 0 0 1px $ilri-ink;
+    }
+    .badge.text-bg-muted, .badge.text-bg-300 {
+        background-color: $ilri-line !important;
+        color: $ilri-grey !important;
+    }
+    .o_tag, .o_badge {
+        background-color: $ilri-line !important;
+        color: $ilri-ink !important;
+        --o-tag-color: #{$ilri-ink};
+    }
+    .o_tag_badge_text, .o_tag .o_badge_text { color: $ilri-ink !important; }
+    [class*="o_tag_color_"] {
+        background-color: $ilri-line !important;
+        color: $ilri-ink !important;
+    }
+
+    .o_statusbar_status .o_arrow_button {
+        color: $ilri-grey;
+        &.o_arrow_button_current {
+            background-color: $ilri-ink !important;
+            color: $ilri-white !important;
+            &::after { border-left-color: $ilri-ink !important; }
+        }
+    }
+
+    // ------------------------------------------------------------ images: avatars and app icon in greyscale
+    .o_avatar img, .o_m2o_avatar img, .o_user_avatar, img.o_avatar, .o-mail-Avatar img,
+    .o_main_navbar .o_menu_brand_icon, .o_main_navbar img, .o_kanban_record img.o_avatar,
+    .o_activity_btn, .o_mail_activity, .o_field_many2one_avatar img, .o-mail-ActivityButton {
+        filter: grayscale(1);
+    }
+    .o_main_navbar .badge, .o-mail-DiscussSystray-class .badge, .o_navbar_systray .badge {
+        background-color: $ilri-ink !important;
+        color: $ilri-white !important;
+    }
+
+    // ------------------------------------------------------------ control panel and search
+    .o_control_panel {
+        background: $ilri-white;
+        .breadcrumb-item a { color: $ilri-grey !important; }
+        .o_last_breadcrumb_item, .o_breadcrumb .active {
+            font-family: $ilri-anton;
+            font-weight: normal;
+            font-size: 22px;
+            letter-spacing: 0.01em;
+            text-transform: uppercase;
+            color: $ilri-ink;
+        }
+    }
+    .o_searchview {
+        border-color: $ilri-line-strong !important;
+        border-radius: $ilri-radius !important;
+        &:focus-within { border-color: $ilri-ink !important; box-shadow: none !important; }
+    }
+    .o_searchview_facet {
+        border-color: $ilri-ink !important;
+        .o_searchview_facet_label {
+            background-color: $ilri-ink !important;
+            color: $ilri-white !important;
+        }
+        .o_facet_values { background: $ilri-white !important; color: $ilri-ink !important; }
+        .o_facet_remove { color: $ilri-ink !important; }
+    }
+    .o_search_bar_menu, .o-dropdown--menu {
+        .o_menu_item.selected, .selected > .dropdown-item, .dropdown-item.selected,
+        .dropdown-item.active, .dropdown-item:active {
+            color: $ilri-ink !important;
+            background-color: $ilri-page !important;
+        }
+        .o_menu_item.selected::before, .selected::before { color: $ilri-ink !important; }
+        .o_menu_item.text-primary, .text-primary { color: $ilri-ink !important; }
+    }
+    .o-autocomplete--dropdown-item .ui-state-active, .o-autocomplete--dropdown-item a.ui-state-active,
+    .o-autocomplete .dropdown-item:hover {
+        background-color: $ilri-page !important;
+        color: $ilri-ink !important;
+    }
+    .o_pager_counter .o_pager_value { color: $ilri-ink; }
+
+    // ------------------------------------------------------------ lists, kanban, pivot, graph
+    .o_list_table {
+        thead th { color: $ilri-grey; font-weight: 600; }
+        .o_data_row.o_data_row_selected > td, .o_data_row.table-info > td,
+        .o_data_row:has(.o_list_record_selector input:checked) > td {
+            background-color: $ilri-page !important;
+        }
+        .o_list_record_selector .form-check-input:checked { background-color: $ilri-ink !important; }
+        .o_group_header { background: $ilri-page; }
+    }
+    .o_list_renderer .o_list_table tr.o_data_row.o_selected_row > td { background-color: $ilri-page !important; }
+    .o_kanban_record:hover, .o_kanban_record:focus-within { border-color: $ilri-ink; }
+    .o_kanban_counter_progress .progress-bar { background-color: $ilri-ink !important; }
+    .progress-bar { background-color: $ilri-ink !important; }
+    .o_pivot table .o_pivot_header_cell_opened, .o_pivot table th.o_pivot_header_cell_closed:hover {
+        color: $ilri-ink;
+    }
+    .o_graph_renderer canvas, .o_graph_canvas_container canvas, .o_calendar_view .fc-event {
+        filter: grayscale(1) contrast(1.15);
+    }
+    .o_view_nocontent .o_view_nocontent_smiling_face::before,
+    .o_view_nocontent .o_view_nocontent_empty_folder::before { filter: grayscale(1); }
+
+    // ------------------------------------------------------------ forms and chatter
+    .o_form_view .o_form_sheet_bg { background: $ilri-page; }
+    .o_form_view .o_form_label, .o_form_view .o_td_label .o_form_label { font-weight: 600; }
+    .o_notebook .nav-link.active {
+        color: $ilri-ink !important;
+        border-top: 2px solid $ilri-ink;
+    }
+    .o_notebook .nav-link { color: $ilri-grey; }
+    .o-mail-Chatter, .o-mail-Thread {
+        .btn-primary { color: $ilri-white !important; }
+        .o-mail-Message-author, a { color: $ilri-ink !important; }
+    }
+
+    // ------------------------------------------------------------ notifications
+    .o_notification {
+        border-color: $ilri-ink !important;
+        .o_notification_bar, &::before { background-color: $ilri-ink !important; }
+        .o_notification_title, .o_notification_content { color: $ilri-ink !important; }
+    }
+    .o_notification_bar.bg-success, .o_notification_bar.bg-danger,
+    .o_notification_bar.bg-warning, .o_notification_bar.bg-info { background-color: $ilri-ink !important; }
+
+    // ------------------------------------------------------------ every dialog: black header band, dashed footer
+    .modal-content {
+        border: 0;
+        border-radius: $ilri-radius-dialog;
+        overflow: hidden;
+    }
+    .modal-header {
+        background: $ilri-ink;
+        color: $ilri-white;
+        border-bottom: 0;
+        padding: 22px $ilri-dialog-pad 22px;
+        .modal-title {
+            @include ilri-anton($ilri-fs-title * 0.8);
+            color: $ilri-white;
+        }
+        .btn-close {
+            filter: invert(1) grayscale(1) brightness(2);
+            opacity: 1;
+        }
+        .o_expand_button { color: $ilri-white; }
+    }
+    .modal-body {
+        padding-left: $ilri-dialog-pad;
+        padding-right: $ilri-dialog-pad;
+        .o_form_label { color: $ilri-ink; }
+        .o_group .o_td_label .o_form_label, .o_inner_group .o_form_label {
+            @include ilri-caption;
+            color: $ilri-grey;
+        }
+    }
+    .modal-footer {
+        border-top: 1px dashed $ilri-line-strong;
+        padding: 16px $ilri-dialog-pad 18px;
+        background: $ilri-white;
+    }
+    .modal-body .alert-info, .modal-body .alert-secondary, .modal-body .alert {
+        background: $ilri-page;
+        border: 0;
+        border-radius: $ilri-radius-card;
+        color: $ilri-ink;
+    }
+
+    // dialogs that draw their own header band (the comp voucher wizard) hide Odoo's
+    .modal-content:has(.ilri-dialog) {
+        .modal-header { display: none; }
+        .modal-body { padding: 0; }
+    }
+}

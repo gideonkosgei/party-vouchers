@@ -1,0 +1,225 @@
+// Configuration page (client action ilri_configuration)
+
+.ilri-config {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: $ilri-page;
+    font-family: $ilri-inter;
+    color: $ilri-ink;
+    position: relative;
+}
+.ilri-config-header { flex: 0 0 auto; border-bottom: 1px solid $ilri-line; padding-bottom: 18px; }
+.ilri-config-event-select {
+    @include ilri-caption;
+    border: 0;
+    background: transparent;
+    color: $ilri-grey;
+    padding: 0 18px 0 0;
+    margin-bottom: 6px;
+    cursor: pointer;
+    appearance: auto;
+}
+.ilri-config-body { flex: 1 1 auto; display: flex; min-height: 0; }
+.ilri-config-nav {
+    flex: 0 0 220px;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    padding: 20px 12px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.ilri-config-nav-group { margin: 14px 0 4px 10px; &:first-child { margin-top: 0; } }
+.ilri-config-nav-item {
+    text-align: left;
+    border: 0;
+    background: transparent;
+    padding: 7px 10px;
+    border-radius: $ilri-radius;
+    color: $ilri-grey;
+    font-size: $ilri-fs-body;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    &:hover { color: $ilri-ink; }
+    &.active { color: $ilri-ink; font-weight: 600; background: $ilri-white; border-left-color: $ilri-ink; border-radius: 0 $ilri-radius $ilri-radius 0; }
+}
+.ilri-config-main {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 20px 24px 120px 8px;
+    min-width: 0;
+    position: relative;
+}
+.ilri-config-section { max-width: 860px; margin-bottom: 16px; scroll-margin-top: 16px; }
+.ilri-config-section > .ilri-card + .ilri-card { margin-top: 16px; }
+.ilri-config-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px dashed $ilri-line-strong;
+    &:first-of-type { border-top: 0; }
+}
+.ilri-config-row { flex-wrap: wrap; row-gap: 10px; }
+// the text keeps a readable width: when the control is too wide for both, it moves under the text
+.ilri-config-row-text { min-width: 0; flex: 1 1 280px; }
+.ilri-config-row-label { font-weight: 600; font-size: $ilri-fs-body; }
+.ilri-config-row-hint { font-size: $ilri-fs-small; color: $ilri-grey; margin-top: 2px; }
+.ilri-config-row-control { display: flex; align-items: center; gap: 12px; flex: 0 1 auto; max-width: 100%; }
+.ilri-segmented-sm { width: auto; > * { height: 34px; padding: 0 12px; font-size: 13px; } }
+.ilri-input-inline { height: 34px; width: auto; min-width: 160px; display: inline-block; }
+.ilri-input-num { width: 110px; }
+.ilri-config-sub { padding: 12px 0; border-top: 1px dashed $ilri-line-strong; .ilri-caption { margin-bottom: 8px; } }
+.ilri-config-kv { display: flex; gap: 10px; align-items: baseline; margin-top: 14px; font-size: $ilri-fs-body; }
+.ilri-config-summary { margin-top: 12px; padding: 16px 18px; border-radius: $ilri-radius-card; background: $ilri-page; }
+.ilri-config-summary-figures { display: flex; gap: 40px; margin-bottom: 14px; }
+.ilri-config-big { @include ilri-anton(40px); }
+.ilri-config-warn { font-family: $ilri-mono; font-size: 12px; color: $ilri-ink; font-weight: 600; }
+.ilri-config-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.ilri-config-danger {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    margin-top: 12px; padding: 14px 16px; border: 1px dashed $ilri-ink; border-radius: $ilri-radius-card;
+}
+.ilri-config-delete { border-style: solid; border-width: 1.5px; }
+.ilri-config-delete-choice { display: grid; gap: 8px; margin: 12px 0 16px; }
+.ilri-config-delete-option {
+    display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer;
+    border: 1px solid $ilri-line-strong; border-radius: $ilri-radius-card;
+    input { margin-top: 3px; }
+}
+
+// switch
+.ilri-switch {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    flex: 0 0 40px;
+    padding: 0;
+    border: 1.5px solid $ilri-line-strong;
+    border-radius: 11px;
+    background: $ilri-white;
+    cursor: pointer;
+    .ilri-switch-knob {
+        position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
+        background: $ilri-line-strong; transition: left 120ms;
+    }
+    &.ilri-switch-on { background: $ilri-ink; border-color: $ilri-ink; .ilri-switch-knob { left: 20px; background: $ilri-white; } }
+    &:focus-visible { outline: 2px solid $ilri-ink; outline-offset: 2px; }
+    &:disabled { cursor: default; opacity: 0.6; }
+}
+
+// stations
+.ilri-station-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ilri-station-card {
+    border: 1.5px solid $ilri-ink; border-radius: $ilri-radius-card; padding: 12px 14px; background: $ilri-white;
+    display: flex; flex-direction: column; gap: 6px;
+    &.ilri-off { border-color: $ilri-line-strong; border-style: dashed; }
+}
+.ilri-station-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ilri-station-name { font-weight: 700; }
+.ilri-station-staff { font-size: $ilri-fs-small; color: $ilri-grey; }
+.ilri-station-card-actions { display: flex; gap: 12px; }
+
+// scanner PINs
+.ilri-pin-link { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; margin: -4px 0 14px; a { color: $ilri-ink; } }
+.ilri-new-pin {
+    border: 2px solid $ilri-ink; border-radius: $ilri-radius-card; padding: 16px 18px; margin-bottom: 14px; background: $ilri-white;
+}
+.ilri-new-pin-value { @include ilri-anton(44px); letter-spacing: 0.3em; margin: 6px 0; }
+.ilri-new-pin-note { font-size: $ilri-fs-small; color: $ilri-grey; margin: 0 0 10px; }
+.ilri-new-pin-actions { display: flex; gap: 8px; }
+.ilri-pin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: $ilri-fs-body;
+    th { @include ilri-caption; color: $ilri-grey; padding: 6px 8px; text-align: left; border-bottom: 1px solid $ilri-line-strong; }
+    td { padding: 10px 8px; border-bottom: 1px dashed $ilri-line-strong; vertical-align: middle; }
+}
+.ilri-pin-actions { white-space: nowrap; .ilri-link + .ilri-link { margin-left: 10px; } }
+.ilri-pin-rules { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 16px; color: $ilri-grey; font-size: 12px; }
+.ilri-sessions-title { margin-top: 6px; }
+
+// roles
+.ilri-role { padding: 12px 0; border-top: 1px dashed $ilri-line-strong; &:first-of-type { border-top: 0; } }
+.ilri-role-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.ilri-role-name { font-weight: 700; min-width: 120px; }
+.ilri-role-users { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ilri-role-user {
+    display: inline-flex; gap: 8px; align-items: center; padding: 4px 10px; border: 1px solid $ilri-line-strong;
+    border-radius: 999px; font-size: 13px;
+}
+.ilri-role-add { display: flex; gap: 8px; margin-top: 12px; .ilri-input { width: auto; } }
+
+// registration preview, options
+.ilri-form-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 14px; border: 1px dashed $ilri-line-strong; border-radius: $ilri-radius-card; margin-bottom: 8px; }
+.ilri-form-preview-input { height: 34px; border: 1px solid $ilri-line-strong; border-radius: $ilri-radius; background: $ilri-page; }
+.ilri-form-preview-toggle { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: $ilri-fs-small; color: $ilri-grey; }
+.ilri-option-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ilri-option-chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 12px;
+    border: 1.5px solid $ilri-ink; border-radius: 999px; font-size: 13px; background: $ilri-white;
+    &.ilri-off { border-style: dashed; border-color: $ilri-line-strong; }
+}
+.ilri-option-count { font-family: $ilri-mono; font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: $ilri-ink; color: $ilri-white; }
+.ilri-chip-btn { border: 0; background: transparent; color: $ilri-grey; cursor: pointer; padding: 0 3px; font-size: 13px; &:hover { color: $ilri-ink; } }
+.ilri-option-add { display: flex; gap: 8px; margin-top: 10px; .ilri-input { max-width: 280px; } }
+.ilri-chip.active { background: $ilri-ink; color: $ilri-white; border-color: $ilri-ink; }
+.ilri-user-pick { max-height: 180px; overflow-y: auto; }
+
+// ticket design
+.ilri-ticket-design { display: flex; gap: 22px; align-items: flex-start; }
+.ilri-ticket-thumb {
+    flex: 0 0 230px; position: relative; padding: 16px; border-radius: 12px; background: $ilri-ink; color: $ilri-white;
+    display: flex; flex-direction: column; gap: 8px; min-height: 280px;
+    img { max-width: 120px; max-height: 40px; object-fit: contain; filter: grayscale(1) brightness(10); }
+}
+.ilri-ticket-thumb-pill { align-self: flex-start; border: 1px solid $ilri-white; border-radius: 999px; padding: 2px 9px; font-size: 10px; letter-spacing: 0.1em; }
+.ilri-ticket-thumb-title { @include ilri-anton(30px); color: $ilri-white; margin-top: auto; overflow-wrap: anywhere; }
+.ilri-ticket-thumb-no { color: $ilri-grey-2; font-size: 11px; }
+.ilri-ticket-thumb-tag { font-weight: 700; font-size: 13px; }
+.ilri-ticket-fields { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+// save bar
+.ilri-savebar {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 10px 12px 10px 20px;
+    border-radius: 10px;
+    background: $ilri-ink;
+    color: $ilri-white;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    z-index: 10;
+    font-weight: 600;
+}
+.ilri-savebar-actions { display: flex; gap: 8px; }
+.ilri-btn-ghost { background: transparent; color: $ilri-white; border-color: #6B6B6B; &:hover { border-color: $ilri-white; } }
+.ilri-btn-inverse { background: $ilri-white; color: $ilri-ink; border-color: $ilri-white; font-weight: 600; }
+
+// dialogs
+.ilri-config-dialog-body { padding: 20px $ilri-dialog-pad; display: flex; flex-direction: column; gap: 14px; }
+
+@media (max-width: 767.98px) {
+    .ilri-config-nav { display: none; }
+    .ilri-config-main { padding: 12px 12px 120px; }
+    .ilri-config-row { flex-wrap: wrap; }
+    .ilri-ticket-design { flex-direction: column; }
+    .ilri-form-preview { grid-template-columns: 1fr; }
+    .ilri-pin-table { display: block; overflow-x: auto; }
+}
+
+// QR link notices
+.ilri-notice {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 14px; margin: 4px 0 10px; border: 1px dashed $ilri-ink; border-radius: $ilri-radius-card;
+    font-size: $ilri-fs-body; background: $ilri-white;
+    &.ilri-notice-strong { border: 2px solid $ilri-ink; display: block; strong { display: block; margin-bottom: 2px; } }
+}
+.ilri-pin-camera-note { margin: -6px 0 12px; font-size: $ilri-fs-small; color: $ilri-grey; }

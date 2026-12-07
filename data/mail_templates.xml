@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="mail_template_ilri_comp_voucher" model="mail.template">
+        <field name="name">Event: Complimentary Voucher</field>
+        <field name="model_id" ref="event.model_event_registration"/>
+        <field name="subject">Your complimentary ticket: {{ object.event_id.name }}</field>
+        <field name="email_from">{{ (object.event_id.organizer_id.email_formatted or object.event_id.company_id.email_formatted or user.email_formatted or '') }}</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="report_template_ids" eval="[(4, ref('event.action_report_event_registration_full_page_ticket'))]"/>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #111;">
+    <p>Hello <t t-out="object.name or ''"/>,</p>
+    <p>You have a complimentary ticket for <b t-out="object.event_id.name or ''"/>
+        on <t t-out="format_datetime(object.event_id.date_begin, tz=object.event_id.date_tz, dt_format='EEE, d MMM y, h:mm a') or ''"/>.</p>
+    <p>It includes
+        <t t-out="object.meal_allowance"/> meal(s) and <t t-out="object.drinks_allowance"/> drink(s).
+        Your ticket and vouchers are attached: print them or show them on your phone.</p>
+    <p>See you there!</p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ilri_preference_reminder" model="mail.template">
+        <field name="name">Event: Meal and Drink Preference Reminder</field>
+        <field name="model_id" ref="event.model_event_registration"/>
+        <field name="subject">Pick your meal and drink: {{ object.event_id.name }}</field>
+        <field name="email_from">{{ (object.event_id.organizer_id.email_formatted or object.event_id.company_id.email_formatted or user.email_formatted or '') }}</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #111;">
+    <p>Hello <t t-out="object.name or ''"/>,</p>
+    <p>We are getting ready for <b t-out="object.event_id.name or ''"/>
+        on <t t-out="format_datetime(object.event_id.date_begin, tz=object.event_id.date_tz, dt_format='EEE, d MMM y') or ''"/>
+        and still need your preferences so the caterer can plan:</p>
+    <ul>
+        <li>Meal: <t t-out="object._ilri_meal_label() or 'not picked yet (non-vegetarian or vegetarian?)'"/></li>
+        <li>Drink: <t t-out="object._ilri_drink_label() or 'not picked yet (juice / soda, wine or beer?)'"/></li>
+    </ul>
+    <p>Please reply to this email with your choice.</p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ilri_day_before" model="mail.template">
+        <field name="name">Event: Day-before Reminder</field>
+        <field name="model_id" ref="event.model_event_registration"/>
+        <field name="subject">See you tomorrow: {{ object.event_id.name }}</field>
+        <field name="email_from">{{ (object.event_id.organizer_id.email_formatted or object.event_id.company_id.email_formatted or user.email_formatted or '') }}</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #111;">
+    <p>Hello <t t-out="object.name or ''"/>,</p>
+    <p><b t-out="object.event_id.name or ''"/> is tomorrow,
+        <t t-out="format_datetime(object.event_id.date_begin, tz=object.event_id.date_tz, dt_format='EEE, d MMM y, HH:mm') or ''"/>.</p>
+    <p>Bring your ticket (printed or on your phone). It includes
+        <t t-out="object.meal_allowance"/> meal(s) and <t t-out="object.drinks_allowance"/> drink(s).</p>
+    <p>See you there!</p>
+</div>
+        </field>
+    </record>
+    <!-- the event's own ticket emails: QR image = the /v/ link, short code under it (every update) -->
+    <function model="event.registration" name="_ilri_patch_ticket_emails"/>
+</odoo>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ilri_event_voucher.CameraView">
+        <div class="ilri-m-camera">
+            <IlriQrVideo t-if="state.phase === 'ready'" facingMode="props.facing" cssClass="'ilri-cam-video'"
+                         onResult.bind="onResult" onError.bind="onError"/>
+            <div t-elif="state.phase === 'starting'" class="ilri-m-camera-msg">Starting the camera…</div>
+            <div t-else="" class="ilri-m-camera-msg" role="alert">
+                <div class="ilri-m-camera-msg-title" t-esc="problem.title"/>
+                <div t-esc="problem.text"/>
+            </div>
+        </div>
+    </t>
+</templates>

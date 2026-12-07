@@ -1,0 +1,32 @@
+/* Voucher scanner: monochrome, large touch targets, readable at arm's length. */
+@font-face { font-family: 'ILRI Anton'; src: url('/ilri_event_voucher/static/src/fonts/Anton-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'ILRI Inter'; src: url('/ilri_event_voucher/static/src/fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; }
+@font-face { font-family: 'ILRI Mono'; src: url('/ilri_event_voucher/static/src/fonts/FiraMono-Regular.ttf') format('truetype'); }
+body { margin: 0; font-family: 'ILRI Inter', Arial, sans-serif; background: #F4F4F2; color: #111; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+header { display: flex; justify-content: space-between; align-items: baseline; }
+h1 { font-family: 'ILRI Anton', Impact, sans-serif; font-weight: normal; font-size: 32px; letter-spacing: .5px; margin: 0 0 16px; text-transform: uppercase; }
+a { color: #111; }
+.lbl { display: block; font-family: 'ILRI Mono', monospace; font-size: 11px; letter-spacing: 1.5px; color: #6B6B6B; margin: 18px 0 6px; }
+select, input[type=text] { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 12px; border: 2px solid #E6E6E6; border-radius: 8px; background: #fff; color: #111; }
+.scanrow { display: flex; gap: 8px; margin-top: 12px; }
+.scanrow input { flex: 1; font-size: 20px; }
+button { font: inherit; font-size: 16px; font-weight: 600; padding: 12px 18px; border: 2px solid #111; border-radius: 8px; background: #111; color: #fff; cursor: pointer; }
+button.secondary { background: #fff; color: #111; margin-top: 12px; }
+.result { margin-top: 16px; padding: 18px; border-radius: 10px; background: #fff; border: 2px solid #E6E6E6; }
+.result_msg { font-size: 20px; font-weight: 700; }
+.result_sub { margin-top: 6px; color: #6B6B6B; }
+.result.valid { background: #111; border-color: #111; color: #fff; }
+.result.valid .result_sub { color: #E6E6E6; }
+.result.rejected { border: 3px dashed #111; }
+.result.rejected .result_msg::before { content: '\2715  '; }
+.result.choose { border: 3px solid #111; }
+.choices { display: flex; gap: 8px; margin-top: 8px; }
+.choices button { flex: 1; font-size: 18px; }
+.choices button + button { background: #fff; color: #111; }
+video { width: 100%; border-radius: 10px; margin-top: 12px; display: none; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+td { padding: 7px 4px; border-bottom: 1px solid #E6E6E6; }
+td.time { font-family: 'ILRI Mono', monospace; color: #6B6B6B; white-space: nowrap; }
+tr.rejected td:not(.reason) { text-decoration: line-through; color: #9C9C9C; }
+td.reason { color: #6B6B6B; font-size: 12px; }

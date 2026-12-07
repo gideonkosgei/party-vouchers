@@ -1,0 +1,34 @@
+// ILRI event theme tokens: the approved design reference ("Comp vouchers dialog reference").
+// Monochrome only: #111 #1D1D1D #6B6B6B #9C9C9C #DADADA #E6E6E6 #F2F2F0 #F4F4F2 white. Imported by every module stylesheet; it emits no CSS by itself.
+
+$ilri-ink: #111111;          // text, solid buttons, active segments, borders of selected cards
+$ilri-ink-2: #1D1D1D;        // hover on solid buttons, raised black surfaces
+$ilri-grey: #6B6B6B;         // secondary text, captions
+$ilri-grey-2: #9C9C9C;       // placeholders, muted values, captions on black
+$ilri-line-strong: #DADADA;  // input and button borders
+$ilri-line: #E6E6E6;         // dividers, tracks
+$ilri-page: #F4F4F2;         // page background, summary bar
+$ilri-page-2: #F2F2F0;       // stripes of attention panels, hover rows
+$ilri-white: #FFFFFF;
+
+$ilri-anton: 'ILRI Anton', 'Anton', Impact, sans-serif;
+$ilri-inter: 'ILRI Inter', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+$ilri-mono: 'ILRI Mono', 'Fira Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+// type scale
+$ilri-fs-caption: 11px;      // monospace uppercase captions
+$ilri-ls-caption: 0.14em;
+$ilri-fs-small: 13px;
+$ilri-fs-body: 14px;
+$ilri-fs-input: 15px;
+$ilri-fs-title: 30px;        // Anton dialog title
+$ilri-fs-summary: 24px;      // Anton summary figures
+$ilri-fs-display: 48px;      // Anton KPI numbers
+
+// geometry
+$ilri-control-h: 40px;
+$ilri-radius: 9px;           // inputs, buttons, segmented control
+$ilri-radius-card: 12px;     // select cards, summary bar
+$ilri-radius-dialog: 16px;
+$ilri-border-card: 1.5px;
+$ilri-dialog-pad: 28px;

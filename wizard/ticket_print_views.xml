@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="ilri_event_ticket_print_view_form" model="ir.ui.view">
+        <field name="name">ilri.event.ticket.print.form</field>
+        <field name="model">ilri.event.ticket.print</field>
+        <field name="arch" type="xml">
+            <form class="o_ilri_voucher" string="Print Tickets">
+                <group>
+                    <group>
+                        <field name="event_id" readonly="context.get('default_event_id')" options="{'no_create': True}"/>
+                        <field name="scope" widget="radio" invisible="context.get('ilri_single_print')"/>
+                        <field name="registration_ids" widget="many2many_tags" invisible="scope != 'attendees'"
+                               required="scope == 'attendees'" options="{'no_create': True}"
+                               placeholder="Type a name…"/>
+                        <field name="per_page" widget="radio"/>
+                        <field name="voucher_layout" widget="radio"/>
+                    </group>
+                    <group invisible="scope == 'attendees'">
+                        <field name="match_count"/>
+                        <label for="range_from" string="Print numbers"/>
+                        <div class="d-flex align-items-baseline gap-2">
+                            <field name="range_from" class="oe_inline" style="width: 5em"/>
+                            <span>to</span>
+                            <field name="range_to" class="oe_inline" style="width: 5em"/>
+                        </div>
+                        <field name="print_count"/>
+                    </group>
+                </group>
+                <div class="alert alert-info small mt-2 mb-0" role="status" invisible="scope == 'attendees'">
+                    <span invisible="per_page != '1'">Each attendee gets one A4 page: admission ticket plus the tear-off Meal and Drinks vouchers.</span>
+                    <span invisible="per_page not in ('2', '4')">Several tickets per A4 sheet, each with its Meal and Drinks vouchers: cut along the dashed lines. Test-scan one ticket first; the QR codes are smaller.</span>
+                    <span invisible="per_page not in ('6', '8', '10')">Rows of two tickets per A4 sheet, without vouchers (one QR for entry, meal and drinks): cut along the dashed lines. Test-scan one ticket first; the QR codes are smaller.</span>
+                    Large events print best in batches of about 100: print, then use <b>Next batch</b>.
+                </div>
+                <div class="alert alert-info small mt-2 mb-0" role="status" invisible="scope != 'attendees'">
+                    One A4 page per attendee: admission ticket plus the tear-off Meal and Drinks vouchers.
+                    Use this to reprint a lost ticket or print for a late registration.
+                </div>
+                <div class="alert alert-warning small mt-2 mb-0" role="status" invisible="voucher_layout != 'one_qr'">
+                    One QR: the ticket QR checks the guest in at the gate and serves meals and drinks at the food counter and bar.
+                    Give every scanner a station.
+                </div>
+                <div class="text-muted small mt-1">Meal &amp; drink vouchers is the event's setting: changing it applies to every ticket of the event and to scanning. Reprint tickets already sent.</div>
+                <footer>
+                    <button name="action_print" type="object" string="Print" class="btn-primary"/>
+                    <button name="action_next_batch" type="object" string="Next batch" class="btn-secondary"
+                            invisible="scope == 'attendees' or range_to &gt;= match_count"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ilri_event_ticket_print" model="ir.actions.act_window">
+        <field name="name">Print Tickets</field>
+        <field name="res_model">ilri.event.ticket.print</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_scope': 'all'}</field>
+    </record>
+
+    <record id="action_ilri_print_single_ticket" model="ir.actions.act_window">
+        <field name="name">Print Individual Ticket</field>
+        <field name="res_model">ilri.event.ticket.print</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_scope': 'attendees', 'ilri_single_print': True}</field>
+    </record>
+</odoo>
