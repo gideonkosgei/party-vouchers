@@ -190,26 +190,26 @@
         </t>
     </template>
 
-    <!-- The premium ticket (one QR for entry, meal and drinks), light design. wkhtmltopdf: fixed mm boxes,
-         absolute positions and tables only; no flex, grid, CSS variables or box-shadow. Lines that must not
-         wrap (headline, name) are broken and sized in _ilri_premium_values. -->
+    <!-- The premium ticket (one QR for entry, meal and drinks). wkhtmltopdf: fixed mm boxes, absolute
+         positions and tables only; no flex, grid, CSS variables or box-shadow. -->
     <template id="ilri_ticket_premium">
         <div class="o_ilri_page o_ilri_premium">
             <div class="o_ilri_pt">
                 <!-- a) left panel -->
                 <div class="o_ilri_pt_left">
+                    <div class="o_ilri_pt_ring o_ilri_pt_ring_1"/>
+                    <div class="o_ilri_pt_ring o_ilri_pt_ring_2"/>
+                    <div class="o_ilri_pt_frame"/>
                     <div class="o_ilri_pt_content">
                         <img t-if="attendee.event_id.ilri_ticket_logo" class="o_ilri_pt_logo"
                              t-att-src="image_data_uri(attendee.event_id.ilri_ticket_logo)" alt="Event logo"/>
-                        <img t-else="" class="o_ilri_pt_logo" src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo.png" alt="ILRI | CGIAR"/>
-                        <div class="o_ilri_pt_eyebrow">
-                            <div><t t-out="v['year']"/> ILRI KENYA</div>
-                            <div>END-OF-YEAR STAFF CELEBRATION</div>
+                        <img t-else="" class="o_ilri_pt_logo" src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo_white.png" alt="ILRI | CGIAR"/>
+                        <div class="o_ilri_pt_eyebrow">ILRI END-OF-YEAR CELEBRATION</div>
+                        <div class="o_ilri_pt_title">
+                            <div t-foreach="v['title_lines']" t-as="line" t-out="line"/>
                         </div>
-                        <div class="o_ilri_pt_headline" t-attf-style="font-size: #{v['headline_size']}pt;">
-                            <div t-foreach="v['headline_solid']" t-as="line" class="o_ilri_pt_solid" t-out="line"/>
-                            <div t-foreach="v['headline_italic']" t-as="line" class="o_ilri_pt_italic" t-out="line"/>
-                        </div>
+                        <div class="o_ilri_pt_year" t-out="v['year']"/>
+                        <div class="o_ilri_pt_tagline">An evening to celebrate the year, together.</div>
                         <div class="o_ilri_pt_rule"/>
                         <table class="o_ilri_pt_details">
                             <tr>
@@ -219,14 +219,14 @@
                                 </td>
                                 <td>
                                     <div class="o_ilri_pt_label">TIME</div>
-                                    <div class="o_ilri_pt_big" t-out="v['time_range']"/>
+                                    <div class="o_ilri_pt_big" t-out="v['time_short']"/>
                                 </td>
                             </tr>
                             <tr>
                                 <td>
-                                    <t t-if="v['venue_lines']">
+                                    <t t-if="v['venue_text']">
                                         <div class="o_ilri_pt_label">VENUE</div>
-                                        <div t-foreach="v['venue_lines']" t-as="line" class="o_ilri_pt_small" t-out="line"/>
+                                        <div class="o_ilri_pt_small" t-out="v['venue_text']"/>
                                     </t>
                                 </td>
                                 <td>
@@ -240,11 +240,10 @@
                     </div>
                     <table class="o_ilri_pt_bottom">
                         <tr>
-                            <td>TICKET NO. <t t-out="v['number']"/></td>
-                            <td class="o_ilri_pt_right">ADMIT ONE</td>
+                            <td t-out="(attendee.event_id.ilri_ticket_caption or '').upper()"/>
+                            <td class="o_ilri_pt_right">NO. <t t-out="v['number']"/></td>
                         </tr>
                     </table>
-                    <div class="o_ilri_pt_band"/>
                 </div>
 
                 <!-- b) stub -->
@@ -257,9 +256,8 @@
                                 <td class="o_ilri_pt_admit_line"><div/></td>
                             </tr>
                         </table>
-                        <div class="o_ilri_pt_name" t-attf-style="font-size: #{v['name_size']}pt;">
-                            <div t-foreach="v['name_lines']" t-as="line" t-out="line"/>
-                        </div>
+                        <div t-attf-class="o_ilri_pt_name #{'o_ilri_pt_name_long' if v['name_long'] else ''}"
+                             t-out="attendee.name or ''"/>
                         <div class="o_ilri_pt_qrbox">
                             <img class="o_ilri_pt_qr" t-att-src="v['qr_ink']" t-att-data-qr-value="v['qr_main_value']" alt="Ticket QR code"/>
                             <div class="o_ilri_pt_corner o_ilri_pt_corner_tl"/>
@@ -272,26 +270,32 @@
                         <div class="o_ilri_pt_manual">MANUAL CODE</div>
                     </div>
                     <div class="o_ilri_pt_stub_foot">
-                        <table class="o_ilri_pt_uses">
-                            <tr>
-                                <td><div class="o_ilri_pt_use_label">GATE</div><div class="o_ilri_pt_use">Entry</div></td>
-                                <td><div class="o_ilri_pt_use_label">FOOD</div><div class="o_ilri_pt_use" t-out="v['meal_text']"/></td>
-                                <td><div class="o_ilri_pt_use_label">BAR</div><div class="o_ilri_pt_use">Drinks</div></td>
-                            </tr>
-                        </table>
-                        <div class="o_ilri_pt_dash"/>
-                        <div class="o_ilri_pt_one">One code for everything · printed or on your phone</div>
+                        <div class="o_ilri_pt_strong">One code for everything.</div>
+                        <div>Show it at the gate, food counter and bar. Printed or on your phone.</div>
                     </div>
                 </div>
 
-                <!-- c) perforation notches: a half circle cut into the top and bottom edges -->
                 <div class="o_ilri_pt_notch o_ilri_pt_notch_top"/>
-                <div class="o_ilri_pt_notch_cover o_ilri_pt_notch_cover_top"/>
                 <div class="o_ilri_pt_notch o_ilri_pt_notch_bottom"/>
-                <div class="o_ilri_pt_notch_cover o_ilri_pt_notch_cover_bottom"/>
             </div>
 
-            <!-- footer -->
+            <!-- 2. what the ticket includes -->
+            <div class="o_ilri_pt_includes">
+                <table>
+                    <tr>
+                        <td class="o_ilri_pt_inc_head">
+                            <div class="o_ilri_pt_label">YOUR TICKET INCLUDES</div>
+                            <div class="o_ilri_pt_inc_title">Entry, dinner &amp; drinks</div>
+                        </td>
+                        <td t-foreach="v['includes']" t-as="item" class="o_ilri_pt_inc">
+                            <div><span class="o_ilri_pt_inc_num" t-out="item['number']"/> <span class="o_ilri_pt_inc_label" t-out="item['label']"/></div>
+                            <div t-foreach="item['lines']" t-as="line" class="o_ilri_pt_inc_line" t-out="line"/>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- 3. footer -->
             <table class="o_ilri_pt_footer">
                 <tr>
                     <td>International Livestock Research Institute · a CGIAR Research Center</td>

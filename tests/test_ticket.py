@@ -125,63 +125,37 @@ class TestPremiumTicket(HttpCase):
         cls.report = cls.env.ref('event.action_report_event_registration_full_page_ticket')
 
     def test_values(self):
-        # the spec's event: Friday 11 December 2026, 12:00-19:00 in Nairobi (UTC+3)
-        self.event.write({'date_begin': datetime(2026, 12, 11, 9), 'date_end': datetime(2026, 12, 11, 16),
-                          'ilri_theme': 'One ILRI, | Many Cultures!'})
         v = self.reg._ilri_ticket_values()
         self.assertTrue(v['premium'])
-        self.assertEqual((v['year'], v['date_short'], v['time_range']), ('2026', 'Fri, 11 Dec 2026', '12 noon – 7 pm'))
-        self.assertEqual((v['headline_size'], v['headline_solid'], v['headline_italic']),
-                         (54, ['One ILRI,'], ['Many', 'Cultures!']), "One ILRI, never wraps; Many / Cultures!")
-        self.assertEqual(v['venue_lines'], ['Tamarind Gardens', 'Nairobi'])
+        self.assertEqual(v['title_lines'], ['Staff', 'Party'])
+        self.assertEqual((v['year'], v['date_short'], v['time_short']), ('2030', 'Fri, 13 Dec', '7:00 PM'))
+        self.assertEqual(v['venue_text'], 'Tamarind Gardens, Nairobi')
         self.assertEqual(v['number'], '%04d' % self.reg.id)
-        self.assertEqual((v['name_size'], v['name_lines']), (28, ['Robert Mugambi']))
-        self.assertEqual(v['meal_text'], '1 meal')
-        self.assertFalse(v['barcode_main'], "no voucher barcode; the stub's Code 128 is barcode_ink")
+        self.assertFalse(v['barcode_main'], "no 1D barcode on the premium ticket")
         self.assertTrue(v['qr_ink'].startswith('data:image/png;base64,'))
-        # 30 characters: 22pt, two lines at most
-        v = self.long._ilri_ticket_values()
-        self.assertEqual(v['name_size'], 22)
-        self.assertEqual(len(v['name_lines']), 2)
-        self.assertEqual(v['name_lines'], ['Wanjiku Nyambura-', 'Kamau Ochieng'], "a break after the hyphen")
+        self.assertEqual([(i['number'], i['label']) for i in v['includes']], [(1, 'ENTRY'), (1, 'MEAL'), (4, 'DRINKS')])
+        self.assertEqual(v['includes'][1]['lines'], ['Serve: Vegetarian'])
+        self.assertEqual(v['includes'][2]['lines'], ['Preference: Wine', 'Confirm at your first drink.'])
+        self.assertFalse(v['name_long'])
+        self.assertTrue(self.long._ilri_ticket_values()['name_long'], "30 characters: the smaller name size")
 
-    def test_times_theme_and_meals(self):
-        from odoo.addons.ilri_event_voucher.models.event_registration import _ilri_text_mm
-        for begin, end, text in ((datetime(2026, 12, 11, 15, 30), datetime(2026, 12, 11, 21), '6:30 pm – 12 midnight'),
-                                 (datetime(2026, 12, 11, 6), datetime(2026, 12, 11, 6, 45), '9 am – 9:45 am')):
-            self.event.write({'date_begin': begin, 'date_end': end})
-            self.assertEqual(self.reg._ilri_ticket_values()['time_range'], text)
-        # no theme: the event name; a long one shrinks, then takes two lines, never wider than the panel
-        self.event.ilri_theme = False
-        self.assertEqual(self.reg._ilri_ticket_values()['headline_solid'], ['Staff Party'])
-        self.event.name = 'International Livestock Research Institute End of Year Party'
-        v = self.reg._ilri_ticket_values()
-        self.assertLessEqual(len(v['headline_solid']), 2)
-        for line in v['headline_solid']:
-            self.assertLessEqual(_ilri_text_mm(line, 'CormorantGaramond-SemiBold.ttf', v['headline_size']), 80)
-        self.reg.meal_allowance = 2
-        self.assertEqual(self.reg._ilri_ticket_values()['meal_text'], '2 meals')
-        self.reg.meal_allowance = 0
-        self.assertEqual(self.reg._ilri_ticket_values()['meal_text'], 'No meal')
-
-    def test_missing_venue_comp_and_company_address(self):
+    def test_missing_venue_preferences_comp_and_locked_choice(self):
         self.event.address_id = False
-        self.long.write({'is_comp': True})
         v = self.long._ilri_ticket_values()
-        self.assertEqual(v['venue_lines'], [])
-        html = self.report._render_qweb_html(self.report.report_name, self.long.ids)[0].decode()
-        self.assertNotIn('VENUE', html, "no venue: no label either")
+        self.assertEqual(v['venue_text'], '')
+        self.assertEqual(v['includes'][1]['lines'], ['Serve: Ask at the counter'])
+        self.assertEqual(v['includes'][2]['lines'], ['Preference: Ask at the counter', 'Confirm at your first drink.'])
         self.event.address_id = self.env.company.partner_id
-        self.assertNotIn(self.env.company.name, self.long._ilri_ticket_values()['venue_lines'], "never the company name")
+        self.assertNotIn(self.env.company.name, self.long._ilri_ticket_values()['venue_text'], "never the company name")
+        self.reg.sudo().write({'drink_choice': 'beer', 'drink_choice_locked': True})
+        self.assertEqual(self.reg._ilri_ticket_values()['includes'][2]['lines'], ['Choice: Beer'])
 
     def test_html(self):
         html = self.report._render_qweb_html(self.report.report_name, self.reg.ids)[0].decode()
-        for text in ('ILRI KENYA', 'END-OF-YEAR STAFF CELEBRATION', 'ADMIT ONE', 'TICKET NO.', 'MANUAL CODE',
-                     'GATE', 'FOOD', 'BAR', 'One code for everything · printed or on your phone',
-                     self.reg._ilri_token('admit').short_code, self.reg._ilri_ticket_code(), 'ilri_cgiar_logo.png'):
+        for text in ('ILRI END-OF-YEAR CELEBRATION', 'ADMIT ONE', 'MANUAL CODE', 'YOUR TICKET INCLUDES',
+                     'One code for everything.', self.reg._ilri_token('admit').short_code, self.reg._ilri_ticket_code()):
             self.assertIn(text, html)
-        for gone in ('o_ilri_barcode_main', 'An evening to celebrate', 'YOUR TICKET INCLUDES', 'ilri_cgiar_logo_white'):
-            self.assertNotIn(gone, html)
+        self.assertNotIn('o_ilri_barcode_main', html)
         # the stub: no STAFF / COMP pill, for staff and comps alike; the short code's barcode under the QR
         self.long.write({'is_comp': True})
         both = self.report._render_qweb_html(self.report.report_name, (self.reg | self.long).ids)[0].decode()
@@ -217,8 +191,8 @@ class TestPremiumTicket(HttpCase):
     @skipIf(not shutil.which('wkhtmltopdf'), "wkhtmltopdf is not installed")
     def test_one_a4_page_and_fonts(self):
         self.env['ir.config_parameter'].sudo().set_param('report.url', 'http://127.0.0.1:%s' % config['http_port'])
-        self.long.write({'is_comp': True})   # 30 characters, a comp, no venue
-        self.event.write({'address_id': False, 'ilri_theme': 'One ILRI, | Many Cultures!'})
+        self.long.write({'is_comp': True})
+        self.event.address_id = False
         for reg in (self.reg, self.long):
             pdf, _kind = self.report.with_context(force_report_rendering=True)._render_qweb_pdf(
                 self.report.report_name, reg.ids)

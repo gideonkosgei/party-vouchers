@@ -66,7 +66,7 @@ class TestOneQr(TransactionCase):
         report = self.env.ref('event.action_report_event_registration_full_page_ticket')
         html = report._render_qweb_html(report.report_name, self.reg.ids)[0].decode()
         self.assertIn('o_ilri_premium', html, "one QR events print the premium ticket")
-        self.assertIn('One code for everything · printed or on your phone', html)
+        self.assertIn('One code for everything.', html)
         for gone in ('o_ilri_cut', 'o_ilri_voucher_inner', 'o_ilri_served_box', 'TEAR ALONG', 'o_ilri_barcode_main'):
             self.assertNotIn(gone, html)
 

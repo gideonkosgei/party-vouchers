@@ -1,15 +1,11 @@
 import base64
-import functools
 import re
 from urllib.parse import quote as url_quote
-
-import pytz
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import email_normalize, format_date, format_datetime
 from odoo.tools.image import image_data_uri
-from odoo.tools.misc import file_path
 
 MAX_VOUCHER_CARDS = 9   # what fits on the A4 ticket page (3 rows of 3)
 
@@ -65,36 +61,6 @@ def ilri_parse_drink(value):
     if 'beer' in text or 'lager' in text:
         return 'beer'
     return False
-
-
-@functools.lru_cache(maxsize=8)
-def _ilri_ticket_font(name):
-    from PIL import ImageFont
-    return ImageFont.truetype(file_path('ilri_event_voucher/static/src/fonts/%s' % name), 1000)
-
-
-def _ilri_text_mm(text, font, size):
-    """Width in mm of text set in a ticket font at size pt."""
-    return _ilri_ticket_font(font).getlength(text) / 1000 * size * 25.4 / 72
-
-
-def _ilri_fit(text, font, size, width, max_lines, min_size=14):
-    """(size, lines): text broken at spaces or after hyphens into at most max_lines lines no wider than width
-    mm, at the largest size from size down to min_size (1pt steps). (min_size, None) when nothing fits."""
-    # pieces: 'Nyambura-Kamau' is 'Nyambura-' then 'Kamau', joined without a space on the same line
-    pieces = [(piece, i > 0) for word in (text or '').split()
-              for i, piece in enumerate(re.findall(r'[^-]+-|[^-]+$|-', word))]
-    for pt in range(int(size), int(min_size) - 1, -1):
-        lines = []
-        for piece, glued in pieces:
-            joined = lines and (lines[-1] + piece if glued else '%s %s' % (lines[-1], piece))
-            if joined and _ilri_text_mm(joined, font, pt) <= width:
-                lines[-1] = joined
-            else:
-                lines.append(piece)
-        if len(lines) <= max_lines and all(_ilri_text_mm(line, font, pt) <= width for line in lines):
-            return pt, lines
-    return min_size, None
 
 
 class IlriStationRequired(UserError):
@@ -737,60 +703,43 @@ class EventRegistration(models.Model):
         return image_data_uri(base64.b64encode(out.getvalue()))
 
     def _ilri_premium_values(self, begin, tz, address, own):
-        """Values only the premium (one QR) ticket uses. Lines that must not wrap in the PDF (headline,
-        attendee name) are broken here, measured with the TTF files the PDF embeds."""
+        """Values only the premium (one QR) ticket uses."""
         event = self.event_id
-        end = event.date_end
-        local = lambda moment: pytz.utc.localize(moment).astimezone(pytz.timezone(tz))
-
-        def clock(moment):
-            """'12 noon', '7 pm', '7:30 pm', '12 midnight'."""
-            if moment.minute == 0 and moment.hour in (0, 12):
-                return _('12 midnight') if moment.hour == 0 else _('12 noon')
-            hour, half = moment.hour % 12 or 12, 'am' if moment.hour < 12 else 'pm'
-            return '%d %s' % (hour, half) if moment.minute == 0 else '%d:%02d %s' % (hour, moment.minute, half)
-
-        time_range = ''
-        if begin:
-            time_range = clock(local(begin))
-            if end and end > begin:
-                time_range = '%s – %s' % (time_range, clock(local(end)))
-        venue_lines = []
+        words = (event.name or '').split()
+        # the event name on two lines, the break where the two halves are closest in length
+        cut = min(range(1, len(words)), key=lambda i: abs(len(' '.join(words[:i])) - len(' '.join(words[i:]))),
+                  default=len(words))
+        title_lines = [' '.join(words[:cut]), ' '.join(words[cut:])] if len(words) > 1 else words or ['']
+        venue = ''
         if address:
             parts = (address.street, address.city) if own else (address.name, address.city)
-            venue_lines = [p.strip() for p in parts if p and p.strip()]
-
-        # headline: the theme ("One ILRI, | Many Cultures!"), the part after | in maroon italics
-        parts = [part.strip() for part in (event.ilri_theme or '').split('|') if part.strip()] or [event.name or '']
-        width = 80  # mm between the left panel's paddings
-        solid_size, solid = _ilri_fit(parts[0], 'CormorantGaramond-SemiBold.ttf', 54, width, max_lines=1, min_size=40)
-        if solid is None:   # a long event name without |: two lines
-            solid_size, solid = _ilri_fit(parts[0], 'CormorantGaramond-SemiBold.ttf', 40, width, max_lines=2)
-        italic_size, italic = 54, []
-        if len(parts) > 1:
-            italic_size, italic = _ilri_fit(' '.join(parts[1:]), 'CormorantGaramond-MediumItalic.ttf', 54, width,
-                                            max_lines=2)
-        headline_size = min(solid_size, italic_size)
-
-        # the attendee's name: 28pt, 22pt above 22 characters, at most two lines in the 76 mm stub
-        name = ' '.join((self.name or '').split())
-        name_size, name_lines = _ilri_fit(name, 'CormorantGaramond-Bold.ttf', 28 if len(name) <= 22 else 22, 76,
-                                          max_lines=2)
-        meals = self.meal_allowance
+            venue = ', '.join(p.strip() for p in parts if p and p.strip())
+        options = dict(self._fields['drink_choice']._description_selection(self.env))
+        meal_label = self._ilri_meal_label()
+        drink_label = self._ilri_drink_label()
+        ask = _('Ask at the counter')
+        meals, drinks = self.meal_allowance, self.drinks_allowance
+        if self.drink_choice_locked:
+            drink_lines = [_('Choice: %s', options.get(self.drink_choice, self.drink_choice or ask))]
+        else:
+            drink_lines = [_('Preference: %s', drink_label or ask), _('Confirm at your first drink.')]
+        name = (self.name or '').strip()
         return {
-            'year': format_datetime(self.env, begin, tz=tz, dt_format='y') if begin else '',
-            'headline_size': headline_size,
-            'headline_solid': solid or [parts[0]],
-            'headline_italic': italic or [],
-            'date_short': format_datetime(self.env, begin, tz=tz, dt_format='EEE, d MMM y') if begin else '',
-            'time_range': time_range,
-            'venue_lines': venue_lines,
+            'title_lines': title_lines,
+            'date_short': format_datetime(self.env, begin, tz=tz, dt_format='EEE, d MMM') if begin else '',
+            'time_short': format_datetime(self.env, begin, tz=tz, dt_format='h:mm a') if begin else '',
+            'venue_text': venue,
             'number': '%04d' % self.id,
-            'name_size': name_size,
-            'name_lines': name_lines or [name],
-            'meal_text': (_('%s meal', meals) if meals == 1 else _('%s meals', meals)) if meals else _('No meal'),
-            'qr_ink': self._ilri_qr_ink_data_uri(self._ilri_token('admit')._ilri_url(), ink='#2A2320'),
+            'name_long': len(name) > 18,
+            'qr_ink': self._ilri_qr_ink_data_uri(self._ilri_token('admit')._ilri_url()),
             'barcode_ink': self._ilri_barcode_data_uri(self._ilri_token('admit').short_code, ink='#2A2320'),
+            'includes': [
+                {'number': 1, 'label': _('ENTRY'), 'lines': [_('Scan at the gate on arrival.')]},
+                {'number': meals, 'label': _('MEAL') if meals == 1 else _('MEALS'),
+                 'lines': [_('Serve: %s', meal_label or ask)] if meals else [_('Not included')]},
+                {'number': drinks, 'label': _('DRINK') if drinks == 1 else _('DRINKS'),
+                 'lines': drink_lines if drinks else [_('Not included')]},
+            ],
         }
 
     def _ilri_ticket_values(self):

@@ -776,10 +776,10 @@ $left-w: $main-inner-w - $stub-w;
     .o_ilri_vouchers_small .o_ilri_voucher_text .o_ilri_qr_token_side { font-size: 14pt; }
 }
 
-// 6, 8 or 10 per page, in rows of two on portrait A4: only the ticket (the premium one QR ticket, 186 x 252 mm
+// 6, 8 or 10 per page, in rows of two on portrait A4: only the ticket (the premium one QR ticket, 186 x 194 mm
 // at 12 mm from the page's top left). Each slot shows the ticket box scaled to fit its cell, the page cropped.
 $ticket-w: 186mm;
-$ticket-h: 252mm;
+$ticket-h: 194mm;
 @mixin ilri-ticket-rows($n) {
     $cols: 2;
     $rows: $n / $cols;
@@ -811,181 +811,202 @@ $ticket-h: 252mm;
 @include ilri-ticket-rows(10);
 
 // ---------------------------------------------------------------- premium ticket (one QR for everything)
-// Light design: white ticket on a #FBF8F3 page, a 100 mm left panel and an 86 mm stub, perforated between.
-$pt-page: #FBF8F3;
-$pt-ink: #2A2320;
-$pt-maroon: #79211C;
-$pt-muted: #8C8077;
-$pt-soft: #6A605A;
-$pt-sand: #D9C29A;
-$pt-line: #E9DFD0;
-$pt-perf: #DCCFBD;
-$pt-stub-bg: #FDFBF7;
+$pt-maroon: #5C1712;
+$pt-maroon-text: #79211C;
+$pt-gold: #E2C68E;
+$pt-ivory: #F6F1E8;
+$pt-ink: #211B18;
+$pt-muted: #8A7F76;
+$pt-line: #E6DCCD;
 $pt-w: 186mm;
-$pt-h: 252mm;
-$pt-border: 0.3mm;
-$pt-left-w: 100mm - $pt-border;          // inside the ticket's border: the perforation at 100 mm
-$pt-notch: 9mm;
-$pt-notch-x: $pt-left-w + 0.175mm - $pt-notch / 2;
+$pt-h: 194mm;
+$pt-left-w: 108mm;
+$pt-stub-w: $pt-w - $pt-left-w;
 
 .o_ilri_ticket .o_ilri_page.o_ilri_premium {
     padding: 12mm 12mm 0 12mm;
-    background-color: $pt-page;
+    background-color: $pt-ivory;
     color: $pt-ink;
     font-family: 'ILRI Inter', 'Helvetica Neue', Arial, sans-serif;
 
-    .o_ilri_pt {
-        position: relative; width: $pt-w; height: $pt-h;
-        -webkit-box-sizing: border-box; box-sizing: border-box;
-        background-color: #fff;
-        border: $pt-border solid $pt-line;
-        @include rounded(5mm);
-    }
+    .o_ilri_pt { position: relative; width: $pt-w; height: $pt-h; }
 
     // a) left panel
     .o_ilri_pt_left {
-        position: absolute; left: 0; top: 0; bottom: 0; width: $pt-left-w;
+        position: absolute; left: 0; top: 0; width: $pt-left-w; height: $pt-h;
         overflow: hidden;
-        background-color: #fff;
-        @include rounded-left(5mm - $pt-border);
+        background-color: $pt-maroon;
+        @include rounded-left(4mm);
     }
-    .o_ilri_pt_content { position: absolute; top: 12mm; left: 11mm; width: 80mm; }
-    .o_ilri_pt_logo { display: block; height: 11mm; width: auto; }
+    .o_ilri_pt_frame {
+        position: absolute; top: 4mm; left: 4mm; right: 4mm; bottom: 4mm;
+        border: 0.3mm solid rgba(226, 198, 142, 0.45);
+        -webkit-border-radius: 2mm; border-radius: 2mm;
+    }
+    .o_ilri_pt_ring {
+        position: absolute;
+        border: 0.35mm solid rgba(226, 198, 142, 0.16);
+        -webkit-border-radius: 50%; border-radius: 50%;
+    }
+    .o_ilri_pt_ring_1 { width: 66mm; height: 66mm; right: -26mm; bottom: -26mm; }
+    .o_ilri_pt_ring_2 { width: 42mm; height: 42mm; right: -14mm; bottom: -14mm; border-color: rgba(226, 198, 142, 0.12); }
+    .o_ilri_pt_content { position: absolute; top: 13mm; left: 12mm; width: $pt-left-w - 24mm; }
+    .o_ilri_pt_logo { display: block; height: 10mm; width: auto; }
     .o_ilri_pt_eyebrow {
-        margin-top: 10mm;
+        margin-top: 9mm;
         font-family: 'ILRI Inter SemiBold', sans-serif;
-        font-size: 6.6pt; line-height: 1.6; letter-spacing: 0.22em; text-transform: uppercase;
-        color: $pt-muted;
+        font-size: 6.6pt; letter-spacing: 0.24em; text-transform: uppercase;
+        color: $pt-gold;
     }
-    // font-size set on the element (54pt, smaller only when a line would not fit)
-    .o_ilri_pt_headline { margin-top: 6mm; line-height: 0.95; white-space: nowrap; }
-    .o_ilri_pt_solid { font-family: 'ILRI Cormorant SemiBold', Georgia, serif; color: $pt-ink; }
-    .o_ilri_pt_italic { font-family: 'ILRI Cormorant Italic', Georgia, serif; color: $pt-maroon; }
-    .o_ilri_pt_rule { margin-top: 8mm; width: 18mm; height: 0.45mm; background-color: $pt-sand; }
+    .o_ilri_pt_title {
+        margin-top: 3.5mm;
+        font-family: 'ILRI Cormorant SemiBold', Georgia, serif;
+        font-size: 56pt; line-height: 0.9;
+        color: #fff;
+        word-wrap: break-word;
+    }
+    .o_ilri_pt_year {
+        margin-top: 1.5mm;
+        font-family: 'ILRI Cormorant Italic', Georgia, serif;
+        font-size: 40pt; line-height: 1;
+        color: $pt-gold;
+    }
+    .o_ilri_pt_tagline {
+        margin-top: 4mm;
+        font-size: 8.6pt; line-height: 1.4;
+        color: rgba(255, 255, 255, 0.75);
+    }
+    .o_ilri_pt_rule {
+        margin-top: 6mm; width: 70mm; height: 0.3mm;
+        background-color: $pt-gold;
+        background-image: -webkit-linear-gradient(left, rgba(226, 198, 142, 1), rgba(226, 198, 142, 0));
+        background-image: linear-gradient(to right, rgba(226, 198, 142, 1), rgba(226, 198, 142, 0));
+    }
     .o_ilri_pt_details {
-        margin-top: 8mm; width: 80mm;
+        margin-top: 6mm; width: $pt-left-w - 24mm;
         table-layout: fixed; border-collapse: collapse;
-        td { width: 50%; vertical-align: top; padding: 0 4mm 6mm 0; }
+        td { width: 50%; vertical-align: top; padding: 0 3mm 5mm 0; }
     }
     .o_ilri_pt_label {
-        margin-bottom: 1.4mm;
         font-family: 'ILRI Inter SemiBold', sans-serif;
         font-size: 6pt; letter-spacing: 0.22em; text-transform: uppercase;
-        color: $pt-muted;
+        color: $pt-gold;
+        margin-bottom: 1.2mm;
     }
-    .o_ilri_pt_big { font-family: 'ILRI Cormorant Bold', Georgia, serif; font-size: 14pt; line-height: 1.1; color: $pt-ink; }
-    .o_ilri_pt_small { font-size: 9.4pt; line-height: 1.4; color: $pt-ink; }
+    .o_ilri_pt_big { font-family: 'ILRI Cormorant SemiBold', Georgia, serif; font-size: 17pt; line-height: 1.05; color: #fff; }
+    .o_ilri_pt_small { font-size: 9.6pt; line-height: 1.35; color: #fff; }
     .o_ilri_pt_bottom {
-        position: absolute; left: 11mm; bottom: 8mm; width: $pt-left-w - 20mm;
+        position: absolute; left: 12mm; bottom: 9mm; width: $pt-left-w - 24mm;
         border-collapse: collapse;
         td {
             padding: 0;
             font-family: 'ILRI Inter SemiBold', sans-serif;
             font-size: 6.4pt; letter-spacing: 0.22em; text-transform: uppercase;
-            color: $pt-muted;
+            color: $pt-gold;
         }
     }
     .o_ilri_pt_right { text-align: right; }
-    // sand band along the panel's bottom edge: a repeating 7 mm tile of the four stripes (#E9D9B8, #F3E9D6,
-    // #D9C29A, #F3E9D6). A background, so the rounded corner clips it (old WebKit does not clip children).
-    .o_ilri_pt_band {
-        position: absolute; left: 0; bottom: 0; width: $pt-left-w; height: 2.2mm;
-        background: url('/ilri_event_voucher/static/src/img/sand_band.png') repeat-x left top;
-        -webkit-background-size: 7mm 2.2mm; background-size: 7mm 2.2mm;
-        -webkit-border-radius: 0 0 0 (5mm - $pt-border); border-radius: 0 0 0 (5mm - $pt-border);
-    }
 
     // b) stub
     .o_ilri_pt_stub {
-        position: absolute; left: $pt-left-w; right: 0; top: 0; bottom: 0;
-        background-color: $pt-stub-bg;
-        border-left: 0.35mm dashed $pt-perf;
-        @include rounded-right(5mm - $pt-border);
+        position: absolute; left: $pt-left-w; top: 0; width: $pt-stub-w; height: $pt-h;
+        background-color: #fff;
+        border-left: 0.4mm dashed #D6C6AE;
+        -webkit-box-sizing: border-box; box-sizing: border-box;
+        @include rounded-right(4mm);
         text-align: center;
     }
-    .o_ilri_pt_stub_in { padding: 11mm 0 0 0; }
+    .o_ilri_pt_stub_in { padding: 10mm 0 0 0; }
     .o_ilri_pt_admit {
-        width: 52mm; margin: 0 auto; border-collapse: collapse; table-layout: fixed;
+        width: 50mm; margin: 0 auto; border-collapse: collapse; table-layout: fixed;
         td { padding: 0; vertical-align: middle; }
     }
-    .o_ilri_pt_admit_line { width: 9mm; div { width: 9mm; border-top: 0.3mm solid $pt-sand; height: 0; } }
+    .o_ilri_pt_admit_line { width: 9mm; div { width: 9mm; border-top: 0.3mm solid $pt-gold; height: 0; } }
     .o_ilri_pt_admit_text {
         padding: 0 3mm !important; white-space: nowrap;
         font-family: 'ILRI Inter SemiBold', sans-serif;
         font-size: 6.8pt; letter-spacing: 0.24em; text-transform: uppercase;
-        color: $pt-maroon;
+        color: $pt-maroon-text;
     }
-    // font-size set on the element: 28pt, 22pt above 22 characters; lines broken on the server
     .o_ilri_pt_name {
-        margin: 4.5mm 4mm 0 4mm;
+        margin: 4mm 4mm 0 4mm;
         font-family: 'ILRI Cormorant Bold', Georgia, serif;
-        line-height: 1.08; white-space: nowrap;
+        font-size: 23pt; line-height: 1.1;
         color: $pt-ink;
+        max-height: 2 * 1.1 * 23pt; overflow: hidden;
+        word-wrap: break-word;
     }
+    .o_ilri_pt_name_long { font-size: 18pt; max-height: 2 * 1.1 * 18pt; }
     .o_ilri_pt_qrbox {
         position: relative;
-        width: 72mm; height: 72mm;
-        margin: 7mm auto 0 auto;
-        padding: 2mm;
-        -webkit-box-sizing: content-box; box-sizing: content-box;   // 72 mm of QR inside the padding
+        width: 70mm; height: 70mm;
+        margin: 6mm auto 0 auto;
+        padding: 1.5mm;
         background-color: #fff;
-        border: 0.3mm solid $pt-line;
+        border: 0.25mm solid $pt-line;
     }
-    .o_ilri_pt_qr { display: block; width: 72mm; height: 72mm; }
-    .o_ilri_pt_corner { position: absolute; width: 5.5mm; height: 5.5mm; border: 0 solid $pt-maroon; }
-    .o_ilri_pt_corner_tl { top: -1.5mm; left: -1.5mm; border-top-width: 0.6mm; border-left-width: 0.6mm; }
-    .o_ilri_pt_corner_tr { top: -1.5mm; right: -1.5mm; border-top-width: 0.6mm; border-right-width: 0.6mm; }
-    .o_ilri_pt_corner_bl { bottom: -1.5mm; left: -1.5mm; border-bottom-width: 0.6mm; border-left-width: 0.6mm; }
-    .o_ilri_pt_corner_br { bottom: -1.5mm; right: -1.5mm; border-bottom-width: 0.6mm; border-right-width: 0.6mm; }
+    .o_ilri_pt_qr { display: block; width: 70mm; height: 70mm; }
+    .o_ilri_pt_corner { position: absolute; width: 5mm; height: 5mm; border: 0 solid $pt-gold; }
+    .o_ilri_pt_corner_tl { top: -1.2mm; left: -1.2mm; border-top-width: 0.6mm; border-left-width: 0.6mm; }
+    .o_ilri_pt_corner_tr { top: -1.2mm; right: -1.2mm; border-top-width: 0.6mm; border-right-width: 0.6mm; }
+    .o_ilri_pt_corner_bl { bottom: -1.2mm; left: -1.2mm; border-bottom-width: 0.6mm; border-left-width: 0.6mm; }
+    .o_ilri_pt_corner_br { bottom: -1.2mm; right: -1.2mm; border-bottom-width: 0.6mm; border-right-width: 0.6mm; }
     // Code128 of the short code, for USB scanner guns (they type it like the manual entry)
     .o_ilri_pt_barcode { display: block; width: 55mm; height: 13mm; margin: 8mm auto 0 auto; }
     .o_ilri_pt_code {
-        margin-top: 2.8mm;
+        margin-top: 2.5mm;
         padding-left: 0.34em;   // balances the spacing after the last digit
         font-family: 'ILRI Mono Bold', 'DejaVu Sans Mono', monospace;
-        font-size: 18pt; line-height: 1; letter-spacing: 0.34em;
+        font-size: 16pt; line-height: 1; letter-spacing: 0.34em;
         color: $pt-ink;
     }
     .o_ilri_pt_manual {
-        margin-top: 2mm;
+        margin-top: 1.8mm;
         font-family: 'ILRI Inter SemiBold', sans-serif;
         font-size: 6pt; letter-spacing: 0.24em; text-transform: uppercase;
+        color: #8C8077;
+    }
+    .o_ilri_pt_stub_foot {
+        position: absolute; left: 6mm; right: 6mm; bottom: 9mm;
+        font-size: 7.4pt; line-height: 1.4;
         color: $pt-muted;
     }
-    .o_ilri_pt_stub_foot { position: absolute; left: 7mm; right: 7mm; bottom: 9mm; }
-    .o_ilri_pt_uses {
-        width: 100%; table-layout: fixed; border-collapse: collapse;
-        td { width: 33.3%; padding: 0; text-align: center; vertical-align: top; }
-    }
-    .o_ilri_pt_use_label {
-        font-family: 'ILRI Inter SemiBold', sans-serif;
-        font-size: 6pt; letter-spacing: 0.22em; text-transform: uppercase;
-        color: $pt-maroon;
-    }
-    .o_ilri_pt_use { margin-top: 1mm; font-size: 7.4pt; color: $pt-soft; }
-    .o_ilri_pt_dash { margin: 4.5mm 0 3.5mm 0; height: 0; border-top: 0.3mm dashed $pt-perf; }
-    .o_ilri_pt_one { font-size: 7pt; color: $pt-muted; }
-
-    // c) notches: a page-coloured circle on the perforation, its outer half hidden by a cover
+    .o_ilri_pt_strong { font-family: 'ILRI Inter Bold', sans-serif; color: $pt-ink; margin-bottom: 0.8mm; }
     .o_ilri_pt_notch {
-        position: absolute; left: $pt-notch-x; width: $pt-notch; height: $pt-notch;
-        -webkit-box-sizing: border-box; box-sizing: border-box;
-        background-color: $pt-page;
-        border: $pt-border solid $pt-line;
+        position: absolute; left: $pt-left-w - 4.5mm; width: 9mm; height: 9mm;
+        background-color: $pt-ivory;
         -webkit-border-radius: 50%; border-radius: 50%;
     }
-    .o_ilri_pt_notch_top { top: -$pt-border - $pt-notch / 2; }
-    .o_ilri_pt_notch_bottom { bottom: -$pt-border - $pt-notch / 2; }
-    .o_ilri_pt_notch_cover {
-        position: absolute; left: $pt-notch-x - 0.5mm; width: $pt-notch + 1mm; height: $pt-notch / 2 + 0.5mm;
-        background-color: $pt-page;
-    }
-    .o_ilri_pt_notch_cover_top { top: -$pt-border - $pt-notch / 2 - 0.5mm; }
-    .o_ilri_pt_notch_cover_bottom { bottom: -$pt-border - $pt-notch / 2 - 0.5mm; }
+    .o_ilri_pt_notch_top { top: -4.5mm; }
+    .o_ilri_pt_notch_bottom { bottom: -4.5mm; }
 
-    // footer, below the ticket
+    // 2. what the ticket includes
+    .o_ilri_pt_includes {
+        margin-top: 9mm; width: $pt-w;
+        background-color: #fff;
+        -webkit-border-radius: 4mm; border-radius: 4mm;
+        table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+        td { vertical-align: top; padding: 5mm 4.5mm; }
+    }
+    .o_ilri_pt_inc_head { width: 28%; .o_ilri_pt_label { color: darken($pt-gold, 18%); } }
+    .o_ilri_pt_inc_title {
+        margin-top: 1.5mm;
+        font-family: 'ILRI Cormorant SemiBold', Georgia, serif;
+        font-size: 17pt; line-height: 1.1;
+        color: $pt-ink;
+    }
+    .o_ilri_pt_inc { border-left: 0.25mm solid $pt-line; }
+    .o_ilri_pt_inc_num { font-family: 'ILRI Cormorant Bold', Georgia, serif; font-size: 30pt; line-height: 1; color: $pt-maroon-text; }
+    .o_ilri_pt_inc_label {
+        font-family: 'ILRI Inter SemiBold', sans-serif;
+        font-size: 7pt; letter-spacing: 0.2em; text-transform: uppercase;
+        color: $pt-muted;
+    }
+    .o_ilri_pt_inc_line { margin-top: 1mm; font-size: 7.4pt; line-height: 1.35; color: $pt-muted; }
+
+    // 3. footer
     .o_ilri_pt_footer {
-        position: absolute; left: 12mm; top: 12mm + $pt-h + 5mm; width: $pt-w;
+        position: absolute; left: 12mm; bottom: 9mm; width: $pt-w;
         border-collapse: collapse;
         td { padding: 0; font-size: 6.6pt; color: $pt-muted; }
     }
