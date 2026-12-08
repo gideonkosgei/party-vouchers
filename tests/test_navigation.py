@@ -15,6 +15,7 @@ class TestNavigation(TransactionCase):
         cls.classPatch(type(cls.env['ilri.voucher.redemption']), '_ilri_duplicate_window', lambda self, event=None: 0)
         cls.env['ir.default'].set('event.event', 'ilri_enforce_hours', False)
         cls.event = cls.env['event.event'].create({
+            'ilri_voucher_layout': 'separate',   # these tests use the tear-off vouchers
             'name': 'Staff Party', 'date_begin': datetime(2030, 12, 13, 13), 'date_end': datetime(2030, 12, 13, 20),
         })
         cls.env['event.registration'].create([

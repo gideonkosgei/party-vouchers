@@ -77,9 +77,15 @@ class EventEvent(models.Model):
         ('separate', 'Separate meal and drinks vouchers'),
         ('combined', 'One voucher for meal and drinks'),
         ('one_qr', 'One QR for entry, meal and drinks'),
-    ], 'Vouchers', default='separate', required=True,
+    ], 'Vouchers', default='one_qr', required=True,
         help="Combined: one voucher QR for meal and drinks. One QR: the admission QR also serves meals and "
              "drinks. The scanner's station says which is redeemed.")
+    def _ilri_sheet_report(self):
+        """The report for printing a batch of tickets: 6 per page with one QR, else one A4 page each."""
+        self.ensure_one()
+        return self.env.ref('ilri_event_voucher.action_report_ilri_tickets_6up' if self.ilri_voucher_layout == 'one_qr'
+                            else 'event.action_report_event_registration_full_page_ticket')
+
     ilri_before_checkin = fields.Selection([
         ('allow', 'Allowed'),
         ('check_in_here', 'Check in at the bar or food counter'),

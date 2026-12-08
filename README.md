@@ -261,22 +261,26 @@ check-in, and the scan history. Filters and columns in the attendee views show t
 - Fonts: Anton, DM Sans, Cormorant Garamond, Inter and Fira Mono, bundled as TTF (SIL Open Font
   License, see `static/src/fonts/OFL-*.txt`). The Cormorant files use lining numerals.
 
-### The one-QR ticket (A4, light design)
+### The one-QR ticket (A4, maroon design)
 
-- A white 186 × 252 mm ticket on a `#FBF8F3` page: a left panel (logo, *YEAR ILRI KENYA / END-OF-YEAR
-  STAFF CELEBRATION*, headline, date, time, venue, dress code, ticket number) and a stub (name, QR,
-  Code 128 of the manual code, the code, GATE / FOOD / BAR), perforated between, with the footer
-  below.
-- **Headline:** the event's **Theme** (`One ILRI, | Many Cultures!`): the part before `|` on one line,
-  the part after it in maroon italics. Lines are broken and sized on the server with the bundled
-  fonts (54pt; smaller only when a line would not fit), so wkhtmltopdf never wraps them. Empty
-  theme: the event name.
-- **Date and time** from the event, in its time zone: `Fri, 11 Dec 2026`, `12 noon – 7 pm`.
-- **Venue** from the event address (name and city; street and city when it is the company's own
-  address). No address: no venue block.
-- **Name:** 28pt, 22pt above 22 characters, two lines at most (broken at a space or after a hyphen).
-- **Logo:** the event's *Ticket Logo* if set, else the full-colour ILRI | CGIAR logo.
-- Print 6, 8 or 10 per page with *Print Tickets*. At 10 per page the Code 128 bars are about
+- One A4 page, ivory (`#F6F1E8`), 12 mm margins: a 186 × 194 mm ticket, the *Your ticket includes*
+  strip under it, and the footer (institute name, ticket code).
+- **Left panel** (108 mm, maroon `#5C1712`, thin gold inner frame): the white ILRI | CGIAR logo (or the
+  event's *Ticket Logo*), *ILRI END-OF-YEAR CELEBRATION*, *Staff / Party* with the year of the event
+  date in gold italics, the tagline, then DATE (`Fri, 11 Dec`), TIME (`12:00 PM`), VENUE and DRESS
+  CODE. At the bottom: *ONE ILRI, MANY CULTURES!* and the registration number.
+- **Venue** from the event address: name and city (street and city when it is the company's own
+  address; the company name never prints). No address: no venue block.
+- **Stub:** ADMIT ONE, the name (Cormorant Bold 23pt, 18pt above 22 characters, two lines at most),
+  the 70 mm QR (`/v/<token>`, error correction M, `#211B18`) in a box with gold corners, a Code 128 of
+  the 5-digit manual code (Odoo's barcode generator, no text, 55 × 13 mm), the code, *MANUAL CODE*.
+  No STAFF / COMP pill. Scanner guns and the *Type code* field accept the manual code like a QR scan.
+- **Includes strip:** 1 ENTRY, meals with the meal preference, drinks with the drink preference (or
+  the locked choice); a missing preference prints *Ask at the counter*.
+- **Printing:** *Print Tickets* opens at **6 per page** for one-QR events (1 per page for events with
+  tear-off vouchers); 8 and 10 per page are there too. Complimentary tickets (*Generate & print* and
+  a comp batch's *Print*) also print 6 per page on one-QR events. Emailed tickets stay one A4 page.
+- At 10 per page the Code 128 bars are about
   0.25 mm wide: print at 600 dpi if scanner guns will read them.
 
 ## Uninstall
@@ -286,7 +290,7 @@ The module sets the report action's paper format; after uninstalling, reset it t
 ## Voucher settings (event form → Vouchers tab)
 
 - **Vouchers**: separate meal and drinks vouchers, one combined meal + drinks voucher, or
-  **one QR for entry, meal and drinks** (the "one QR" tickets). With a combined voucher or one QR,
+  **one QR for entry, meal and drinks** (the "one QR" tickets; the default for new events). With a combined voucher or one QR,
   the scanner's *station* (Food / Bar) decides what is redeemed; with no station set, the scanner
   asks "Redeem meal / Redeem drink".
 - **Drinks vouchers** (separate only): one voucher scanned once per drink (`-DRINKS`), or one voucher

@@ -17,6 +17,7 @@ class TestIlriEventVoucher(TransactionCase):
         cls.env['ir.default'].set('event.event', 'ilri_enforce_hours', False)
         venue = cls.env['res.partner'].create({'name': 'ILRI Campus', 'street': 'Old Naivasha Road'})
         cls.event = cls.env['event.event'].create({
+            'ilri_voucher_layout': 'separate',   # these tests use the tear-off vouchers
             'name': 'Staff Party',
             'date_begin': datetime(2024, 12, 13, 7, 30),   # 10:30 in Nairobi
             'date_end': datetime(2024, 12, 13, 20, 0),
@@ -108,6 +109,7 @@ class TestIlriRedeemPage(HttpCase):
         cls.classPatch(type(cls.env['ilri.voucher.redemption']), '_ilri_duplicate_window', lambda self, event=None: 0)
         cls.env['ir.default'].set('event.event', 'ilri_enforce_hours', False)
         cls.event = cls.env['event.event'].create({
+            'ilri_voucher_layout': 'separate',   # these tests use the tear-off vouchers
             'name': 'Staff Party', 'date_begin': datetime(2024, 12, 13, 7, 30), 'date_end': datetime(2024, 12, 13, 20, 0),
         })
         cls.registration = cls.env['event.registration'].create({'event_id': cls.event.id, 'name': 'Brian Otieno'})

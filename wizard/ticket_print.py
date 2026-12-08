@@ -26,7 +26,7 @@ class EventTicketPrint(models.TransientModel):
         ('6', '6 per page (one QR only)'),
         ('8', '8 per page (one QR only)'),
         ('10', '10 per page (one QR only)'),
-    ], string='Tickets per page', default='1', required=True,
+    ], string='Tickets per page', default=lambda self: self._default_per_page(), required=True,
         help="2 or 4 per page shrinks the same ticket (smaller QR codes) and saves paper: cut along the dashed lines. "
              "6, 8 and 10 per page print rows of two tickets without vouchers: for events with one QR for entry, "
              "meal and drinks.")
@@ -42,6 +42,30 @@ class EventTicketPrint(models.TransientModel):
     def _default_event(self):
         """The event the dashboard shows first (ongoing, else next, else latest)."""
         return self.env['event.event'].ilri_dashboard_events()['default_id']
+
+    @api.model
+    def _default_per_page(self):
+        """6 per page for one-QR events (the usual case), else the full A4 ticket with its vouchers."""
+        event = self.env['event.event'].browse(self.env.context.get('default_event_id') or self._default_event())
+        return '6' if not event.exists() or event.ilri_voucher_layout == 'one_qr' else '1'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # the default above follows the dashboard's event: follow the event actually chosen
+        for vals in vals_list:
+            if 'per_page' not in vals and vals.get('event_id') and 'default_per_page' not in self.env.context:
+                event = self.env['event.event'].browse(vals['event_id'])
+                vals['per_page'] = '6' if event.ilri_voucher_layout == 'one_qr' else '1'
+        return super().create(vals_list)
+
+    @api.onchange('event_id', 'voucher_layout')
+    def _onchange_layout_per_page(self):
+        """6, 8 and 10 per page have no room for vouchers: back to 1 per page for other layouts, and 6 per
+        page again when the event switches to one QR."""
+        if self.voucher_layout != 'one_qr' and self.per_page in ('6', '8', '10'):
+            self.per_page = '1'
+        elif self.voucher_layout == 'one_qr' and self.per_page == '1':
+            self.per_page = '6'
 
     def _domain(self):
         self.ensure_one()

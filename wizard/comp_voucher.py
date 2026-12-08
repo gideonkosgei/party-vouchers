@@ -196,8 +196,7 @@ class IlriCompVoucherWizard(models.TransientModel):
 
     def action_generate_print(self):
         batch, registrations = self._generate()
-        report = self.env.ref('event.action_report_event_registration_full_page_ticket')
-        return report.report_action(registrations, config=False)
+        return batch.event_id._ilri_sheet_report().report_action(registrations, config=False)
 
     def action_generate_email(self):
         if not self.send_to and self.issue_mode != 'named' and not self.registration_id.email:

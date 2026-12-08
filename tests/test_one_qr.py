@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from odoo import fields
 from odoo.exceptions import UserError
-from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tests import Form, TransactionCase, new_test_user, tagged
 
 
 @tagged('post_install', '-at_install')
@@ -103,6 +103,37 @@ class TestOneQr(TransactionCase):
         self.assertEqual(self.event.ilri_voucher_layout, 'separate')
         wizard.voucher_layout = 'one_qr'
         self.assertEqual(self.event.ilri_voucher_layout, 'one_qr')
+
+    def test_defaults_one_qr_and_six_per_page(self):
+        event = self.env['event.event'].create({'name': 'New party', 'date_begin': self.event.date_begin,
+                                                'date_end': self.event.date_end})
+        self.assertEqual(event.ilri_voucher_layout, 'one_qr', "new events: one QR for entry, meal and drinks")
+        Wizard = self.env['ilri.event.ticket.print'].with_context(default_event_id=event.id)
+        wizard = Wizard.create({})
+        self.assertEqual(wizard.per_page, '6')
+        event.ilri_voucher_layout = 'separate'
+        self.assertEqual(Wizard.create({}).per_page, '1', "vouchers need the full A4 ticket")
+        self.assertEqual(self.env['ilri.event.ticket.print'].create({'event_id': self.event.id}).per_page, '6',
+                         "follows the chosen event, not the dashboard's")
+        self.assertEqual(self.env['ilri.event.ticket.print'].create({'event_id': event.id}).per_page, '1')
+        with Form(Wizard) as form:
+            form.per_page = '6'
+            form.voucher_layout = 'combined'
+            self.assertEqual(form.per_page, '1')
+            form.voucher_layout = 'one_qr'
+            self.assertEqual(form.per_page, '6')
+
+    def test_comp_tickets_print_six_per_page(self):
+        wizard = self.env['ilri.voucher.comp.wizard'].create({
+            'event_id': self.event.id, 'issue_mode': 'batch', 'batch_label': 'DJ crew', 'batch_count': 3, 'category': 'performer',
+            'approved_by': self.env.user.id})
+        action = wizard.action_generate_print()
+        self.assertEqual(action['report_name'], 'ilri_event_voucher.ilri_tickets_6up')
+        batch = self.env['ilri.voucher.comp.batch'].search([('event_id', '=', self.event.id)], limit=1)
+        self.assertEqual(batch.action_print()['report_name'], 'ilri_event_voucher.ilri_tickets_6up')
+        self.event.ilri_voucher_layout = 'separate'
+        self.assertEqual(batch.action_print()['report_name'],
+                         'event.event_registration_report_template_full_page_ticket')
 
     def test_six_eight_ten_per_page(self):
         regs = self.reg | self.env['event.registration'].create([

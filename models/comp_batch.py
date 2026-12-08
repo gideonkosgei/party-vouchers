@@ -39,5 +39,5 @@ class IlriVoucherCompBatch(models.Model):
             batch.drinks_total = batch.recipient_count * batch.drinks_per_person
 
     def action_print(self):
-        report = self.env.ref('event.action_report_event_registration_full_page_ticket')
-        return report.report_action(self.registration_ids, config=False)
+        self.ensure_one()
+        return self.event_id._ilri_sheet_report().report_action(self.registration_ids, config=False)

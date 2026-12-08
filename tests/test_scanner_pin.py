@@ -19,6 +19,7 @@ class PinSetup:
         cls.event = cls.env['event.event'].create({
             'name': 'Staff Party', 'date_begin': now - timedelta(hours=1), 'date_end': now + timedelta(hours=5),
             'ilri_meal_allowance': 1, 'ilri_drinks_allowance': 2,
+            'ilri_voucher_layout': 'separate',   # these tests use the tear-off vouchers
         })
         cls.reg = cls.env['event.registration'].create({
             'event_id': cls.event.id, 'name': 'Amina Wanjiru', 'email': 'amina@example.org', 'state': 'open',
