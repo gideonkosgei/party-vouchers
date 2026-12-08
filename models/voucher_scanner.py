@@ -104,6 +104,8 @@ class IlriVoucherScanner(models.Model):
             self._check_manager()
         if vals.get('active') is False:
             self.sudo()._end_sessions('disabled')
+            self.env['ilri.scanner.device'].sudo()._ilri_revoke(self.env['ilri.scanner.device'].sudo().search(
+                [('scanner_id', 'in', self.ids), ('revoked_at', '=', False)]), 'disabled')
             for scanner in self:
                 scanner._audit('disabled')
         elif vals.get('active') is True:
@@ -267,6 +269,7 @@ class IlriVoucherScannerSession(models.Model):
     end_reason = fields.Selection([
         ('lock', 'Locked'), ('idle', 'Idle'), ('expired', '12 hours'), ('disabled', 'Scanner disabled'),
         ('pin_reset', 'PIN reset'), ('ended_by_manager', 'Ended by a manager'),
+        ('sign_out', 'Signed out of this device'),
     ])
     active_session = fields.Boolean('Active', compute='_compute_device')
 
@@ -312,6 +315,70 @@ class IlriVoucherScannerSession(models.Model):
         if touch:
             session.write({'last_seen': now})
         return session
+
+
+class IlriScannerDevice(models.Model):
+    """A phone or tablet where a scanner signed in with a PIN (the 'ilri_scanner_device' cookie).
+
+    The marker only decides what /v/<token> shows on that phone when no scanner session is active: the PIN
+    keypad (staff device) instead of the attendee's ticket page. It carries no PIN and no identity, grants
+    nothing by itself, and stops counting on 'Sign out of this device', when its scanner is disabled, and
+    when the event is over.
+    """
+    _name = 'ilri.scanner.device'
+    _description = 'Scanner Device'
+    _order = 'id desc'
+
+    event_id = fields.Many2one('event.event', required=True, index=True, ondelete='cascade')
+    scanner_id = fields.Many2one('ilri.voucher.scanner', 'Last Scanner', ondelete='set null', index=True)
+    token_hash = fields.Char(required=True, index=True, groups='base.group_system')
+    expires_at = fields.Datetime(required=True)
+    revoked_at = fields.Datetime()
+    revoke_reason = fields.Selection([('sign_out', 'Signed out of this device'), ('disabled', 'Scanner disabled')])
+
+    @api.model
+    def _ilri_until(self, event):
+        """The marker counts until the event is over (scanning closed); the cookie lives one day longer."""
+        _opens, closes = event._ilri_scanning_window()
+        ends = max(d for d in (event.date_end, closes) if d) if (event.date_end or closes) else \
+            fields.Datetime.now() + timedelta(days=1)
+        return ends
+
+    @api.model
+    def _ilri_find(self, token, event):
+        """The valid marker of a cookie value for this event, or an empty recordset."""
+        if not token or not event or len(token) > 100:
+            return self.browse()
+        device = self.sudo().search([('token_hash', '=', token_hash(token)), ('event_id', '=', event.id),
+                                     ('revoked_at', '=', False)], limit=1)
+        now = fields.Datetime.now()
+        if not device or now >= self._ilri_until(event) or device.expires_at <= now or \
+                (device.scanner_id and not device.scanner_id.active):
+            return self.browse()
+        return device
+
+    @api.model
+    def _ilri_issue(self, event, scanner, token=None):
+        """After a correct PIN: keep this phone's marker (same event) or make a new one. Returns
+        (cookie value, cookie expiry)."""
+        expires = self._ilri_until(event) + timedelta(days=1)
+        device = self._ilri_find(token, event)
+        if device:
+            device.write({'scanner_id': scanner.id, 'expires_at': expires})
+            return token, expires
+        token = secrets.token_urlsafe(24)
+        self.sudo().create({'event_id': event.id, 'scanner_id': scanner.id, 'token_hash': token_hash(token),
+                            'expires_at': expires})
+        return token, expires
+
+    @api.model
+    def _ilri_revoke(self, devices, reason):
+        devices.sudo().filtered(lambda d: not d.revoked_at).write(
+            {'revoked_at': fields.Datetime.now(), 'revoke_reason': reason})
+
+    @api.autovacuum
+    def _gc_expired_devices(self):
+        self.sudo().search([('expires_at', '<', fields.Datetime.now() - timedelta(days=30))]).unlink()
 
 
 class IlriVoucherScannerAudit(models.Model):

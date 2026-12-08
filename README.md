@@ -142,15 +142,15 @@ logged in, unless the step says otherwise.
 - [ ] `systemctl status odoo postgresql caddy` shows all three running.
 - [ ] Apps → *ILRI Event Voucher* shows **Installed** (logged in).
 - [ ] The backend has the ILRI theme (logged in, after Ctrl+Shift+R).
-- [ ] `https://staff-party.ilri.org/v/K7f3Qx9a` opens a page saying the code is not a ticket or
-      voucher. A **404** means `dbfilter` or Caddy is wrong.
+- [ ] `https://staff-party.ilri.org/v/K7f3Qx9a` opens a page saying the ticket link isn't
+      valid. A **404** means `dbfilter` or Caddy is wrong.
 - [ ] The event's scanner link (copy it from the event in production, e.g.
       `/voucher/scan/staff-party-<id>`) opens the PIN screen. The link is the event's name plus its
       database ID, so it changes when the event is renamed and differs between databases.
 - [ ] Print one ticket and one complimentary voucher (logged in). Both have the colours, fonts
       and logo. A plain black-and-white page means wkhtmltopdf did not get the stylesheet: check
       `web.base.url` and `report.url`.
-- [ ] Scan a printed QR with a phone that is not logged in: it opens the voucher status page.
+- [ ] Scan a printed QR with a phone that is not logged in: it opens the guest's ticket page (never the PIN keypad).
 - [ ] A test registration email arrives with the ticket attached.
 
 ## Troubleshooting
@@ -243,11 +243,20 @@ the filestore (`~odoo/.local/share/Odoo/filestore/party`): it holds attachments 
 
 ### What a `/v/<token>` link opens
 
-- **A staff phone signed in to the event's scanner** (or opening `/v/<token>?staff=1`): the scanner opens and redeems the code (or
-  shows it and waits for **Redeem** when *Confirm Before Redeeming* is on).
-- **Anyone else:** a public status page showing the guest's first name and last initial, the voucher
-  and its status. It never shows the email or ticket number. Views are counted on the token.
-- **Unknown codes:** "This code is not a ticket or voucher" (HTTP 200, not 404).
+- **A phone with an active scanner session:** the scanner opens and redeems the code (or shows it
+  and waits for **Redeem** when *Confirm Before Redeeming* is on).
+- **A staff device whose session is locked or expired:** the PIN keypad, then the redeem. A correct
+  PIN sets a device marker cookie `ilri_scanner_device` (httpOnly, secure, SameSite=Lax, a random id
+  stored hashed in `ilri.scanner.device` with the event; no PIN or name). It expires the day after
+  the event, and is removed by **Sign out of this device** (station picker and lock screen), when the
+  scanner is disabled, and when the event ends.
+- **Anyone else (an attendee's own phone):** their ticket page: *Hi <first name>*, the event, date and
+  venue, a **Vote now** card while categories are open (✓ Voted per category; *Check in at the gate to
+  vote* when needed), and Entry / Meal / Drinks status. Never the PIN keypad. `?staff=1` is ignored.
+  Views are counted on the token.
+- **Unknown or revoked codes:** "This ticket link isn't valid. Use the link in your latest ticket
+  email." (HTTP 200, not 404).
+- Opening a link (GET) never redeems or votes: redeeming is a JSON POST from the scanner page.
 - Requests are rate-limited per IP address (HTTP 429 when exceeded).
 
 What redeeming records on the attendee: meals and drinks used (`meal_count`, `drinks_count`),
@@ -480,8 +489,8 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
     once on every page, before the cron stores it). Phones check every 5 seconds and switch to
     *Voting closed* by themselves.
   - Cards never show the leader or percentages before the winner is presented.
-- **How guests vote:** the QR on their ticket opens `/v/<token>`, which shows a **Vote** button while
-  a category is open (admission tickets only, not meal or drink vouchers). It opens `/vote/<token>`:
+- **How guests vote:** the QR on their ticket opens `/v/<token>`, which shows a **Vote now** card while
+  a category is open (any of the guest's vouchers leads to their admission ticket's vote). It opens `/vote/<token>`:
   one screen per category, pick a nominee, *Vote for …*. One vote per category per ticket, final
   once sent. A scheduled category shows *Voting opens …*.
 - **Event settings** (top of the Voting tab): *Must be checked in to vote* (default on) and *Comps

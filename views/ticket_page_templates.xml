@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- /v/<token> on an attendee's phone (no scanner session, not a staff device): their own ticket.
+         Light celebration style, one phone screen, never redeems and never shows the PIN keypad. -->
+    <template id="ticket_page" name="ILRI attendee ticket">
+        <t t-call="web.layout">
+            <t t-set="html_data" t-value="{'lang': 'en'}"/>
+            <t t-set="title">Your ticket</t>
+            <t t-set="head">
+                <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+                <meta name="robots" content="noindex, nofollow"/>
+                <meta name="theme-color" content="#FBF8F3"/>
+                <t t-call-assets="ilri_event_voucher.assets_vote" t-js="false"/>
+            </t>
+            <main class="c-tk">
+                <header class="c-tk-head">
+                    <img src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo.png" alt="ILRI, a CGIAR Research Center"
+                         width="108" height="30"/>
+                </header>
+
+                <section t-if="state == 'invalid'" class="c-tk-state">
+                    <h1 class="c-tk-title">Link not <em>valid</em></h1>
+                    <p class="c-tk-text">This ticket link isn't valid. Use the link in your latest ticket email.</p>
+                </section>
+
+                <t t-else="">
+                    <section class="c-tk-hello">
+                        <h1 class="c-tk-title">Hi <em t-esc="first_name"/></h1>
+                        <p class="c-tk-event" t-esc="event_line"/>
+                    </section>
+
+                    <section t-if="state == 'cancelled'" class="c-tk-state">
+                        <p class="c-tk-text">This ticket was cancelled. Contact the organisers if this is a mistake.</p>
+                    </section>
+                    <section t-elif="state == 'unconfirmed'" class="c-tk-state">
+                        <p class="c-tk-text">This ticket isn't confirmed yet.</p>
+                    </section>
+                    <t t-else="">
+                        <!-- voting: only while a category is open, or when it opens -->
+                        <section t-if="voting and voting['open']" class="c-tk-vote" aria-label="Vote now">
+                            <p class="c-tk-eyebrow">Vote now</p>
+                            <ul class="c-tk-cats">
+                                <li t-foreach="voting['categories']" t-as="cat" t-attf-class="#{'is-voted' if cat['voted'] else ''}">
+                                    <span t-esc="cat['name']"/>
+                                    <span t-if="cat['voted']" class="c-tk-voted">✓ Voted</span>
+                                </li>
+                            </ul>
+                            <t t-if="voting['blocked']">
+                                <p class="c-tk-blocked" t-esc="voting['blocked']"/>
+                                <span class="c-tk-btn is-disabled" aria-disabled="true">Vote now</span>
+                            </t>
+                            <a t-elif="not voting['all_voted']" class="c-tk-btn" t-att-href="voting['url']" rel="nofollow">Vote now</a>
+                        </section>
+                        <p t-elif="voting and voting['opens']" class="c-tk-opens">Voting opens at <t t-esc="voting['opens']"/></p>
+
+                        <section class="c-tk-card" aria-label="Your ticket">
+                            <p class="c-tk-eyebrow">Your ticket</p>
+                            <dl class="c-tk-rows">
+                                <div t-foreach="rows" t-as="row" t-attf-class="c-tk-row #{'is-done' if row['done'] else ''}">
+                                    <dt t-esc="row['label']"/>
+                                    <dd t-esc="row['value']"/>
+                                </div>
+                            </dl>
+                        </section>
+                        <p class="c-tk-hint">Show this ticket at the gate, food counter and bar. Staff will scan it.</p>
+                    </t>
+                </t>
+                <div class="c-tk-band" aria-hidden="true"/>
+            </main>
+        </t>
+    </template>
+</odoo>

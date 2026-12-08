@@ -40,3 +40,4 @@ access_event_vote_category_manager,event.vote.category manager,model_event_vote_
 access_event_vote_user,event.vote user,model_event_vote,event.group_event_user,1,0,0,0
 access_event_vote_log_manager,event.vote.log manager,model_event_vote_log,event.group_event_manager,1,0,0,0
 access_ilri_screen_display_manager,ilri.screen.display manager,model_ilri_screen_display,event.group_event_manager,1,0,0,0
+access_ilri_scanner_device_manager,ilri.scanner.device manager,model_ilri_scanner_device,event.group_event_manager,1,0,0,0

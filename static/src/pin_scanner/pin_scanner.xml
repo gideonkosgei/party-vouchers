@@ -43,6 +43,9 @@
                         <button type="button" class="ilri-key" t-att-disabled="state.busy" t-on-click="() => this.press('0')">0</button>
                         <button type="button" class="ilri-key ilri-key-text" t-on-click="del" aria-label="Delete">⌫ Delete</button>
                     </div>
+                    <button type="button" class="ilri-pin-signout" t-att-disabled="state.busy" t-on-click="signOutDevice">
+                        Sign out of this device
+                    </button>
                 </div>
             </div>
 
@@ -81,6 +84,8 @@
                         <p t-if="!state.info.stations.length" class="ilri-m-line">No station is assigned to you. Ask an event manager.</p>
                     </main>
                     <footer class="ilri-m-foot">
+                        <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-cancel" t-att-disabled="state.busy"
+                                t-on-click="signOutDevice">Sign out of this device</button>
                         <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-main" t-on-click="() => this.lock()">
                             <i class="fa fa-lock" aria-hidden="true"/> Lock
                         </button>

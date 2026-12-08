@@ -1,17 +1,20 @@
 """/v/<token>: the link inside every QR code.
 
-A GET never changes anything (Outlook Safe Links, chat previews and similar bots open these links):
-- on a phone where a scanning staff member is signed in with a PIN (session cookie), it opens the scanner
-  app, which redeems the code with a JSON POST from JavaScript (bots do not run it);
-- for anyone else, a public status page: first name and last initial, the voucher and whether it is
-  still valid. No email or other personal details. Views are counted on the token, nothing else.
+A GET never changes anything (Outlook Safe Links, chat previews and similar bots open these links). What
+it shows, in this order:
+a) a scanner session is active on this phone: the scanner app, which redeems the code with a JSON POST from
+   JavaScript at that scanner's station (bots do not run it);
+b) no session, but this phone is a staff device of the event (DEVICE_COOKIE, set by a correct PIN): the PIN
+   keypad, then the same redeem flow;
+c) anyone else, i.e. every attendee's phone: the attendee's ticket page (never the PIN keypad, and no
+   staff sign-in link: staff open /voucher/scan/<event> directly);
+d) an unknown or replaced code: "This ticket link isn't valid."
 """
 from odoo import _, fields, http
 from odoo.http import request
 from odoo.tools.misc import format_datetime
 
-from odoo.addons.ilri_event_voucher.controllers.scanner_pin import (
-    SESSION_COOKIE, IlriScannerPin, _throttled)
+from odoo.addons.ilri_event_voucher.controllers.scanner_pin import IlriScannerPin, _throttled
 from odoo.addons.ilri_event_voucher.models.voucher_token import TOKEN_RE
 
 
@@ -31,38 +34,98 @@ class IlriQrLink(http.Controller):
         response.headers['X-Frame-Options'] = 'DENY'
         return response
 
-    def _had_session(self, event):
-        """A scanner of this event signed in on this browser before (now locked or idle)."""
-        cookie = request.httprequest.cookies.get(SESSION_COOKIE)
-        if not cookie:
-            return False
-        from odoo.addons.ilri_event_voucher.models.voucher_scanner import token_hash
-        return bool(request.env['ilri.voucher.scanner.session'].sudo().search_count(
-            [('token_hash', '=', token_hash(cookie)), ('scanner_id.event_id', '=', event.id)], limit=1))
-
     @http.route('/v/<string:token>', type='http', auth='public', methods=['GET'], sitemap=False)
-    def qr_link(self, token, staff=None, **kwargs):
+    def qr_link(self, token, **kwargs):
         ip = request.httprequest.remote_addr or ''
         if _throttled('v:' + ip):
             response = request.make_response(_("Too many requests. Wait a minute."), status=429)
             return self._headers(response)
         record = request.env['ilri.voucher.token']._ilri_find(token) if TOKEN_RE.match(token or '') else None
         event = record.event_id if record else None
-        if record and record.active and event:
-            pin = IlriScannerPin()
-            if not pin._closed(event) and (pin._session(event, touch=False) or staff or self._had_session(event)):
-                return self._headers(pin._render_page(event, pending={'token': record.token, 'kind': record.kind}))
-        if record:
-            record._ilri_count_view()
-        values = self._status(record)
-        response = request.render('ilri_event_voucher.qr_status_page', values)
-        return self._headers(response)
+        if not record or not record.active or not event:
+            return self._headers(request.render('ilri_event_voucher.ticket_page', {'state': 'invalid'}))
+        pin = IlriScannerPin()
+        if not pin._closed(event) and (pin._session(event, touch=False) or pin._device(event)):
+            return self._headers(pin._render_page(event, pending={'token': record.token, 'kind': record.kind}))
+        record._ilri_count_view()
+        return self._headers(request.render('ilri_event_voucher.ticket_page', self._ticket_values(record)))
+
+    # ------------------------------------------------------------ the attendee's ticket page
+
+    def _ticket_values(self, record):
+        """The attendee's own ticket: greeting, event, voting, and what is left on the ticket. Reads only."""
+        reg = record.registration_id.sudo()
+        event = reg.event_id
+        tz = event.date_tz or 'Africa/Nairobi'
+
+        def when(dt, pattern='HH:mm'):
+            return format_datetime(request.env, dt, tz=tz, dt_format=pattern) if dt else ''
+
+        venue = event._ilri_venue_short()
+        values = {
+            'state': 'ticket', 'first_name': (reg.name or '').split()[0] if (reg.name or '').split() else _("there"),
+            'event_line': ' · '.join(p for p in (event.name, when(event.date_begin, 'EEE d MMM'), venue) if p),
+        }
+        if reg.state not in ('open', 'done'):
+            return dict(values, state='cancelled' if reg.state == 'cancel' else 'unconfirmed')
+        scans = reg.ilri_redemption_ids.filtered(lambda r: r.state == 'valid')
+        checkin = scans.filtered(lambda r: r.kind == 'checkin').sorted('redeemed_at')[:1]
+        checked_at = checkin.redeemed_at or reg.checkin_datetime if reg.state == 'done' else False
+        meals = scans.filtered(lambda r: r.kind == 'meal').sorted('redeemed_at')
+        drinks_used = sum(r.quantity or 1 for r in scans.filtered(lambda r: r.kind == 'drinks'))
+        meal_allowance, drink_allowance = reg.meal_allowance, reg.drinks_allowance
+        if not meal_allowance:
+            meal = _("Not included")
+        elif len(meals) >= meal_allowance:
+            meal = _("Served %s", when(meals[-1:].redeemed_at))
+        elif meal_allowance == 1:
+            meal = _("Available")
+        else:
+            meal = _("%(left)s of %(total)s available", left=meal_allowance - len(meals), total=meal_allowance)
+        values['rows'] = [
+            {'label': _("Entry"), 'value': (_("Checked in %s", when(checked_at)) if checked_at else _("Checked in"))
+             if reg.state == 'done' else _("Not yet"), 'done': reg.state == 'done'},
+            {'label': _("Meal"), 'value': meal, 'done': bool(meal_allowance) and len(meals) >= meal_allowance},
+            {'label': _("Drinks"), 'value': _("Up to %(total)s · %(used)s served", total=drink_allowance,
+                                                used=drinks_used) if drink_allowance else _("Not included"),
+             'done': bool(drink_allowance) and drinks_used >= drink_allowance},
+        ]
+        values['voting'] = self._voting_values(reg, record, when)
+        return values
+
+    def _voting_values(self, reg, record, when):
+        """The VOTE NOW card: open categories (✓ once voted), or when voting opens; None: nothing to show."""
+        from odoo.addons.ilri_event_voucher.controllers.raffle_vote import IlriVote
+        admit = record if record.kind == 'admit' else request.env['ilri.voucher.token'].sudo().search(
+            [('registration_id', '=', reg.id), ('kind', '=', 'admit'), ('active', '=', True)], limit=1)
+        if not admit:
+            return None
+        categories = IlriVote()._categories(reg.event_id)
+        now = fields.Datetime.now()
+        phases = {cat.id: IlriVote._phone_phase(cat, now) for cat in categories}
+        open_cats = categories.filtered(lambda c: phases[c.id] == 'open')
+        if not open_cats:
+            upcoming = categories.filtered(lambda c: phases[c.id] == 'scheduled' and c.opens_at and c.opens_at > now)
+            first = min(upcoming.mapped('opens_at')) if upcoming else False
+            return {'open': False, 'opens': when(first)} if first else None
+        voted = set(request.env['event.vote'].sudo().search(
+            [('voter_registration_id', '=', reg.id), ('category_id', 'in', open_cats.ids)]).category_id.ids)
+        refusal = open_cats[0]._ilri_voter_refusal(reg)
+        return {
+            'open': True,
+            'categories': [{'name': c.name, 'voted': c.id in voted} for c in open_cats],
+            'all_voted': all(c.id in voted for c in open_cats),
+            'url': '/vote/%s' % admit.token,
+            'blocked': {'not_checked_in': _("Check in at the gate to vote"),
+                        'comp': _("Complimentary tickets can't vote"),
+                        'not_eligible': _("This ticket can't vote")}.get(refusal, ''),
+        }
 
     def _status(self, record):
         """What the public page shows. Never the email, the ticket number or anything else personal."""
         values = {'valid': False, 'name': '', 'kind': '', 'status': _("Not valid"), 'detail': '',
                   'event': '', 'token': record.token if record else '',
-                  'short_code': record.short_code if record else '', 'staff_url': '', 'vote_url': ''}
+                  'short_code': record.short_code if record else '', 'vote_url': ''}
         if not record:
             values['detail'] = _("This code is not a ticket or voucher.")
             return values
@@ -83,7 +146,6 @@ class IlriQrLink(http.Controller):
                      'all': _("Meal + drinks voucher")}[record.kind]
             + (' %s' % record.number if record.kind == 'drinks' and record.number else ''),
             'event': event.name or '',
-            'staff_url': '/v/%s?staff=1' % record.token,
         })
         if not record.active:
             values['detail'] = _("This code was replaced by a newer ticket.")

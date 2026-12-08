@@ -231,10 +231,9 @@ class TestQrLinkHttp(PinSetup, HttpCase):
     def test_get_changes_nothing(self):
         token = self.reg._ilri_token('drinks')
         before = self.snapshot()
-        for url in ('/v/' + token.token, '/v/' + token.token + '?staff=1'):
-            response = self.url_open(url)
-            self.assertEqual(response.status_code, 200)
-            self.assertIn('noindex', response.headers.get('X-Robots-Tag', ''))
+        response = self.url_open('/v/' + token.token)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('noindex', response.headers.get('X-Robots-Tag', ''))
         # even a browser with a scanner signed in: the GET only loads the page
         self.call('/login', pin=self.ann_pin)
         response = self.url_open('/v/' + token.token)
@@ -244,29 +243,27 @@ class TestQrLinkHttp(PinSetup, HttpCase):
         token.invalidate_recordset()
         self.assertEqual(token.view_count, 1, "only the guest's view is counted")
 
-    def test_guest_sees_status_only(self):
+    def test_guest_sees_their_ticket(self):
         token = self.reg._ilri_token('drinks')
         page = self.url_open('/v/' + token.token).text
-        self.assertIn('Amina W.', page)
-        self.assertIn('Valid · 2 drinks left', page)
-        self.assertIn('Show this to a staff member to redeem', page)
-        self.assertIn('Staff? Sign in with PIN', page)
+        self.assertIn('Hi <em>Amina</em>', page)
+        self.assertIn('Up to 2 · 0 served', page)
+        self.assertIn('Show this ticket at the gate, food counter and bar. Staff will scan it.', page)
         self.assertNotIn('amina@example.org', page)
-        self.assertNotIn('Wanjiru', page)
         self.assertNotIn('pin_scanner_boot', page)
+        self.assertNotIn('PIN', page, "no staff sign-in on an attendee's page")
         meal = self.reg._ilri_token('meal')
         self.env['ilri.voucher.redemption'].redeem(meal.token, None, self.food.id, source='camera')
-        self.assertIn('Meal already used at', self.url_open('/v/' + meal.token).text)
+        self.assertIn('Served ', self.url_open('/v/' + meal.token).text)
         self.reg.action_cancel()
-        self.assertIn('Cancelled', self.url_open('/v/' + token.token).text)
-        self.assertIn('Not valid', self.url_open('/v/AAAAAAAAAA').text)
+        self.assertIn('This ticket was cancelled', self.url_open('/v/' + token.token).text)
+        self.assertIn("This ticket link isn't valid", self.url_open('/v/AAAAAAAAAA').text)
 
     def test_revoked_link_not_valid(self):
         old = self.reg._ilri_token('drinks')
         self.reg.action_ilri_regenerate_tokens()
         page = self.url_open('/v/' + old.token).text
-        self.assertIn('Not valid', page)
-        self.assertIn('replaced', page)
+        self.assertIn("This ticket link isn't valid. Use the link in your latest ticket email.", page)
 
     def test_scanner_phone_redeems_once(self):
         self.patch(type(self.env['ilri.voucher.redemption']), '_ilri_duplicate_window', lambda self, event=None: 5)

@@ -7,9 +7,12 @@ JSON /voucher/scan/<event-slug>/station   {station_id}
 JSON /voucher/scan/<event-slug>/redeem    {code, check_in, device_time}
 JSON /voucher/scan/<event-slug>/undo      {redemption_id}
 JSON /voucher/scan/<event-slug>/lock
+JSON /voucher/scan/<event-slug>/forget    sign out of this device (ends the session, removes the device marker)
 
 The session is a random token kept server side (only its hash is stored) and sent back in an httpOnly
 cookie. It ends after the event's idle time, after 12 hours, on Lock, or when the scanner is disabled.
+A correct PIN also marks the phone as a staff device (DEVICE_COOKIE, see ilri.scanner.device): only then
+does a ticket QR opened on it (/v/<token>) show the PIN keypad when the session is locked.
 Every call checks the session and that its station is one of the scanner's; only redeem and undo run
 as superuser, with the scanner in the context so each scan records who made it, from where.
 """
@@ -30,6 +33,7 @@ from odoo.tools.misc import format_datetime
 _logger = logging.getLogger(__name__)
 
 SESSION_COOKIE = 'ilri_scan_session'
+DEVICE_COOKIE = 'ilri_scanner_device'
 BROWSER_COOKIE = 'ilri_scan_browser'
 # Path / and SameSite=Lax: a QR link opened from the phone's camera app (/v/<token>) is a top-level
 # navigation from another app, and must carry the session. Redeeming still needs a JSON POST from the page.
@@ -91,6 +95,21 @@ class IlriScannerPin(http.Controller):
         # earlier versions set the cookie on /voucher/scan, where it would shadow this one
         request.future_response.set_cookie(name, '', max_age=0, path=OLD_COOKIE_PATH, httponly=True,
                                            secure=secure, samesite='Lax')
+
+    def _device(self, event):
+        """This phone's valid staff-device marker for the event (empty: an attendee's phone, or signed out).
+        A marker cookie that no longer counts (signed out, scanner disabled, event over) is removed."""
+        token = request.httprequest.cookies.get(DEVICE_COOKIE)
+        device = request.env['ilri.scanner.device'].sudo()._ilri_find(token, event)
+        if token and not device and not request.env['ilri.scanner.device'].sudo().search_count(
+                [('token_hash', '=', self._hash(token)), ('event_id', '!=', event.id), ('revoked_at', '=', False)]):
+            self._set_cookie(DEVICE_COOKIE, '', 0)   # no longer a staff device for any event
+        return device
+
+    @staticmethod
+    def _hash(token):
+        from odoo.addons.ilri_event_voucher.models.voucher_scanner import token_hash
+        return token_hash(token)
 
     def _browser_key(self):
         key = request.httprequest.cookies.get(BROWSER_COOKIE)
@@ -250,6 +269,9 @@ class IlriScannerPin(http.Controller):
             stations if len(stations) == 1 else stations.browse()
         token = request.env['ilri.voucher.scanner.session'].sudo()._ilri_open(scanner, station, ip, ua)
         self._set_cookie(SESSION_COOKIE, token, 12 * 3600)
+        marker, expires = request.env['ilri.scanner.device'].sudo()._ilri_issue(
+            event, scanner, request.httprequest.cookies.get(DEVICE_COOKIE))
+        self._set_cookie(DEVICE_COOKIE, marker, max(60, int((expires - fields.Datetime.now()).total_seconds())))
         scanner.write({'last_used_datetime': fields.Datetime.now()})
         session = request.env['ilri.voucher.scanner.session'].sudo()._ilri_current(token)
         return dict(self._state(event, session), ok=True)
@@ -340,3 +362,20 @@ class IlriScannerPin(http.Controller):
             session.write({'ended_at': fields.Datetime.now(), 'end_reason': 'idle' if reason == 'idle' else 'lock'})
         # the cookie stays: it tells the next sign-in which scanner was here (for the per-scanner lock)
         return {'signed_in': False}
+
+    @http.route('/voucher/scan/<string:slug>/forget', type='json', auth='public', methods=['POST'])
+    def scanner_forget(self, slug):
+        """Sign out of this device: the session ends and the phone is no longer a staff device, so a
+        ticket QR opened on it shows the attendee's page again."""
+        event = self._event(slug)
+        if event:
+            session = self._session(event, touch=False)
+            if session:
+                session.write({'ended_at': fields.Datetime.now(), 'end_reason': 'sign_out'})
+            token = request.httprequest.cookies.get(DEVICE_COOKIE)
+            if token:
+                Device = request.env['ilri.scanner.device'].sudo()
+                Device._ilri_revoke(Device.search([('token_hash', '=', self._hash(token))]), 'sign_out')
+        for name in (SESSION_COOKIE, DEVICE_COOKIE):
+            self._set_cookie(name, '', 0)
+        return {'signed_in': False, 'signed_out': True}

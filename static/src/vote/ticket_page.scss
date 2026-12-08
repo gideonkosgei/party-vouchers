@@ -1,0 +1,92 @@
+// The attendee's ticket page (/v/<token> on a guest's phone): light celebration style, one screen.
+
+.c-tk {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    background: $c-bg;
+    color: $c-ink;
+    font-family: $c-sans;
+    font-variant-numeric: lining-nums;
+    -webkit-font-smoothing: antialiased;
+    p, h1, ul, dl, dd { margin: 0; }
+}
+body:has(.c-tk) { background: $c-bg; }
+.c-tk-head { flex: none; padding: 16px 18px 6px; img { display: block; height: 30px; width: auto; } }
+.c-tk-hello { flex: none; padding: 10px 18px 4px; }
+.c-tk-title {
+    font-family: $c-serif;
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1.05;
+    em { color: $c-maroon; font-style: italic; font-weight: 500; }
+}
+.c-tk-event { margin-top: 6px !important; font-size: 14px; color: $c-soft; }
+.c-tk-eyebrow { @include c-eyebrow; font-size: 11px; }
+
+// VOTE NOW
+.c-tk-vote {
+    flex: none;
+    margin: 14px 16px 0;
+    padding: 14px 16px 16px;
+    border: 1.5px solid $c-maroon;
+    border-radius: 14px;
+    background: #fff;
+    .c-tk-eyebrow { color: $c-maroon; }
+}
+.c-tk-cats {
+    list-style: none;
+    padding: 0;
+    margin-top: 8px !important;
+    li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-family: $c-serif; font-size: 20px; font-weight: 600; }
+    li.is-voted { color: $c-soft; }
+}
+.c-tk-voted { font-family: $c-sans; font-size: 13px; font-weight: 600; color: $c-maroon; white-space: nowrap; }
+.c-tk-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 50px;
+    margin-top: 12px;
+    border-radius: 12px;
+    background: $c-maroon;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    &:hover, &:focus { color: #fff; }
+    &:focus-visible { @include c-focus; }
+    &.is-disabled { background: $c-line; color: $c-muted; }
+}
+.c-tk-blocked { margin-top: 10px !important; font-size: 14px; font-weight: 600; }
+.c-tk-opens { flex: none; margin: 14px 18px 0 !important; font-size: 14px; color: $c-soft; }
+
+// Your ticket
+.c-tk-card {
+    flex: none;
+    margin: 14px 16px 0;
+    padding: 14px 16px 6px;
+    border: 1px solid $c-line;
+    border-radius: 14px;
+    background: #fff;
+}
+.c-tk-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid $c-line;
+    &:first-child { border-top: 0; }
+    dt { font-family: $c-serif; font-size: 20px; font-weight: 600; }
+    dd { font-size: 15px; font-weight: 600; text-align: right; }
+    &.is-done dd { color: $c-soft; font-weight: 500; }
+}
+.c-tk-rows { margin-top: 4px !important; }
+.c-tk-hint { flex: none; margin: 14px 18px 0 !important; font-size: 13px; line-height: 1.45; color: $c-soft; }
+.c-tk-state { flex: none; padding: 14px 18px 0; }
+.c-tk-text { margin-top: 10px !important; font-size: 15px; line-height: 1.5; color: $c-soft; }
+.c-tk-band { flex: none; margin-top: auto; @include c-band; }

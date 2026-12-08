@@ -80,6 +80,18 @@ class EventEvent(models.Model):
     ], 'Vouchers', default='one_qr', required=True,
         help="Combined: one voucher QR for meal and drinks. One QR: the admission QR also serves meals and "
              "drinks. The scanner's station says which is redeemed.")
+    def _ilri_venue_short(self):
+        """The venue in a few words for phone pages: the address's name (its street when it is the company's
+        own address: the company name never shows), else ''."""
+        self.ensure_one()
+        address = self.address_id.sudo()
+        if not address:
+            return ''
+        company = (self.company_id or self.env.company).partner_id
+        own = address == company or address.commercial_partner_id == company or \
+            (address.name or '').strip().lower() == (company.name or '').strip().lower()
+        return ((address.street or address.city) if own else address.name) or ''
+
     def _ilri_sheet_report(self):
         """The report for printing a batch of tickets: 6 per page with one QR, else one A4 page each."""
         self.ensure_one()

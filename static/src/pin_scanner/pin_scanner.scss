@@ -37,6 +37,7 @@ body.ilri-pin-body-page { font-family: $ilri-inter; -webkit-tap-highlight-color:
 }
 .ilri-pin-title { @include ilri-anton(40px); color: $ilri-white; margin: 0; text-align: center; }
 .ilri-pin-sub { margin: 8px 0 0; font-size: $ilri-fs-body; color: $ilri-grey-2; text-align: center; }
+.ilri-pin-signout { display: block; margin: 18px auto 0; padding: 6px 10px; border: 0; background: none; color: $ilri-grey-2; font-size: $ilri-fs-small; text-decoration: underline; cursor: pointer; }
 .ilri-pin-dots { display: flex; gap: 18px; margin: 30px 0 10px; }
 .ilri-pin-dot {
     width: 16px;

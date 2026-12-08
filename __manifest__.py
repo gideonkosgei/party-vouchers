@@ -1,6 +1,6 @@
 {
     'name': 'ILRI Event Voucher',
-    'version': '18.0.4.0.0',
+    'version': '18.0.4.1.0',
     'summary': 'ILRI Staff Party ticket, meal and drinks vouchers, and attendee import from CSV/Excel',
     'description': """
 Replaces the Events "Full Page Ticket" PDF with the ILRI Staff Party ticket
@@ -25,7 +25,7 @@ page for registration desk staff.
         'views/event_registration_views.xml',
         'views/redeem_templates.xml',
         'views/pin_scanner_templates.xml',
-        'views/qr_status_templates.xml',
+        'views/ticket_page_templates.xml',
         'views/website_templates.xml',
         'views/website_home.xml',
         'views/login_templates.xml',
@@ -81,6 +81,7 @@ page for registration desk staff.
         'ilri_event_voucher.assets_vote': [
             'ilri_event_voucher/static/src/celebration/celebration.scss',
             'ilri_event_voucher/static/src/vote/vote.scss',
+            'ilri_event_voucher/static/src/vote/ticket_page.scss',
             'ilri_event_voucher/static/src/vote/vote.js',
         ],
         'ilri_event_voucher.assets_screen': [
@@ -94,10 +95,6 @@ page for registration desk staff.
             'ilri_event_voucher/static/src/theme/ilri_theme.scss',
             'ilri_event_voucher/static/src/presenter/presenter.scss',
             'ilri_event_voucher/static/src/presenter/presenter.js',
-        ],
-        'ilri_event_voucher.assets_qr_status': [
-            'ilri_event_voucher/static/src/theme/tokens.scss',
-            'ilri_event_voucher/static/src/qr_status/qr_status.scss',
         ],
         'web.report_assets_common': [
             'ilri_event_voucher/static/src/scss/ilri_ticket.scss',

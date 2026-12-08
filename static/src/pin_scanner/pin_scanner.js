@@ -304,6 +304,24 @@ export class IlriPinScanner extends Component {
         }
     }
 
+    /** Not a staff phone any more: ends the session and removes the device marker, so a ticket QR opened
+     * on this phone shows the attendee's page instead of the PIN keypad. */
+    async signOutDevice() {
+        if (!window.confirm(_t("Sign out of this device? Ticket QR codes opened on this phone will show the guest's ticket page."))) {
+            return;
+        }
+        this.state.busy = true;
+        try {
+            await rpc(`${this.url}/forget`, {}, { silent: true });
+        } catch {
+            // the cookies are removed by the server; nothing else to do
+        } finally {
+            this.state.busy = false;
+        }
+        this.state.pending = null;
+        this.toLock(_t("Signed out of this device."));
+    }
+
     // ------------------------------------------------------------ station
 
     async pickStation(id) {
