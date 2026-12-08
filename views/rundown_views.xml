@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Show › Rundown: the evening's segments for the presenter (drag to reorder), and the presenter log -->
+
+    <record id="view_event_rundown_segment_list" model="ir.ui.view">
+        <field name="name">event.rundown.segment.list</field>
+        <field name="model">event.rundown.segment</field>
+        <field name="arch" type="xml">
+            <list string="Rundown" decoration-muted="state in ('done', 'skipped')" decoration-bf="state == 'live'">
+                <field name="sequence" widget="handle"/>
+                <field name="planned_time" widget="float_time" string="Time"/>
+                <field name="title"/>
+                <field name="type"/>
+                <field name="category_id" optional="show"/>
+                <field name="raffle_id" optional="show"/>
+                <field name="presenter_user_id" optional="show" widget="many2one_avatar_user"/>
+                <field name="mc_notes" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'live'"/>
+                <field name="event_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_event_rundown_segment_form" model="ir.ui.view">
+        <field name="name">event.rundown.segment.form</field>
+        <field name="model">event.rundown.segment</field>
+        <field name="arch" type="xml">
+            <form string="Segment">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,live,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="title"/>
+                        <h1><field name="title" placeholder="e.g. Best dressed"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="event_id" readonly="id"/>
+                            <field name="type"/>
+                            <field name="planned_time" widget="float_time" string="Time"/>
+                            <field name="presenter_user_id" widget="many2one_avatar_user"/>
+                        </group>
+                        <group>
+                            <field name="category_id" invisible="type != 'vote_category'"
+                                   required="type == 'vote_category'"/>
+                            <field name="raffle_id" invisible="type != 'raffle'" required="type == 'raffle'"/>
+                            <field name="line" invisible="type not in ('title_card', 'announcement', 'custom')"/>
+                            <field name="scenes" invisible="type != 'scene_loop'"
+                                   help="Comma-separated scene keys: idle, programme, photos, collage, numbers, thanks, greetings, cultures, poll, milestones, prizes, spotlight."/>
+                            <field name="interval" invisible="type != 'scene_loop'"/>
+                        </group>
+                    </group>
+                    <field name="mc_notes" placeholder="Notes for the MC: names to pronounce, cues, reminders…"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ilri_presenter_log_list" model="ir.ui.view">
+        <field name="name">ilri.presenter.log.list</field>
+        <field name="model">ilri.presenter.log</field>
+        <field name="arch" type="xml">
+            <list string="Presenter log" create="0" edit="0" delete="0">
+                <field name="create_date" string="When"/>
+                <field name="kind"/>
+                <field name="from_user_id"/>
+                <field name="from_device" optional="show"/>
+                <field name="to_user_id"/>
+                <field name="to_device" optional="show"/>
+                <field name="segment_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_server_ilri_show_rundown" model="ir.actions.server">
+        <field name="name">Rundown</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('rundown')</field>
+    </record>
+    <record id="action_server_ilri_show_presenter_log" model="ir.actions.server">
+        <field name="name">Presenter log</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('presenter_log')</field>
+    </record>
+
+    <menuitem id="menu_ilri_show_rundown" name="Rundown" parent="menu_ilri_show_root" sequence="4"
+              action="action_server_ilri_show_rundown" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_presenter_log" name="Presenter log" parent="menu_ilri_show_root" sequence="20"
+              action="action_server_ilri_show_presenter_log" groups="event.group_event_manager"/>
+</odoo>

@@ -17,6 +17,7 @@ from odoo.http import content_disposition, request
 from odoo.tools import consteq
 
 from odoo.addons.ilri_event_voucher.controllers.qr_link import opens_in, public_name
+from odoo.addons.ilri_event_voucher.models.presenter_control import device_name
 from odoo.addons.ilri_event_voucher.models.vote import REFUSALS
 from odoo.addons.ilri_event_voucher.models.voucher_token import TOKEN_RE
 
@@ -306,18 +307,25 @@ class IlriVote(http.Controller):
             'event': event, 'config_json': json.dumps(config)}))
 
     @http.route('/event/<string:slug>/present/state', type='json', auth='user', methods=['POST'], sitemap=False)
-    def present_state(self, slug, kind=None, id=None, **kwargs):
+    def present_state(self, slug, kind=None, id=None, session=None, **kwargs):
         event = self._presenter_event(slug)
         if not event:
             return {'error': 'not_found'}
-        return event.ilri_present_state(kind, id)
+        return event.ilri_present_state(kind, id, session=session, device=self._device())
 
     @http.route('/event/<string:slug>/present/action', type='json', auth='user', methods=['POST'], sitemap=False)
-    def present_action(self, slug, action=None, kind=None, id=None, value=None, **kwargs):
+    def present_action(self, slug, action=None, kind=None, id=None, value=None, session=None, confirm=False,
+                       **kwargs):
+        """Every command carries the page's session key: only the driving session's commands go through."""
         event = self._presenter_event(slug)
         if not event:
             return {'error': 'not_found'}
-        return event.ilri_present_action(action, kind, id, value=value)
+        return event.ilri_present_action(action, kind, id, value=value, session=session, device=self._device(),
+                                         confirm=bool(confirm))
+
+    @staticmethod
+    def _device():
+        return device_name(request.httprequest.headers.get('User-Agent'))
 
     # ------------------------------------------------------------ exports
 

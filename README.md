@@ -536,28 +536,61 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
 ### Presenter (`/event/<slug>/present`)
 
 - Opens from Show › Presenter or any *Present* button, on a laptop or a phone. Event managers only.
-  `?kind=vote|raffle&id=…` opens it at that item, `?kind=service&id=0` at the long service awards.
-- Header: a link back to the dashboard, the event name, *Big screen connected · n displays* (screens that checked in the last 10 seconds) and
-  *LIVE ON SCREEN*. Left: a live preview of exactly what the screen shows. Right: the steps.
-  - Vote: Title card → Meet the nominees (display order, no scores) → Nominee spotlight (one
-    nominee at a time, every 8 seconds or on *Next nominee*) → Reveal 3rd → Reveal 2nd → Reveal
-    winner (name, ticket, % of votes) → Full results. Places with no votes are skipped. Reaching
-    *Reveal winner* marks the category *Presented*.
-  - Long service awards: see [below](#long-service-awards).
-  - **Next during an animation finishes it first** (the screen jumps to the end state); the next
-    press moves on. Animations always play from where they should be, also on a screen that
-    reloads mid-way.
-  - **Calm mode** (switch in the header): every scene uses short 0.3 s fades instead of the
-    movement, on every screen.
-  - Raffle: Title card → Shuffle & draw → Winner → Next prize; **Redraw (absent)** at the winner.
-    The draw happens on the server when *Shuffle & draw* is pressed; the shuffle on screen is only
-    a show, and plays once per draw.
-  - **◀ Back**, **Next ▶ <step>**, **Blank screen** (logo and band only). *Up next* lists ready
-    raffles (*Draw & show*), open categories (*Show live results*), closed ones (*Present*) and the
-    home screen.
-- The server stores what the screen shows (item and step); screens follow within 1–2 seconds.
-- **One presenter at a time:** a second manager sees *Taking control from <name>?* and must take
-  control. Control frees itself 30 seconds after the presenter's page closes.
+  `?kind=vote|raffle&id=…` (or `?kind=service&id=0`) opens it with that item's segment previewed.
+- The page answers two questions: **what is on the big screen now** (a live preview with a *● LIVE*
+  badge) and **what happens when I press Next** (a dashed thumbnail of the next step and one big
+  button that names it: *Next: Meet the nominees ▶*, with what else it does underneath: *voting
+  stays open*, *this closes voting*, *draws the winner now*, *ends this segment*).
+- **The rundown** (left; Show › Rundown in the back office): the evening as segments, each with a
+  time, a title, a one-line summary (*Step 1 of 8 · Voting begins*, *4 prizes*, *4 tiers · 31
+  honourees*) and its presenter's initials. Done segments are struck through, the live one is black
+  with a dot per step. Types: scene loop (scenes and seconds), title card / announcement / custom
+  (a title and a line), voting (a category), raffle, long service awards, winners (every presented
+  category's results).
+  - Made the first time the presenter opens, from the programme, the vote categories, the raffles
+    and the long service awards in time order, with a *Welcome loop* between them. Change it at will:
+    **+ Add segment**, **Edit**, drag to reorder, notes; Show › Rundown has the same in a list.
+  - Click a segment to preview its steps; the big screen changes only after **Go to this segment**
+    (tap twice).
+- **Next** does exactly one step: voting — *Voting begins* (opens voting) → *Close voting* → Meet the
+  nominees → Nominee spotlight → 3rd → 2nd → Reveal winner → Full results (the reveal steps that
+  apply); raffle — per prize: title → draw → winner; long service — see [below](#long-service-awards).
+  Next during an animation or the nominee spotlight first finishes it or moves to the next nominee.
+  At the end of a segment Next starts the next one. Tap a step of the live segment to jump there
+  (like Back, never a side effect).
+  - **Steps with a side effect confirm in the button**: *Tap again to draw* for 3 seconds (opening or
+    closing voting, drawing, revealing the winner, going to a segment).
+  - **◀ Back** and **Restart step** never repeat a side effect (no second draw, voting stays closed).
+    **Skip segment** marks it skipped; Next starts the following one.
+  - **Undo last step** for 10 seconds after a step without a side effect.
+  - Keys (and presentation clickers): → PageDown Space = Next, ← PageUp = Back, **B** = Blank,
+    **F** = Freeze.
+- **Notes for the MC** under the buttons: the segment's notes, editable by every manager.
+- Right: **Quick actions** — *Blank* (logo only), *Announce* (a title and a line), *Photo loop*
+  (photos, collage, thanks), *Freeze* (the rotation holds; Next waits until *Unfreeze*). After any of
+  them **Back to where we were** puts the screen back exactly as it was. The **context card** of the
+  live segment: *Voting closes in* with **+5 min** and **Close now**; *Prize n of N* with **Redraw
+  (absent)**; the honouree on screen with **Mark absent**. *n items waiting · Review* opens the
+  approvals in a side drawer. **In the presenter**: everyone with the page open, their device, and
+  *Driving* / *Following*. *More controls* keeps the scene tiles, the rotation, Calm mode and polls.
+- **Several presenters, one driver.** Every open page (each tab, each device) is a session; exactly
+  one drives, stored on the server. The others follow: the same preview and *Coming up*, a dashed
+  notice (*<Name> is presenting. You'll see every change live. Your segment: <title · time>.*) and
+  every control disabled. The server refuses any command that doesn't come from the driving
+  session, even from the same person on another device. Control changes hands by:
+  - **Hand over ▾** (driver): pick a follower; they get *<Name> wants to hand over to you · Accept*.
+  - **Ask to present** (follower): the driver gets *Allow* / *Not now*.
+  - **Hand over to <owner> for <segment>** (driver): when the coming segment has a presenter who
+    has the page open.
+  - **Take over now** (follower, emergency, after a confirmation): at once; the previous driver is
+    told who took over.
+  - When the driver's page stops responding for 20 seconds the others see *Presenter disconnected ·
+    Take over*. Nobody takes over silently (after ten minutes the next page to open drives).
+  - Every handover and takeover is in Show › Presenter log.
+- On a phone (up to 767px wide): the preview, the big Next button, Back + Blank, notes folded, and
+  the rundown in a bottom sheet (*Rundown ▴*). No sideways scrolling; buttons are at least 48px.
+- The server stores what the screen shows (segment, item and step); the preview and the big screen
+  render that same state and follow within 1–2 seconds.
 - **The screen never receives unrevealed results:** each step sends only what it shows (no winner,
   votes or percentages before *Reveal winner*; live standings only while voting is open).
 
@@ -613,11 +646,11 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
     screen, not in the totals or the closing names.
   - *Import from spreadsheet*: an `.xlsx` with the columns name, email or ticket, position, department, start
     year, tier, tribute, consent. Unknown tiers are created; longer tributes are cut to 160.
-- **Presenting:** *Long service awards* in the presenter's *Up next*. Steps: Title → for each tier:
+- **Presenting:** the *Long service awards* segment of the rundown. Steps: Title → for each tier:
   the tier intro, each honoree's spotlight, all of the tier together → the top honoree (if set) →
-  Closing (total years, every name). *◀ Back* / *Next ▶*, jump to any tier or honoree, and
-  *Spotlights move on by themselves* (off by default) to move through a tier's spotlights by itself.
-- **Absent** on an honoree: the screen adds *Receiving on their behalf: <name>* if a name is given.
+  Closing (total years, every name). *◀ Back* / *Next ▶*; tap any step of the live segment to jump there.
+  *Spotlights move on by themselves* (off by default) moves through a tier's spotlights by itself.
+- **Mark absent** (the presenter's context card, or the honoree's form): the screen adds *Receiving on their behalf: <name>* if a name is given.
 - Tier leads (the first honoree of each tier) and the top honoree are in bold in the closing names.
 
 ### Exports and data

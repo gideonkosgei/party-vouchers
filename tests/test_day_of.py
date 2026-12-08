@@ -295,18 +295,20 @@ class TestPresenter(DayOfCase):
         self.ev.ilri_present_action('present', 'vote', category.id)
         other = self.event.with_user(self.manager2)
         state = other.ilri_present_state('vote', category.id)
-        self.assertEqual(state['control'], {'mine': False, 'holder': self.manager.name})
+        self.assertEqual((state['control']['mine'], state['control']['holder']), (False, self.manager.name))
         with self.assertRaisesRegex(UserError, 'is presenting'):
             other.ilri_present_action('next', 'vote', category.id)
         self.assertEqual(self._payload()['vote']['step'], 'title')
         state = other.ilri_present_action('take', 'vote', category.id)
-        self.assertEqual(state['control'], {'mine': True, 'holder': 'Second Manager'})
+        self.assertEqual((state['control']['mine'], state['control']['holder']), (True, 'Second Manager'))
         other.ilri_present_action('next', 'vote', category.id)
         self.assertEqual(self._payload()['vote']['step'], 'finalists')
         self.assertFalse(self.ev.ilri_present_state('vote', category.id)['control']['mine'])
-        # control is free again once the holder stopped polling for 30 s
-        self.event.sudo().ilri_presenter_seen = fields.Datetime.now() - timedelta(seconds=31)
-        self.assertTrue(self.ev.ilri_present_state('vote', category.id)['control']['mine'])
+        # the holder stopped polling for 20 s: the others are asked to take over (never silently)
+        self.event.sudo().ilri_presenter_seen = fields.Datetime.now() - timedelta(seconds=21)
+        control = self.ev.ilri_present_state('vote', category.id)['control']
+        self.assertEqual((control['mine'], control['disconnected']), (False, True))
+        self.assertTrue(self.ev.ilri_present_action('takeover', 'vote', category.id)['control']['mine'])
         with self.assertRaises(AccessError):
             self.event.with_user(self.user).ilri_present_state()
 

@@ -75,7 +75,7 @@ class EventEvent(models.Model):
     @api.model
     def _ilri_show(self, target):
         """The action of a Show menu entry for the current event, or the picker when there is none."""
-        if target == 'presenter' or target.startswith('awards'):
+        if target in ('presenter', 'rundown', 'presenter_log') or target.startswith('awards'):
             self._ilri_check_presenter()
         elif not self.env.user.has_group('event.group_event_user'):
             raise AccessError(_("Only event staff can open the big screen."))
@@ -100,6 +100,10 @@ class EventEvent(models.Model):
             return self.action_ilri_service_tiers()
         if target == 'settings':
             return self.action_ilri_screen_settings()
+        if target == 'rundown':
+            return self.action_ilri_rundown()
+        if target == 'presenter_log':
+            return self.action_ilri_presenter_log()
         if target in CONTENT_TARGETS:
             return self.action_ilri_screen_content(CONTENT_TARGETS[target])
         raise UserError(_("Unknown entry."))

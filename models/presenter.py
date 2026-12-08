@@ -11,7 +11,8 @@ The big screen shows exactly one thing, stored on the event as ilri_screen_state
 
 The screen's payload is built from the step: a step only sends what it reveals, so the winner of a
 category never reaches the screen (or its network traffic) before the "Reveal winner" step.
-One manager controls the presenter at a time; another one takes control explicitly.
+One presenter session drives at a time; the others follow (presenter_control.py). The evening runs as a
+rundown of segments (rundown.py): Next does exactly one step.
 """
 import base64
 import secrets
@@ -71,7 +72,6 @@ def meet_duration(count):
     350 ms apart, the last card's photo settling (0.9 s), the gold underline (0.8 s). Keep in line with
     screen.scss (.s-meet)."""
     return 0.9 + 0.35 * max(count - 1, 0) + 0.9 + 0.8
-CONTROL_TIMEOUT = 30      # seconds without a presenter poll: control is free again
 DISPLAY_WINDOW = 10       # a display polled in the last 10 s counts as connected
 
 
@@ -189,37 +189,6 @@ class EventEvent(models.Model):
             if parsed['kind'] == 'raffle' and parsed['id'] == raffle.id:
                 event._ilri_screen_set('raffle', raffle.id, 'draw', draw.id)
 
-    # ------------------------------------------------------------ control
-
-    def _ilri_presenter_holder(self):
-        """The manager presenting right now (polled in the last 30 s), or an empty recordset."""
-        self.ensure_one()
-        event = self.sudo()
-        if event.ilri_presenter_id and event.ilri_presenter_seen and \
-                event.ilri_presenter_seen >= fields.Datetime.now() - timedelta(seconds=CONTROL_TIMEOUT):
-            return event.ilri_presenter_id
-        return self.env['res.users']
-
-    def _ilri_presenter_touch(self, take=False):
-        """Keep control (heartbeat), take it when it is free, or take it over when take=True. Returns
-        whether the current user controls the presenter."""
-        self.ensure_one()
-        self._ilri_check_manager()
-        holder = self._ilri_presenter_holder()
-        user = self.env.user
-        if holder and holder != user and not take:
-            return False
-        now = fields.Datetime.now()
-        event = self.sudo()
-        if event.ilri_presenter_id != user or not event.ilri_presenter_seen or \
-                event.ilri_presenter_seen < now - timedelta(seconds=5):
-            event.write({'ilri_presenter_id': user.id, 'ilri_presenter_seen': now})
-        return True
-
-    def _ilri_presenter_require(self):
-        if not self._ilri_presenter_touch():
-            raise UserError(_("%s is presenting. Take control first.", self._ilri_presenter_holder().name))
-
     # ------------------------------------------------------------ steps
 
     def _ilri_vote_steps(self, category):
@@ -302,25 +271,49 @@ class EventEvent(models.Model):
 
     # ------------------------------------------------------------ presenter actions
 
-    def ilri_present_action(self, action, kind=None, record_id=None, take=False, value=None):
-        """Item steps: next, back, redraw, live (vote), present, draw (raffle: draw & show).
+    RUNDOWN_ACTIONS = ('step_next', 'step_back', 'step_restart', 'segment_skip', 'segment_go', 'undo', 'freeze',
+                       'unfreeze', 'photo_loop', 'back_to', 'vote_extend', 'vote_close', 'raffle_redraw',
+                       'service_absent', 'service_auto', 'step_jump')
+    CONTROL_ACTIONS = ('take', 'handover_offer', 'handover_owner', 'handover_accept', 'handover_decline', 'ask',
+                       'allow', 'deny', 'emergency', 'takeover', 'notice_ok')
+    EDIT_ACTIONS = ('segment_save', 'segment_order', 'segment_delete', 'segment_notes', 'rundown_reset')
+
+    def ilri_present_action(self, action, kind=None, record_id=None, take=False, value=None, session=None,
+                            device=None, confirm=False):
+        """Rundown (driver): step_next (confirm: the second tap of a step with a side effect), step_back,
+        step_restart, segment_skip, segment_go (record_id: the segment), undo, freeze, unfreeze, photo_loop,
+        back_to (back to where we were), vote_extend, vote_close, raffle_redraw (confirm), service_absent.
+        Item steps (kind vote, raffle, service): next, back, redraw, live, present, draw.
         Screen: blank, idle, show (value: a scene), scene_next, scene_prev, pause, resume, rotation (value:
-        auto, interval, scenes), announce (value: title, line). Polls (kind 'poll'): poll_open, poll_close,
-        poll_show. Approval (kind 'post'): approve, hide (no control needed). take: take control."""
+        auto, interval, scenes), calm, announce (value: title, line). Polls (kind 'poll'): poll_open,
+        poll_close, poll_show.
+        Any manager: approve, hide (kind 'post'); segment_save, segment_order, segment_delete, segment_notes,
+        rundown_reset (the rundown); the control actions (presenter_control.py).
+        session: the presenter page's session key: only the driving session's commands go through."""
         self.ensure_one()
         self._ilri_check_manager()
-        if action == 'take':
-            self._ilri_presenter_touch(take=True)
-            return self.ilri_present_state(kind, record_id)
+        if action in self.CONTROL_ACTIONS:
+            if action == 'take':
+                self._ilri_presenter_touch(take=True, session=session, device=device)
+            else:
+                self._ilri_control_action(action, session, value)
+            return self.ilri_present_state(kind, record_id, session=session, device=device)
         if action in ('approve', 'hide'):
             post = self.env['event.screen.post'].browse(int(record_id or 0)).exists()
             if not post or post.event_id != self:
                 raise UserError(_("This post belongs to another event."))
             post.action_approve() if action == 'approve' else post.action_hide()
-            return self.ilri_present_state(None, None)
-        self._ilri_presenter_require()
+            return self.ilri_present_state(None, None, session=session, device=device)
+        if action in self.EDIT_ACTIONS:
+            self._ilri_rundown_edit(action, record_id, value)
+            return self.ilri_present_state(kind, record_id if kind else None, session=session, device=device)
+        self._ilri_presenter_require(session=session, device=device)
+        if action in self.RUNDOWN_ACTIONS:
+            self._ilri_rundown_action(action, record_id, value, confirm)
+            return self.ilri_present_state(None, None, session=session, device=device)
         value = value or {}
         if action == 'blank':
+            self._ilri_interrupt()
             self._ilri_screen_set('blank')
         elif action == 'idle':
             self._ilri_screen_show_scene('idle')
@@ -345,6 +338,7 @@ class EventEvent(models.Model):
             title = (value.get('title') or '').strip()[:80]
             if not title:
                 raise UserError(_("Type the announcement's title."))
+            self._ilri_interrupt()
             self.sudo().write({'ilri_screen_announce_title': title,
                                'ilri_screen_announce_line': (value.get('line') or '').strip()[:160]})
             self._ilri_screen_set('announce')
@@ -369,7 +363,7 @@ class EventEvent(models.Model):
             self._ilri_present_raffle(action, self._ilri_item('raffle', record_id).sudo(False))
         else:
             raise UserError(_("Unknown action."))
-        return self.ilri_present_state(kind, record_id)
+        return self.ilri_present_state(kind, record_id, session=session, device=device)
 
     def _ilri_present_vote(self, action, category):
         screen = self._ilri_screen_parse()
@@ -463,13 +457,14 @@ class EventEvent(models.Model):
 
     # ------------------------------------------------------------ presenter state
 
-    def ilri_present_state(self, kind=None, record_id=None):
-        """Everything the presenter page shows; also its heartbeat (keeps control)."""
+    def ilri_present_state(self, kind=None, record_id=None, session=None, device=None):
+        """Everything the presenter page shows; also its heartbeat (the session is seen; the driver keeps
+        control)."""
         self.ensure_one()
         self._ilri_check_manager()
-        mine = self._ilri_presenter_touch()
-        holder = self._ilri_presenter_holder()
+        mine = self._ilri_presenter_touch(session=session, device=device)
         now = fields.Datetime.now()
+        self._ilri_rundown_ensure()
         if mine and not self.sudo().ilri_screen_anchor:
             self.sudo().ilri_screen_anchor = now     # the rotation's clock starts with the first presenter
         screen = self._ilri_screen_now(now)
@@ -484,8 +479,20 @@ class EventEvent(models.Model):
             except UserError:
                 item = False
         event = self.sudo()
-        return {
-            'control': {'mine': mine, 'holder': holder.name if holder else ''},
+        control = self._ilri_control_state(session)
+        return dict(control, **{
+            'rundown': self._ilri_rundown_rows(),
+            'live_segment': event.ilri_live_segment_id.id or False,
+            'next': self._ilri_next_move(),
+            'context': self._ilri_context_card(),
+            'frozen': event.ilri_screen_frozen,
+            'undo': (lambda u: {'seconds': u['seconds'], 'label': u.get('label') or ''} if u else False)(
+                self._ilri_undo_state()),
+            'back': bool(event.ilri_screen_back),
+            'owner_handover': self._ilri_owner_handover() if mine else False,
+            'can_edit': self.env.user.has_group('event.group_event_manager'),
+            'my_segment': self._ilri_my_segment(),
+            'options': self._ilri_rundown_options(),
             'displays': self.env['ilri.screen.display']._ilri_count(self),
             'screen': dict(screen, started=False, live=screen['kind'] != 'blank',
                            label=self._ilri_screen_label(screen),
@@ -502,7 +509,7 @@ class EventEvent(models.Model):
             'calm': event.ilri_screen_calm,
             'approvals': event._ilri_approval_queue(),
             'seq': event.ilri_screen_seq,
-        }
+        })
 
     def _ilri_screen_label(self, screen):
         if screen['kind'] == 'idle':

@@ -24,3 +24,5 @@ from . import vote_nominee
 from . import long_service
 from . import screen_sample
 from . import show
+from . import rundown
+from . import presenter_control

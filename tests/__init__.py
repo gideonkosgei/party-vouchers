@@ -25,3 +25,5 @@ from . import test_nominee_photos
 from . import test_long_service
 from . import test_sample_content
 from . import test_show
+from . import test_presenter_drivers
+from . import test_presenter_ui

@@ -62,3 +62,7 @@ access_event_service_tier_manager,event.service.tier manager,model_event_service
 access_event_service_honoree_manager,event.service.honoree manager,model_event_service_honoree,event.group_event_manager,1,1,1,1
 access_event_service_import_manager,event.service.import manager,model_event_service_import,event.group_event_manager,1,1,1,1
 access_ilri_show_picker_user,ilri.show.picker user,model_ilri_show_picker,event.group_event_user,1,1,1,1
+access_event_rundown_segment_manager,event.rundown.segment manager,model_event_rundown_segment,event.group_event_manager,1,1,1,1
+access_event_rundown_segment_user,event.rundown.segment user,model_event_rundown_segment,event.group_event_user,1,0,0,0
+access_ilri_presenter_session_manager,ilri.presenter.session manager,model_ilri_presenter_session,event.group_event_manager,1,0,0,0
+access_ilri_presenter_log_manager,ilri.presenter.log manager,model_ilri_presenter_log,event.group_event_manager,1,0,0,0
