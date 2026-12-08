@@ -28,7 +28,71 @@
         }
         setTimeout(poll, POLL_MS);
     }
+    // "Voting opens in 12 min": counts down every second (against the server's clock), reloads at zero
+    function countdowns() {
+        const items = document.querySelectorAll("[data-opens-ms]");
+        if (!items.length) {
+            return;
+        }
+        const first = items[0];
+        const skew = first.dataset.nowMs ? Number(first.dataset.nowMs) - Date.now() : 0;
+        function tick() {
+            let reload = false;
+            items.forEach((el) => {
+                const left = Number(el.dataset.opensMs) - (Date.now() + skew);
+                const out = el.querySelector(".c-countdown-value") || el;
+                if (left <= 0) {
+                    reload = true;
+                    out.textContent = "now";
+                    return;
+                }
+                const minutes = Math.ceil(left / 60000);
+                if (minutes >= 120) {
+                    out.textContent = "in " + Math.floor(minutes / 60) + " h";
+                } else if (left >= 60000) {
+                    out.textContent = "in " + minutes + " min";
+                } else {
+                    out.textContent = "in " + Math.ceil(left / 1000) + " s";
+                }
+            });
+            if (reload) {
+                setTimeout(() => window.location.reload(), 1500);
+                return;
+            }
+            setTimeout(tick, 1000);
+        }
+        tick();
+    }
+    // share pages: the chosen photo's name on the drop zone, and one submit only
+    function sharing() {
+        const form = document.querySelector(".c-share-form");
+        if (!form) {
+            return;
+        }
+        const file = form.querySelector("input[type=file]");
+        if (file) {
+            file.addEventListener("change", () => {
+                const label = file.closest(".c-share-file");
+                label.classList.toggle("has-file", Boolean(file.files.length));
+                label.querySelector("span").textContent = file.files.length ? file.files[0].name : "Take or choose a photo";
+            });
+        }
+        form.addEventListener("submit", (ev) => {
+            if (form.dataset.sent) {
+                ev.preventDefault();
+                return;
+            }
+            form.dataset.sent = "1";
+            const button = form.querySelector("button[type=submit]");
+            if (button) {
+                button.disabled = true;
+                button.textContent = "Sending…";
+            }
+        });
+    }
     function ready() {
+        countdowns();
+        sharing();
         watchPhase();
         const form = document.querySelector(".c-vote-form");
         if (!form) {

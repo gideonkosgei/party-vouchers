@@ -79,7 +79,7 @@ class IlriScannerPin(http.Controller):
         opens, closes = event._ilri_scanning_window()
         now = fields.Datetime.now()
         if opens and now < opens:
-            return _("Scanning opens on %s.", format_datetime(request.env, opens, tz=event.date_tz, dt_format='d MMM, HH:mm'))
+            return _("Scanning opens on %s.", format_datetime(request.env, opens, tz=event._ilri_tz(), dt_format='d MMM, HH:mm'))
         if (closes and now > closes) or not event.active:
             return _("Scanning for this event has closed.")
         return None
@@ -163,7 +163,7 @@ class IlriScannerPin(http.Controller):
         info = {
             'event': event._ilri_caption(),
             'event_name': event.name,
-            'tz': event.date_tz or 'UTC',
+            'tz': event._ilri_tz(),
             'idle_minutes': event.ilri_idle_lock_minutes or 2,
             'max_tries': event.ilri_pin_max_tries or 5,
             'signed_in': bool(session),
@@ -182,7 +182,7 @@ class IlriScannerPin(http.Controller):
     def _scan_env(self, session):
         ip, ua = self._client()
         return request.env['ilri.voucher.redemption'].sudo().with_context(
-            ilri_scanner_id=session.scanner_id.id, ilri_client_ip=ip, ilri_user_agent=ua, tz=session.event_id.date_tz)
+            ilri_scanner_id=session.scanner_id.id, ilri_client_ip=ip, ilri_user_agent=ua, tz=session.event_id._ilri_tz())
 
     # ------------------------------------------------------------ routes
 

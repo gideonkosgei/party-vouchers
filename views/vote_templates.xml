@@ -62,7 +62,8 @@
                                 <legend class="visually-hidden">Nominees</legend>
                                 <label t-foreach="nominees" t-as="n" class="c-vote-nominee">
                                     <input type="radio" name="nominee_id" t-att-value="n['id']" t-att-data-name="n['name']" required="required"/>
-                                    <span class="c-vote-avatar" aria-hidden="true" t-esc="n['initials']"/>
+                                    <span t-if="n['photo']" class="c-vote-avatar has-photo" aria-hidden="true"><img t-att-src="n['photo']" t-att-style="n['photo_style']" alt="" loading="lazy"/></span>
+                                    <span t-else="" class="c-vote-avatar" aria-hidden="true" t-esc="n['initials']"/>
                                     <span class="c-vote-name" t-esc="n['name']"/>
                                     <span class="c-vote-ticket">No. <t t-esc="n['ticket']"/></span>
                                 </label>
@@ -95,6 +96,8 @@
                             </t>
                             <t t-elif="state == 'scheduled'">
                                 <p class="c-vote-big">Voting opens <t t-esc="opens"/></p>
+                                <p t-if="countdown" class="c-countdown" t-att-data-opens-ms="countdown['opens_ms']" t-att-data-now-ms="countdown['now_ms']">
+                                    Opens <span class="c-countdown-value" t-esc="countdown['opens_in']"/></p>
                                 <p class="c-vote-text">Scan your ticket again then.</p>
                             </t>
                             <t t-elif="state in ('closed', 'presented')">
@@ -139,7 +142,8 @@
         </t>
     </template>
 
-    <!-- /event/<slug>/screen: the projector. A 1920×1080 stage scaled to the window; screen.js polls the state. -->
+    <!-- /event/<slug>/screen: the projector. A 960×540 stage scaled to the window; screen.js polls the state
+         every 2 s and draws the scene the server says (it carries only what the presenter revealed). -->
     <template id="screen_page" name="ILRI big screen">
         <t t-call="web.layout">
             <t t-set="html_data" t-value="{'lang': 'en'}"/>
@@ -147,19 +151,16 @@
             <t t-set="head">
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
                 <meta name="robots" content="noindex, nofollow"/>
+                <link rel="preload" href="/ilri_event_voucher/static/src/fonts/CormorantGaramond-SemiBold.ttf" as="font" type="font/ttf" crossorigin="anonymous"/>
+                <link rel="preload" href="/ilri_event_voucher/static/src/fonts/CormorantGaramond-MediumItalic.ttf" as="font" type="font/ttf" crossorigin="anonymous"/>
                 <t t-call-assets="ilri_event_voucher.assets_screen" t-js="false"/>
                 <t t-call-assets="ilri_event_voucher.assets_screen" t-css="false"/>
             </t>
             <div class="c-screen-viewport">
-                <div t-attf-class="c-screen #{'is-preview' if preview else ''}" id="c_screen" t-att-data-state-url="state_url"
-                     t-att-data-first="first_json" t-att-data-preview="'1' if preview else None">
-                    <header class="c-screen-head">
-                        <img src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo.png" alt="ILRI, a CGIAR Research Center"
-                             width="215" height="60"/>
-                        <span class="c-screen-motto" id="c_motto" t-esc="first['motto']"/>
-                    </header>
-                    <main class="c-screen-body" id="c_body" aria-live="polite"/>
-                    <div class="c-screen-band" aria-hidden="true"/>
+                <div class="s-stage" id="c_screen" t-att-data-state-url="state_url" t-att-data-first="first_json"
+                     t-att-data-image-url="image_url" t-att-data-key="key" t-att-data-preview="'1' if preview else None"
+                     aria-live="polite">
+                    <p class="s-ribbon" id="c_ribbon" hidden="hidden"/>
                 </div>
             </div>
         </t>

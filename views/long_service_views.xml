@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ tiers -->
+    <record id="view_event_service_tier_list" model="ir.ui.view">
+        <field name="name">event.service.tier.list</field>
+        <field name="model">event.service.tier</field>
+        <field name="arch" type="xml">
+            <list string="Long service tiers" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="event_id" column_invisible="context.get('default_event_id')"/>
+                <field name="name"/>
+                <field name="years"/>
+                <field name="headline" placeholder="Ten years with *ILRI*"/>
+                <field name="line"/>
+                <field name="honoree_count" string="Shown"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_event_service_tier_form" model="ir.ui.view">
+        <field name="name">event.service.tier.form</field>
+        <field name="model">event.service.tier</field>
+        <field name="arch" type="xml">
+            <form string="Long service tier">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="event_id"/>
+                            <field name="name"/>
+                            <field name="years"/>
+                        </group>
+                        <group>
+                            <field name="headline" placeholder="Ten years with *ILRI*"/>
+                            <field name="line"/>
+                        </group>
+                    </group>
+                    <field name="honoree_ids" context="{'default_tier_id': id}">
+                        <list>
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="position"/>
+                            <field name="department"/>
+                            <field name="years"/>
+                            <field name="consent_to_display"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ honorees -->
+    <record id="view_event_service_honoree_list" model="ir.ui.view">
+        <field name="name">event.service.honoree.list</field>
+        <field name="model">event.service.honoree</field>
+        <field name="arch" type="xml">
+            <list string="Long service honorees" decoration-muted="not consent_to_display">
+                <field name="sequence" widget="handle"/>
+                <field name="tier_id"/>
+                <field name="name"/>
+                <field name="position" optional="show"/>
+                <field name="department" optional="show"/>
+                <field name="start_year" optional="show" options="{'enable_formatting': false}"/>
+                <field name="years"/>
+                <field name="has_photo" optional="show"/>
+                <field name="is_top_honoree" optional="show"/>
+                <field name="consent_to_display" widget="boolean_toggle"/>
+                <field name="absent" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_event_service_honoree_form" model="ir.ui.view">
+        <field name="name">event.service.honoree.form</field>
+        <field name="model">event.service.honoree</field>
+        <field name="arch" type="xml">
+            <form string="Long service honoree">
+                <sheet>
+                    <div class="alert alert-warning" role="status" invisible="consent_to_display">
+                        Not shown anywhere until "Consent to display" is ticked.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="photo" widget="ilri_cropped_photo" string="Photo"/>
+                            <field name="photo_crop" invisible="1"/>
+                            <field name="photo_unique" invisible="1"/>
+                            <field name="tier_id"/>
+                            <field name="event_id" invisible="1"/>
+                            <field name="registration_id" options="{'no_create': True}"/>
+                            <field name="name"/>
+                            <field name="position"/>
+                            <field name="department"/>
+                        </group>
+                        <group>
+                            <field name="start_year" options="{'enable_formatting': false}"/>
+                            <field name="years"/>
+                            <field name="tribute" widget="text" placeholder="Up to 160 characters"/>
+                            <field name="is_top_honoree"/>
+                            <field name="consent_to_display"/>
+                            <field name="absent"/>
+                            <field name="on_behalf" invisible="not absent"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_event_service_honoree_search" model="ir.ui.view">
+        <field name="name">event.service.honoree.search</field>
+        <field name="model">event.service.honoree</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="tier_id"/>
+                <filter name="no_consent" string="No consent yet" domain="[('consent_to_display', '=', False)]"/>
+                <filter name="no_photo" string="Without photo" domain="[('photo_unique', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_tier" string="Tier" context="{'group_by': 'tier_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================ import -->
+    <record id="view_event_service_import_form" model="ir.ui.view">
+        <field name="name">event.service.import.form</field>
+        <field name="model">event.service.import</field>
+        <field name="arch" type="xml">
+            <form string="Import honorees">
+                <group invisible="result">
+                    <field name="event_id" options="{'no_create': True}"/>
+                    <field name="file" filename="file_name"/>
+                    <field name="file_name" invisible="1"/>
+                </group>
+                <p class="text-muted" invisible="result">Columns: name, email or ticket number, position, department,
+                    start year, tier, tribute (and consent: yes/no). Unknown tiers are created.</p>
+                <field name="result" invisible="not result" nolabel="1"/>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary" invisible="result"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_server_ilri_service_honorees" model="ir.actions.server">
+        <field name="name">Long service awards</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_service_awards()</field>
+    </record>
+    <record id="action_server_ilri_service_tiers" model="ir.actions.server">
+        <field name="name">Long service tiers</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_service_tiers()</field>
+    </record>
+    <record id="action_ilri_service_import" model="ir.actions.act_window">
+        <field name="name">Import honorees</field>
+        <field name="res_model">event.service.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_ilri_service" name="Long service awards" parent="menu_ilri_raffles_root" sequence="5"
+              groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_service_honorees" name="Honorees" parent="menu_ilri_service"
+              action="action_server_ilri_service_honorees" sequence="1"/>
+    <menuitem id="menu_ilri_service_tiers" name="Tiers" parent="menu_ilri_service"
+              action="action_server_ilri_service_tiers" sequence="2"/>
+    <menuitem id="menu_ilri_service_import" name="Import from spreadsheet" parent="menu_ilri_service"
+              action="action_ilri_service_import" sequence="3"/>
+</odoo>

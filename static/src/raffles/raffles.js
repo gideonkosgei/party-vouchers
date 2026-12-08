@@ -54,6 +54,120 @@ export class IlriAttendeePicker extends Component {
     }
 }
 
+// ------------------------------------------------------------ nominee photo: upload or camera, then crop
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+const PHOTO_MAX = 10 * 1024 * 1024;
+
+// the crop as CSS: the same focal point and zoom in every shape (circle, portrait card)
+export function cropStyle(crop) {
+    const c = crop || { x: 50, y: 50, zoom: 1 };
+    return "object-position:" + c.x + "% " + c.y + "%;transform:scale(" + c.zoom + ");transform-origin:" + c.x + "% " + c.y + "%";
+}
+
+export class IlriNomineePhotoDialog extends Component {
+    static template = "ilri_event_voucher.NomineePhotoDialog";
+    static components = { Dialog };
+    static props = ["eventId?", "name", "src?", "crop?", "onUse", "onRemove?", "close"];
+
+    setup() {
+        this.orm = useService("orm");
+        const crop = this.props.crop || {};
+        this.state = useState({
+            src: this.props.src || "", data: "", busy: false, error: "",
+            crop: { x: crop.x ?? 50, y: crop.y ?? 50, zoom: crop.zoom ?? 1 },
+        });
+        this.touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+        this.drag = null;
+        this.cropStyle = cropStyle;
+    }
+    get hasPhoto() {
+        return Boolean(this.state.src);
+    }
+    async onFile(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!file) {
+            return;
+        }
+        this.state.error = "";
+        const heic = /\.(heic|heif)$/i.test(file.name);
+        if (!PHOTO_TYPES.includes(file.type) && !heic) {
+            this.state.error = _t("Choose a JPG, PNG, WEBP or HEIC photo.");
+            return;
+        }
+        if (file.size > PHOTO_MAX) {
+            this.state.error = _t("This photo is larger than 10 MB.");
+            return;
+        }
+        this.state.busy = true;
+        try {
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+            // the server turns it upright, resizes it to 1200 px and strips EXIF (location included)
+            const result = await this.orm.call("event.event", "ilri_photo_prepare", [dataUrl.split(",")[1]]);
+            this.state.data = result.data;
+            this.state.src = "data:image/jpeg;base64," + result.data;
+            this.state.crop = { x: 50, y: 50, zoom: 1 };
+        } catch (error) {
+            this.state.error = (error && error.data && error.data.message) || _t("This photo could not be read.");
+        } finally {
+            this.state.busy = false;
+        }
+    }
+    onZoom(ev) {
+        this.state.crop.zoom = Number(ev.target.value);
+    }
+    onDown(ev) {
+        if (!this.hasPhoto) {
+            return;
+        }
+        ev.currentTarget.setPointerCapture(ev.pointerId);
+        const box = ev.currentTarget.getBoundingClientRect();
+        this.drag = { x: ev.clientX, y: ev.clientY, cx: this.state.crop.x, cy: this.state.crop.y, w: box.width, h: box.height };
+    }
+    onMove(ev) {
+        if (!this.drag) {
+            return;
+        }
+        const d = this.drag;
+        const z = this.state.crop.zoom;
+        const clamp = (v) => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10;
+        // dragging the picture right shows more of its left: the focal point moves left
+        this.state.crop.x = clamp(d.cx - ((ev.clientX - d.x) / d.w) * (100 / z));
+        this.state.crop.y = clamp(d.cy - ((ev.clientY - d.y) / d.h) * (100 / z));
+    }
+    onUp() {
+        this.drag = null;
+    }
+    onKey(ev) {
+        const moves = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] };
+        const move = moves[ev.key];
+        if (move) {
+            ev.preventDefault();
+            this.state.crop.x = Math.min(100, Math.max(0, this.state.crop.x + move[0]));
+            this.state.crop.y = Math.min(100, Math.max(0, this.state.crop.y + move[1]));
+        }
+    }
+    use() {
+        const values = { crop: { ...this.state.crop } };
+        if (this.state.data) {
+            values.data = this.state.data;
+        }
+        this.props.onUse(values, this.state.src);
+        this.props.close();
+    }
+    remove() {
+        if (this.props.onRemove) {
+            this.props.onRemove();
+        }
+        this.props.close();
+    }
+}
+
 // ------------------------------------------------------------ Add nominees (pick, open to everyone, import)
 export class IlriNomineesDialog extends Component {
     static template = "ilri_event_voucher.NomineesDialog";
@@ -64,7 +178,11 @@ export class IlriNomineesDialog extends Component {
         this.orm = useService("orm");
         const c = this.props.category;
         this.current = new Set(c.nominees.map((p) => p.id));
+        this.people = Object.fromEntries(c.nominees.map((p) => [p.id, p]));
+        this.cropStyle = cropStyle;
+        this.dialog = useService("dialog");
         this.state = useState({
+            photos: {}, // registration id: {data, crop, remove, src}: saved with the nominees
             mode: c.nominee_mode === "any_attendee" ? "any" : "pick",
             search: "", rows: [], count: 0, picked: {},
             importText: "", preview: null,
@@ -110,6 +228,33 @@ export class IlriNomineesDialog extends Component {
     get pickedCount() {
         return Object.keys(this.state.picked).length;
     }
+    isSelected(person) {
+        return this.isCurrent(person) || Boolean(this.state.picked[person.id]);
+    }
+    // the photo shown in a row's slot: one chosen in this dialog, else the saved one
+    photoOf(person) {
+        const pending = this.state.photos[person.id];
+        if (pending) {
+            return pending.remove ? null : { src: pending.src, crop: pending.crop };
+        }
+        const saved = this.people[person.id];
+        return saved && saved.photo_url ? { src: saved.photo_url, crop: saved.crop } : null;
+    }
+    editPhoto(person) {
+        const photo = this.photoOf(person);
+        this.dialog.add(IlriNomineePhotoDialog, {
+            eventId: this.props.eventId, name: person.name,
+            src: photo ? photo.src : "", crop: photo ? photo.crop : undefined,
+            onUse: (values, src) => {
+                const previous = this.state.photos[person.id];
+                // a re-crop of a photo chosen here keeps its data
+                this.state.photos[person.id] = { ...values, data: values.data || (previous && previous.data) || undefined, src };
+            },
+            onRemove: () => {
+                this.state.photos[person.id] = { remove: true };
+            },
+        });
+    }
     async previewImport() {
         this.state.preview = await this.orm.call("event.event", "ilri_nominee_import_preview", [[this.props.eventId], this.state.importText]);
     }
@@ -140,6 +285,13 @@ export class IlriNomineesDialog extends Component {
             nominees_checked_in: o.nominees_checked_in, allow_self_vote: o.allow_self_vote, show_photos: o.show_photos,
             finalist_count: o.finalists_on ? Number(o.finalist_count) || 0 : 0,
         };
+        const photos = {};
+        for (const [id, photo] of Object.entries(this.state.photos)) {
+            photos[id] = photo.remove ? { remove: true } : { data: photo.data, crop: photo.crop };
+        }
+        if (Object.keys(photos).length) {
+            values.photos = photos;
+        }
         if (!this.locked) {
             if (this.state.mode === "any") {
                 values.nominee_mode = "any_attendee";
@@ -219,6 +371,7 @@ export class IlriRaffles extends Component {
         this.orm = useService("orm");
         this.dialog = useService("dialog");
         this.notification = useService("notification");
+        this.cropStyle = cropStyle;
         this.state = useState({
             data: null,
             tab: this.props.action.params?.tab || "raffles",
@@ -448,6 +601,13 @@ export class IlriRaffles extends Component {
     }
     removeNominee(category, person) {
         return this.call("ilri_vote_nominee_remove", category.id, person.id);
+    }
+    nomineePhoto(category, person) {
+        this.dialog.add(IlriNomineePhotoDialog, {
+            eventId: this.d.event.id, name: person.name, src: person.photo_url || "", crop: person.crop,
+            onUse: (values) => this.call("ilri_vote_nominee_photo", category.id, person.id, values),
+            onRemove: () => this.call("ilri_vote_nominee_photo", category.id, person.id, { remove: true }),
+        });
     }
     schedule(category) {
         this.dialog.add(IlriScheduleDialog, {

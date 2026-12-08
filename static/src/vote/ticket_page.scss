@@ -90,3 +90,86 @@ body:has(.c-tk) { background: $c-bg; }
 .c-tk-state { flex: none; padding: 14px 18px 0; }
 .c-tk-text { margin-top: 10px !important; font-size: 15px; line-height: 1.5; color: $c-soft; }
 .c-tk-band { flex: none; margin-top: auto; @include c-band; }
+
+// sent confirmation, voting countdown
+.c-tk-sent { flex: none; margin: 12px 16px 0 !important; padding: 10px 14px; border-radius: 12px; background: #F3E9D6; font-size: 14px; font-weight: 600; }
+.c-tk-opens b { color: $c-maroon; font-weight: 700; }
+.c-countdown { margin-top: 8px !important; font-size: 18px; color: $c-soft; .c-countdown-value { color: $c-maroon; font-weight: 700; } }
+
+// On the big screen: the share buttons
+.c-tk-share { flex: none; margin: 14px 16px 0; padding: 14px 16px 16px; border: 1px solid $c-line; border-radius: 14px; background: #fff; }
+.c-tk-share-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.c-tk-share-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 6px 10px;
+    border: 1.5px solid $c-maroon;
+    border-radius: 12px;
+    color: $c-maroon;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    &:hover, &:focus { color: $c-maroon; background: #FBF3EE; }
+    &:focus-visible { @include c-focus; }
+    &.is-disabled { border-color: $c-line; color: $c-muted; background: transparent; }
+    &.is-done { border-color: $c-line; color: $c-soft; font-weight: 600; }
+}
+
+// the share pages
+.c-share-head { display: flex; align-items: center; justify-content: space-between; }
+.c-share-back { color: $c-ink; font-size: 15px; font-weight: 600; text-decoration: none; &:hover { color: $c-maroon; } }
+.c-share-error { margin: 10px 16px 0 !important; padding: 10px 14px; border: 1.5px solid $c-maroon; border-radius: 12px; color: $c-maroon; font-weight: 600; font-size: 14px; }
+.c-share-form *, .c-share-form *::before, .c-share-form *::after { box-sizing: border-box; }
+.c-share-form { display: flex; flex-direction: column; gap: 8px; margin: 14px 16px 0; }
+.c-share-label { margin-top: 6px; font-size: 14px; font-weight: 600; small { font-weight: 400; color: $c-soft; } }
+.c-share-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid $c-input-line;
+    border-radius: 12px;
+    background: #fff;
+    color: $c-ink;
+    font: inherit;
+    font-size: 16px;
+    resize: vertical;
+    &:focus { outline: none; border-color: $c-ink; }
+}
+.c-share-file {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    border: 1.5px dashed $c-maroon;
+    border-radius: 14px;
+    background: #fff;
+    color: $c-maroon;
+    font-weight: 700;
+    cursor: pointer;
+    input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    &:focus-within { @include c-focus; }
+}
+.c-share-file.has-file span { color: $c-ink; }
+.c-share-note { font-size: 13px; color: $c-soft; }
+.c-share-question { font-family: $c-serif; font-size: 26px; font-weight: 600; line-height: 1.15; }
+.c-share-options { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.c-share-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 50px;
+    padding: 0 14px;
+    border: 1.5px solid $c-input-line;
+    border-radius: 12px;
+    background: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    input { accent-color: $c-maroon; width: 18px; height: 18px; }
+    &:has(input:checked) { border-color: $c-maroon; }
+}
+.c-share-send { border: 0; width: 100%; cursor: pointer; }
+.c-share-done { margin: 14px 18px 0 !important; }

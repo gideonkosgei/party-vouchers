@@ -37,6 +37,9 @@ email attachment use the new design automatically.
 - Odoo 18 with `event`, `mail` and `website_event` (the Website app is installed with it).
 - Python packages in the Odoo venv: `openpyxl` (attendee import), `libsass` (the ticket stylesheet),
   `rl-renderPM` (QR images). Odoo's own requirements cover the rest.
+- Optional: `pillow-heif`, so iPhone HEIC photos can be uploaded (nominee and honoree photos,
+  attendee photos). Without it, HEIC uploads are refused with a message; JPG, PNG and WEBP work.
+- For the tests only: `websocket-client` (the browser tests of the big screen are skipped without it).
 - wkhtmltopdf **0.12.6.1 (with patched qt)**, the official build, not Ubuntu's `wkhtmltopdf` package:
   ```bash
   wget https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
@@ -202,6 +205,7 @@ sudo -u odoo /home/odoo/venv/odoo18/bin/python /home/odoo/odoo-18-community/odoo
      -c /home/odoo/conf/18.enterprise.conf -d party --no-http
 
 # Run the module's tests (on a throwaway database, never on party)
+# (the big screen browser tests need websocket-client in the venv and Chrome)
 odoo-bin -c <conf> -d test_ilri -i ilri_event_voucher --test-tags /ilri_event_voucher --stop-after-init
 ```
 
@@ -469,12 +473,20 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
 - **Add nominees** (the dashed *+ Add nominees* chip on the card):
   - *Pick attendees*: search by name, email or ticket number (`0318` or the printed code); a solid
     avatar means checked in, an outline one not yet.
+  - **+ Photo** next to each picked nominee (and on each nominee chip later): upload or take a
+    photo (JPG, PNG, WEBP or HEIC, up to 10 MB), then drag to place the face and zoom; the circle
+    and the portrait previews show what the screen will show. *Use photo* / *Remove photo*. The
+    photo is shrunk to 1200 px and its metadata (EXIF, GPS) removed. Managers only.
   - *Open to everyone*: voters search any attendee; optionally the top N (default 5) by votes are
     presented as finalists.
   - *Import list*: paste ticket numbers or emails, one per line; *Check the list* shows what matched
     and what did not before anything is added.
   - Options: *Nominees must be checked in* (default on), *Allow voting for yourself* (off), *Show
-    nominee photos* (the contact picture on the big screen, else initials).
+    nominee photos*. An uploaded photo always shows. Without one, and with this option on, the
+    screen uses the attendee's photo marked *Profile photo* in the approval queue, then the contact
+    picture; otherwise initials on sand.
+  - **Nominees** (Big screen content → Nominees) lists every nominee: the display order, a blurb
+    (up to 200 characters, shown in the spotlight) and the photo with its crop.
   - Nominees show as chips (✕ removes one). After the first vote the nominees and the mode are
     **locked** (*Nominees locked*); the display options can still change.
 - **Lifecycle** (the bar on each card): Set up → Open → Closed → Presented.
@@ -507,9 +519,16 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
   phone. Event managers only.
 - Header: *Big screen connected · n displays* (screens that checked in the last 10 seconds) and
   *LIVE ON SCREEN*. Left: a live preview of exactly what the screen shows. Right: the steps.
-  - Vote: Title card → Show finalists (alphabetical, no scores) → Reveal 3rd → Reveal 2nd → Reveal
+  - Vote: Title card → Meet the nominees (display order, no scores) → Nominee spotlight (one
+    nominee at a time, every 8 seconds or on *Next nominee*) → Reveal 3rd → Reveal 2nd → Reveal
     winner (name, ticket, % of votes) → Full results. Places with no votes are skipped. Reaching
     *Reveal winner* marks the category *Presented*.
+  - Long service awards: see [below](#long-service-awards).
+  - **Next during an animation finishes it first** (the screen jumps to the end state); the next
+    press moves on. Animations always play from where they should be, also on a screen that
+    reloads mid-way.
+  - **Calm mode** (switch in the header): every scene uses short 0.3 s fades instead of the
+    movement, on every screen.
   - Raffle: Title card → Shuffle & draw → Winner → Next prize; **Redraw (absent)** at the winner.
     The draw happens on the server when *Shuffle & draw* is pressed; the shuffle on screen is only
     a show, and plays once per draw.
@@ -528,10 +547,39 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
   screen (F11) on the projector. It needs no sign-in; the key is the access. **New link** makes a
   new key, and a screen on the old link stops updating.
 - **What it shows** is set by the presenter (or *Show on big screen* / *Show event details* on the
-  page): event details, blank, a raffle step, live results, or a vote step (title card, finalists,
-  3rd and 2nd place, the winner with confetti, full results).
+  page): a scene, blank, a raffle step, live results, a vote step or a long service step. Between
+  items it rotates its scenes (Big screen settings: which ones, 10–60 seconds each, pause):
+  Home screen, Programme, Photo slideshow, Photo collage, The day in numbers, Thank-you wall,
+  Greetings, Cultures in the room, Live poll, Our year together, Up for grabs, Colleague spotlight.
+- Every time on the screen is East African Time (Africa/Nairobi) unless the event has another time
+  zone. Before a scheduled category opens, the home screen counts the minutes to voting.
+- **Attendees contribute** from their ticket page (`/v/<token>`): photos, thank-you notes, their
+  culture, poll answers. Nothing shows before a manager approves it (Big screen content → Approval
+  queue). The content itself (programme, greetings, milestones, spotlights, polls, prizes,
+  nominees) is under Big screen content.
+- **Vote animations:** *Meet the nominees* brings in the cards one by one (photo, gold number),
+  then drifts slowly; the spotlight drops each print in, counts up the number and types the blurb;
+  the podium raises each place, with a gold ring and confetti for the winner.
 - It checks for changes every 1.5 seconds, scales any 16:9 screen, and hides the mouse pointer
   after 3 seconds. If the venue network drops, it keeps showing the last state.
+
+### Long service awards
+
+- **Setup** (Events → Raffles & voting → Long service awards, managers only):
+  - *Tiers* (e.g. *25 years*): name, years, headline, a line, order.
+  - *Honorees*: an attendee or a free name, position, department, start year, years of service
+    (from the start year and the event's year; can be changed), tier, a tribute of up to 160
+    characters, an optional photo with its crop (same editor as nominees), *Top honoree* (one per
+    event) and **Consent to display**. Without consent an honoree is shown nowhere: not on the
+    screen, not in the totals or the closing names.
+  - *Import from spreadsheet*: an `.xlsx` with the columns name, email or ticket, position, department, start
+    year, tier, tribute, consent. Unknown tiers are created; longer tributes are cut to 160.
+- **Presenting:** *Long service awards* in the presenter's *Up next*. Steps: Title → for each tier:
+  the tier intro, each honoree's spotlight, all of the tier together → the top honoree (if set) →
+  Closing (total years, every name). *◀ Back* / *Next ▶*, jump to any tier or honoree, and
+  *Spotlights move on by themselves* (off by default) to move through a tier's spotlights by itself.
+- **Absent** on an honoree: the screen adds *Receiving on their behalf: <name>* if a name is given.
+- Tier leads (the first honoree of each tier) and the top honoree are in bold in the closing names.
 
 ### Exports and data
 

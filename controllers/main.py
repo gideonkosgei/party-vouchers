@@ -119,7 +119,7 @@ class IlriVoucherController(http.Controller):
         event = request.env['event.event'].browse(event_id).exists()
         if not event or kind not in ('attendees', 'scans', 'comps'):
             return request.not_found()
-        tz = event.date_tz or 'UTC'
+        tz = event._ilri_tz()
         when = lambda dt: format_datetime(request.env, dt, tz=tz, dt_format='yyyy-MM-dd HH:mm:ss') if dt else ''
         Registration = request.env['event.registration']
         if kind == 'scans':

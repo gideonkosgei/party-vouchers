@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ilri_event_voucher.CroppedPhotoField">
+        <div class="ilri-cropped-photo">
+            <button type="button" t-attf-class="ilri-photo-slot ilri-photo-slot-lg #{src ? 'has-photo' : ''}"
+                    t-att-disabled="props.readonly" t-on-click="open"
+                    t-att-aria-label="src ? 'Change the photo' : 'Add a photo'">
+                <img t-if="src" t-att-src="src" t-att-style="cropStyle(crop)" alt=""/>
+                <t t-elif="props.readonly"><span class="ilri-cropped-initials" t-esc="initials"/></t>
+                <t t-else="">+ Photo</t>
+            </button>
+            <span t-if="!props.readonly" class="ilri-muted ilri-cropped-hint"><t t-if="src">Click to change or re-crop</t><t t-else="">Optional · initials otherwise</t></span>
+        </div>
+    </t>
+</templates>

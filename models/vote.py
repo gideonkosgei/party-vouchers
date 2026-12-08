@@ -235,11 +235,11 @@ class EventVoteCategory(models.Model):
         return not self._ilri_voter_refusal(nominee)
 
     def _ilri_finalists(self):
-        """Presented before the places, alphabetical, without scores: the nominees, or with 'open to
-        everyone' the top finalist_count by votes."""
+        """Presented before the places, without scores: the nominees in their display order (then by
+        name), or with 'open to everyone' the top finalist_count by votes, by name."""
         self.ensure_one()
         if self.nominee_mode == 'selected':
-            return self.nominee_ids.sudo().sorted(lambda r: (r.name or '').lower())
+            return self._ilri_display_order(self.nominee_ids.sudo())
         if self.finalist_count <= 0:
             return self.env['event.registration']
         rows = self._ilri_results()['rows'][:self.finalist_count]
@@ -268,14 +268,14 @@ class EventVoteCategory(models.Model):
         return {'total': total, 'rows': result}
 
     def _ilri_local(self, value, pattern='HH:mm'):
-        tz = self.event_id.date_tz or 'UTC'
+        tz = self.event_id._ilri_tz()
         return format_datetime(self.env, value, tz=tz, dt_format=pattern) if value else ''
 
     def _ilri_to_local_input(self, value):
         """Datetime as 'YYYY-MM-DDTHH:MM' in the event's time zone (for <input type=datetime-local>)."""
         if not value:
             return ''
-        tz = pytz.timezone(self.event_id.date_tz or 'UTC')
+        tz = pytz.timezone(self.event_id._ilri_tz())
         return pytz.utc.localize(value).astimezone(tz).strftime('%Y-%m-%dT%H:%M')
 
 

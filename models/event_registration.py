@@ -586,7 +586,7 @@ class EventRegistration(models.Model):
             registration.last_activity_label = registration._ilri_activity_label(when, what) if when else ''
 
     def _ilri_activity_label(self, when, what):
-        tz = self.event_id.date_tz or 'Africa/Nairobi'
+        tz = self.event_id._ilri_tz()
         day = format_datetime(self.env, when, tz=tz, dt_format='d MMM')
         return {
             'registered': _("Registered %s", day),
@@ -741,7 +741,7 @@ class EventRegistration(models.Model):
         date/time formatting (event time zone, Babel patterns) stays testable."""
         self.ensure_one()
         event = self.event_id
-        tz = event.date_tz or 'UTC'
+        tz = event._ilri_tz()
         begin = event.date_begin
 
         words = (event.name or '').split(None, 1)
@@ -1034,7 +1034,7 @@ class EventRegistration(models.Model):
         self.ensure_one()
         reg = self.sudo()
         event = reg.event_id
-        tz = event.date_tz or 'Africa/Nairobi'
+        tz = event._ilri_tz()
         Scan = self.env['ilri.voucher.redemption']
 
         def when(dt, pattern='HH:mm'):

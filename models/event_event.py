@@ -34,6 +34,7 @@ ILRI_SETTINGS = [
 ]
 SOURCE_SHORT = {'camera': 'Camera', 'phone_link': 'Phone link', 'keyboard': 'Scanner gun', 'manual': 'Typed',
                 'backoffice': 'Back office'}
+EAT = 'Africa/Nairobi'   # every time the module shows is East African Time unless the event says otherwise
 MAX_DRINK_VOUCHERS = 8   # one voucher per drink: the meal + 8 drinks fill the A4 ticket page
 
 
@@ -65,6 +66,7 @@ class IlriEventDrinkAllowance(models.Model):
 class EventEvent(models.Model):
     _inherit = 'event.event'
 
+    date_tz = fields.Selection(default=EAT)
     ilri_meal_allowance = fields.Integer(
         'Meals per Attendee', default=1,
         help="How many times each attendee's MEAL voucher can be scanned.")
@@ -295,10 +297,16 @@ class EventEvent(models.Model):
         return Event.search(domain + [('date_end', '>=', fields.Datetime.now())], order='date_begin asc', limit=1) \
             or Event.search(domain, order='date_begin desc', limit=1)
 
+    def _ilri_tz(self):
+        """The time zone every time of this event is shown in: East African Time (Africa/Nairobi), unless the
+        event is set to another zone than UTC (an event left on UTC is an ILRI Nairobi event too)."""
+        tz = self[:1].date_tz
+        return tz if tz and tz not in ('UTC', 'GMT', 'Etc/UTC', 'Etc/GMT') else EAT
+
     def _ilri_home_values(self):
         """Headline, date, time and venue for the home page, in the event's time zone."""
         self.ensure_one()
-        tz = self.date_tz or 'UTC'
+        tz = self._ilri_tz()
         lines = [part.strip() for part in (self.ilri_theme or '').split('|') if part.strip()] or [self.name or '']
         begin = self.date_begin and pytz.utc.localize(self.date_begin).astimezone(pytz.timezone(tz))
         end = self.date_end and pytz.utc.localize(self.date_end).astimezone(pytz.timezone(tz))
@@ -417,7 +425,7 @@ class EventEvent(models.Model):
             'events': [{
                 'id': event.id,
                 'name': event.name,
-                'date': format_datetime(self.env, event.date_begin, tz=event.date_tz or 'UTC',
+                'date': format_datetime(self.env, event.date_begin, tz=event._ilri_tz(),
                                         dt_format='EEE, d MMM y') if event.date_begin else '',
             } for event in events],
             'default_id': default.id or False,
@@ -475,7 +483,7 @@ class EventEvent(models.Model):
 
     def _ilri_dashboard(self):
         self.ensure_one()
-        tz = pytz.timezone(self.date_tz or 'UTC')
+        tz = pytz.timezone(self._ilri_tz())
         now = fields.Datetime.now()
 
         def local(dt):

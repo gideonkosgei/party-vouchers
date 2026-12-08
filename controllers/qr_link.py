@@ -10,12 +10,29 @@ c) anyone else, i.e. every attendee's phone: the attendee's ticket page (never t
    staff sign-in link: staff open /voucher/scan/<event> directly);
 d) an unknown or replaced code: "This ticket link isn't valid."
 """
+from datetime import timezone
+
 from odoo import _, fields, http
 from odoo.http import request
 from odoo.tools.misc import format_datetime
 
 from odoo.addons.ilri_event_voucher.controllers.scanner_pin import IlriScannerPin, _throttled
+from odoo.addons.ilri_event_voucher.controllers.screen_share import share_values
 from odoo.addons.ilri_event_voucher.models.voucher_token import TOKEN_RE
+
+
+def opens_in(moment, now):
+    """'in 12 min' until voting opens (the page counts down from opens_ms in the browser too)."""
+    minutes = max(0, int(-(-(moment - now).total_seconds() // 60)))   # rounded up: never "in 0 min" too early
+    if minutes >= 120:
+        text = _("in %s h", minutes // 60)
+    elif minutes >= 1:
+        text = _("in %s min", minutes)
+    else:
+        text = _("in less than a minute")
+    return {'opens_in': text, 'opens_minutes': minutes,
+            'now_ms': int(now.replace(tzinfo=timezone.utc).timestamp() * 1000),
+            'opens_ms': int(moment.replace(tzinfo=timezone.utc).timestamp() * 1000)}
 
 
 def public_name(name):
@@ -35,7 +52,7 @@ class IlriQrLink(http.Controller):
         return response
 
     @http.route('/v/<string:token>', type='http', auth='public', methods=['GET'], sitemap=False)
-    def qr_link(self, token, **kwargs):
+    def qr_link(self, token, sent=None, **kwargs):
         ip = request.httprequest.remote_addr or ''
         if _throttled('v:' + ip):
             response = request.make_response(_("Too many requests. Wait a minute."), status=429)
@@ -48,7 +65,12 @@ class IlriQrLink(http.Controller):
         if not pin._closed(event) and (pin._session(event, touch=False) or pin._device(event)):
             return self._headers(pin._render_page(event, pending={'token': record.token, 'kind': record.kind}))
         record._ilri_count_view()
-        return self._headers(request.render('ilri_event_voucher.ticket_page', self._ticket_values(record)))
+        values = self._ticket_values(record)
+        values['sent'] = {'photo': _("Thanks! Your photo shows on the big screen once it's approved."),
+                          'message': _("Thanks! Your note shows on the big screen once it's approved."),
+                          'culture': _("Thanks! Your culture joins the big screen once it's approved."),
+                          'poll': _("Thanks for answering!")}.get(sent, '') if values.get('state') == 'ticket' else ''
+        return self._headers(request.render('ilri_event_voucher.ticket_page', values))
 
     # ------------------------------------------------------------ the attendee's ticket page
 
@@ -56,7 +78,7 @@ class IlriQrLink(http.Controller):
         """The attendee's own ticket: greeting, event, voting, and what is left on the ticket. Reads only."""
         reg = record.registration_id.sudo()
         event = reg.event_id
-        tz = event.date_tz or 'Africa/Nairobi'
+        tz = event._ilri_tz()
 
         def when(dt, pattern='HH:mm'):
             return format_datetime(request.env, dt, tz=tz, dt_format=pattern) if dt else ''
@@ -91,6 +113,7 @@ class IlriQrLink(http.Controller):
              'done': bool(drink_allowance) and drinks_used >= drink_allowance},
         ]
         values['voting'] = self._voting_values(reg, record, when)
+        values['share'] = share_values(reg, record.token)
         return values
 
     def _voting_values(self, reg, record, when):
@@ -107,7 +130,7 @@ class IlriQrLink(http.Controller):
         if not open_cats:
             upcoming = categories.filtered(lambda c: phases[c.id] == 'scheduled' and c.opens_at and c.opens_at > now)
             first = min(upcoming.mapped('opens_at')) if upcoming else False
-            return {'open': False, 'opens': when(first)} if first else None
+            return {'open': False, 'opens': when(first), **opens_in(first, now)} if first else None
         voted = set(request.env['event.vote'].sudo().search(
             [('voter_registration_id', '=', reg.id), ('category_id', 'in', open_cats.ids)]).category_id.ids)
         refusal = open_cats[0]._ilri_voter_refusal(reg)
@@ -131,7 +154,7 @@ class IlriQrLink(http.Controller):
             return values
         reg = record.registration_id.sudo()
         event = reg.event_id
-        tz = event.date_tz or 'Africa/Nairobi'
+        tz = event._ilri_tz()
 
         def when(dt):
             return format_datetime(request.env, dt, tz=tz, dt_format='HH:mm') if dt else ''

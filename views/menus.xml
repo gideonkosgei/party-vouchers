@@ -101,8 +101,7 @@
         <field name="tag">ilri_raffles</field>
         <field name="path">raffles-voting</field>
     </record>
-    <menuitem id="menu_ilri_raffles" name="Raffles &amp; voting" parent="event.event_main_menu"
-              action="action_ilri_raffles" groups="event.group_event_user" sequence="40"/>
+    <!-- its menu (and Big screen content) is in screen_content_views.xml -->
 
     <!-- One Configuration page per event replaces the configuration sub-menus; Odoo's own
          technical ones (templates, stages, tags...) stay reachable in debug mode. -->

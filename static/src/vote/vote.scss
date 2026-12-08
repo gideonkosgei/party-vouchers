@@ -134,6 +134,7 @@ html, body { margin: 0; height: 100%; background: $c-bg; }
     input { position: absolute; opacity: 0; pointer-events: none; }
     &:has(input:checked) { border-color: $c-ink; box-shadow: inset 0 0 0 1px $c-ink; }
     &:has(input:checked) .c-vote-avatar { background: $c-maroon; color: #fff; }
+    &:has(input:checked) .c-vote-avatar.has-photo { box-shadow: 0 0 0 2px $c-maroon; }
     &:has(input:focus-visible) { @include c-focus; }
 }
 .c-vote-avatar {
@@ -218,3 +219,10 @@ html, body { margin: 0; height: 100%; background: $c-bg; }
 .c-vote-rname { flex: 1 1 auto; font-weight: 600; font-size: 14px; }
 .c-vote-rcount { color: $c-soft; font-size: 12.5px; }
 .c-vote-band { flex: none; @include c-band; }
+
+// an uploaded nominee photo: a circle with the crop the committee chose (same as the big screen)
+.c-vote-avatar.has-photo {
+    overflow: hidden;
+    background: $c-sand-2;
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+}

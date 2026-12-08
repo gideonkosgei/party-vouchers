@@ -228,7 +228,7 @@ class IlriVoucherRedemption(models.Model):
         """'21:14' today (in the event's time zone, else Nairobi), else '21:14, Thu 3 Dec'."""
         if not dt:
             return ''
-        tz = (event or self.env['event.event']).date_tz or self.env.user.tz or 'Africa/Nairobi'
+        tz = (event or self.env['event.event'])._ilri_tz()
         now = fields.Datetime.now()
         same_day = format_datetime(self.env, dt, tz=tz, dt_format='yMd') == \
             format_datetime(self.env, now, tz=tz, dt_format='yMd')
@@ -409,7 +409,7 @@ class IlriVoucherRedemption(models.Model):
                     when=self._ilri_when(cutoff, event)),
                     _("NOT A VALID VOUCHER"), _("Old ticket code. Ask the guest for their latest ticket"))
         if scanner_event and event != scanner_event and not scanner_event.ilri_accept_other_events:
-            year = format_datetime(self.env, event.date_begin, tz=event.date_tz or 'UTC', dt_format='y') \
+            year = format_datetime(self.env, event.date_begin, tz=event._ilri_tz(), dt_format='y') \
                 if event.date_begin else ''
             return finish('wrong_event', registration, kind, _(
                 "%(name)s is registered for %(event)s, not %(here)s.",
@@ -775,7 +775,7 @@ class IlriVoucherRedemption(models.Model):
     def _ilri_closed(self, event, station, kind):
         """Why the station cannot serve now, or ''."""
         now = fields.Datetime.now()
-        tz = event.date_tz or 'Africa/Nairobi'
+        tz = event._ilri_tz()
         if event.ilri_enforce_hours and event.date_begin and event.date_end:
             opens = event.date_begin - timedelta(minutes=event.ilri_doors_open_minutes) if kind == 'checkin' \
                 else event.date_begin
@@ -993,7 +993,7 @@ class IlriVoucherRedemption(models.Model):
         scans = self.sudo().search(domain, limit=limit)
         return [{
             'time': format_datetime(self.env, scan.redeemed_at, dt_format='HH:mm:ss',
-                                    tz=scan.event_id.date_tz or self.env.user.tz or 'UTC'),
+                                    tz=scan.event_id._ilri_tz()),
             'attendee': scan.registration_id.name or scan.scanned_code or '',
             'voucher': scan._ilri_voucher_label(),
             'state': scan.state,

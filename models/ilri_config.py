@@ -72,7 +72,7 @@ class EventEvent(models.Model):
         if field.type in ('many2many', 'many2one'):
             return ', '.join(value.mapped('display_name')) or _("empty")
         if field.type == 'datetime':
-            return format_datetime(self.env, value, tz=self.date_tz, dt_format='d MMM yyyy, HH:mm')
+            return format_datetime(self.env, value, tz=self._ilri_tz(), dt_format='d MMM yyyy, HH:mm')
         if field.type == 'float' and name.endswith('_hour'):
             return '%02d:%02d' % (int(value), round((value % 1) * 60))
         return str(value)
@@ -207,7 +207,7 @@ class EventEvent(models.Model):
                 'user': scanner.user_id.name or '',
                 'has_pin': scanner.has_pin,
                 'last_used': self._ilri_ago(scanner.last_used_datetime),
-                'expires': format_datetime(self.env, scanner.pin_expires_at, tz=self.date_tz, dt_format='d MMM, HH:mm')
+                'expires': format_datetime(self.env, scanner.pin_expires_at, tz=self._ilri_tz(), dt_format='d MMM, HH:mm')
                 if scanner.pin_expires_at else '',
                 'sessions': len(scanner.session_ids.filtered('active_session')),
             })
@@ -218,7 +218,7 @@ class EventEvent(models.Model):
             [('event_id', '=', self.id), ('ended_at', '=', False)]).filtered('active_session')
         return [{
             'id': s.id, 'scanner': s.scanner_id.name, 'station': s.station_id.name or '', 'device': s.device,
-            'ip': s.ip or '', 'started': format_datetime(self.env, s.started_at, tz=self.date_tz, dt_format='HH:mm'),
+            'ip': s.ip or '', 'started': format_datetime(self.env, s.started_at, tz=self._ilri_tz(), dt_format='HH:mm'),
             'last': self._ilri_ago(s.last_seen),
         } for s in sessions]
 
@@ -232,7 +232,7 @@ class EventEvent(models.Model):
             return _("%s min ago", minutes)
         if minutes < 60 * 24:
             return _("%s h ago", minutes // 60)
-        return format_datetime(self.env, when, tz=self.date_tz or self.env.user.tz, dt_format='d MMM')
+        return format_datetime(self.env, when, tz=self._ilri_tz(), dt_format='d MMM')
 
     @api.model
     def _ilri_config_roles(self):
@@ -699,7 +699,7 @@ class EventEvent(models.Model):
         now = fields.Datetime.now()
         for event in self.search([('ilri_email_day_before', '=', True), ('ilri_day_before_sent', '=', False),
                                   ('date_begin', '>', now), ('date_begin', '<', now + timedelta(days=2))]):
-            tz = pytz.timezone(event.date_tz or 'UTC')
+            tz = pytz.timezone(event._ilri_tz())
             local_now = pytz.utc.localize(now).astimezone(tz)
             local_start = pytz.utc.localize(event.date_begin).astimezone(tz)
             if local_start.date() - local_now.date() != timedelta(days=1):

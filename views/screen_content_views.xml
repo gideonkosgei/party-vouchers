@@ -1,0 +1,490 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Raffles & voting › Big screen content: what managers enter and approve for the big screen. -->
+
+    <!-- ============================================================ posts (approval) -->
+    <record id="view_event_screen_post_list" model="ir.ui.view">
+        <field name="name">event.screen.post.list</field>
+        <field name="model">event.screen.post</field>
+        <field name="arch" type="xml">
+            <list string="Big screen posts" create="false" decoration-muted="state == 'hidden'">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" groups="event.group_event_manager"/>
+                    <button name="action_hide" type="object" string="Hide" groups="event.group_event_manager"/>
+                    <button name="action_merge_cultures" type="object" string="Merge cultures"
+                            groups="event.group_event_manager"/>
+                </header>
+                <field name="create_date" string="Sent" widget="datetime"/>
+                <field name="kind"/>
+                <field name="image_256" widget="image" options="{'size': [48, 48]}" string="Photo"/>
+                <field name="text"/>
+                <field name="author"/>
+                <field name="is_profile" optional="show" invisible="kind != 'photo'" widget="boolean_toggle"/>
+                <field name="event_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-warning="state == 'pending'"/>
+                <field name="approved_by" optional="hide"/>
+                <button name="action_approve" type="object" string="Approve" invisible="state == 'approved'"
+                        groups="event.group_event_manager"/>
+                <button name="action_hide" type="object" string="Hide" invisible="state == 'hidden'"
+                        groups="event.group_event_manager"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_event_screen_post_form" model="ir.ui.view">
+        <field name="name">event.screen.post.form</field>
+        <field name="model">event.screen.post</field>
+        <field name="arch" type="xml">
+            <form string="Big screen post">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                            invisible="state == 'approved'" groups="event.group_event_manager"/>
+                    <button name="action_hide" type="object" string="Hide" invisible="state == 'hidden'"
+                            groups="event.group_event_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="event_id"/>
+                            <field name="kind"/>
+                            <field name="text"/>
+                            <field name="registration_id" readonly="1" invisible="not registration_id"/>
+                            <field name="author" invisible="registration_id"/>
+                        </group>
+                        <group>
+                            <field name="image" widget="image" invisible="kind != 'photo'" options="{'size': [0, 260]}"/>
+                            <field name="is_profile" invisible="kind != 'photo' or not registration_id"/>
+                            <field name="approved_by" invisible="not approved_by"/>
+                            <field name="approved_at" invisible="not approved_at"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_event_screen_post_search" model="ir.ui.view">
+        <field name="name">event.screen.post.search</field>
+        <field name="model">event.screen.post</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="text"/>
+                <field name="registration_id"/>
+                <field name="event_id"/>
+                <filter name="pending" string="Waiting for approval" domain="[('state', '=', 'pending')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="hidden" string="Hidden" domain="[('state', '=', 'hidden')]"/>
+                <separator/>
+                <filter name="photos" string="Photos" domain="[('kind', '=', 'photo')]"/>
+                <filter name="messages" string="Thank-you notes" domain="[('kind', '=', 'message')]"/>
+                <filter name="cultures" string="Cultures" domain="[('kind', '=', 'culture')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_culture" string="Culture" context="{'group_by': 'culture_key'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================ programme, greetings, milestones -->
+    <record id="view_event_programme_item_list" model="ir.ui.view">
+        <field name="name">event.programme.item.list</field>
+        <field name="model">event.programme.item</field>
+        <field name="arch" type="xml">
+            <list string="Programme" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="event_id" column_invisible="context.get('default_event_id')"/>
+                <field name="time_start" widget="float_time"/>
+                <field name="time_end" widget="float_time"/>
+                <field name="name"/>
+                <field name="location"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_event_screen_greeting_list" model="ir.ui.view">
+        <field name="name">event.screen.greeting.list</field>
+        <field name="model">event.screen.greeting</field>
+        <field name="arch" type="xml">
+            <list string="Greetings" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="event_id" column_invisible="context.get('default_event_id')"/>
+                <field name="word"/>
+                <field name="language"/>
+                <field name="meaning"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_event_screen_milestone_list" model="ir.ui.view">
+        <field name="name">event.screen.milestone.list</field>
+        <field name="model">event.screen.milestone</field>
+        <field name="arch" type="xml">
+            <list string="Our year together" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="event_id" column_invisible="context.get('default_event_id')"/>
+                <field name="month"/>
+                <field name="name"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================ spotlights -->
+    <record id="view_event_screen_spotlight_list" model="ir.ui.view">
+        <field name="name">event.screen.spotlight.list</field>
+        <field name="model">event.screen.spotlight</field>
+        <field name="arch" type="xml">
+            <list string="Colleague spotlights">
+                <field name="sequence" widget="handle"/>
+                <field name="image" widget="image" options="{'size': [40, 40]}" string="Photo"/>
+                <field name="display_name_shown" string="Name"/>
+                <field name="department"/>
+                <field name="years_at_ilri"/>
+                <field name="colleague_approved" widget="boolean_toggle"/>
+                <field name="active" widget="boolean_toggle"/>
+                <field name="event_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_event_screen_spotlight_form" model="ir.ui.view">
+        <field name="name">event.screen.spotlight.form</field>
+        <field name="model">event.screen.spotlight</field>
+        <field name="arch" type="xml">
+            <form string="Colleague spotlight">
+                <sheet>
+                    <field name="image" widget="image" class="oe_avatar" options="{'size': [0, 128]}"/>
+                    <group>
+                        <group>
+                            <field name="event_id"/>
+                            <field name="registration_id"/>
+                            <field name="name" placeholder="Leave empty to use the attendee's name"/>
+                            <field name="department"/>
+                            <field name="years_at_ilri"/>
+                        </group>
+                        <group>
+                            <field name="colleague_approved"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <label for="quote"/>
+                    <field name="quote" placeholder="Up to 160 characters, in the colleague's words"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ polls -->
+    <record id="view_event_poll_list" model="ir.ui.view">
+        <field name="name">event.poll.list</field>
+        <field name="model">event.poll</field>
+        <field name="arch" type="xml">
+            <list string="Polls">
+                <field name="sequence" widget="handle"/>
+                <field name="question"/>
+                <field name="answer_count"/>
+                <field name="show_live"/>
+                <field name="state" widget="badge" decoration-success="state == 'open'"/>
+                <field name="event_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_event_poll_form" model="ir.ui.view">
+        <field name="name">event.poll.form</field>
+        <field name="model">event.poll</field>
+        <field name="arch" type="xml">
+            <form string="Poll">
+                <header>
+                    <button name="action_open" type="object" string="Open" class="btn-primary"
+                            invisible="state == 'open'" groups="event.group_event_manager"/>
+                    <button name="action_close" type="object" string="Close" invisible="state != 'open'"
+                            groups="event.group_event_manager"/>
+                    <button name="action_draft" type="object" string="Back to draft" invisible="state == 'draft'"
+                            groups="event.group_event_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="event_id"/>
+                        <field name="question"/>
+                        <field name="show_live"/>
+                        <field name="answer_count"/>
+                    </group>
+                    <label for="option_ids" string="Options (2 to 6)"/>
+                    <field name="option_ids" nolabel="1">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ raffle prizes (pictures for "Up for grabs") -->
+    <record id="view_event_raffle_prize_list" model="ir.ui.view">
+        <field name="name">event.raffle.prize.list</field>
+        <field name="model">event.raffle.prize</field>
+        <field name="arch" type="xml">
+            <list string="Raffle prizes" editable="bottom" create="false" delete="false">
+                <field name="raffle_id" readonly="1"/>
+                <field name="sequence" readonly="1" string="#"/>
+                <field name="name"/>
+                <field name="description"/>
+                <field name="image" widget="image" options="{'size': [48, 48]}"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================ the event: programme tab, big screen tab -->
+    <record id="view_event_form_inherit_ilri_screen" model="ir.ui.view">
+        <field name="name">event.event.form.ilri.screen</field>
+        <field name="model">event.event</field>
+        <field name="inherit_id" ref="event.view_event_form"/>
+        <field name="arch" type="xml">
+            <page name="tickets" position="after">
+                <page string="Programme" name="ilri_programme" groups="event.group_event_user">
+                    <div class="text-muted small mb-2">Times are East African Time, on the event's first day.</div>
+                    <field name="ilri_programme_ids" nolabel="1" context="{'default_event_id': id}">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="time_start" widget="float_time"/>
+                            <field name="time_end" widget="float_time"/>
+                            <field name="name"/>
+                            <field name="location"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Big screen" name="ilri_screen" groups="event.group_event_user">
+                    <group>
+                        <group string="Big screen link">
+                            <field name="ilri_screen_link" widget="CopyClipboardChar" string="Link" readonly="1"/>
+                            <div colspan="2" class="text-muted small">
+                                Open it on the venue PC (no sign-in). Regenerating stops the old link.
+                                <button name="action_ilri_screen_regenerate" type="object" string="Regenerate token"
+                                        class="btn btn-link btn-sm p-0 ms-1" groups="event.group_event_manager"
+                                        confirm="The open big screen stops until it gets the new link. Continue?"/>
+                            </div>
+                        </group>
+                        <group string="Attendees can send">
+                            <field name="ilri_share_photos"/>
+                            <field name="ilri_share_messages"/>
+                            <field name="ilri_share_cultures"/>
+                            <field name="ilri_share_polls"/>
+                            <field name="ilri_share_require_checkin"/>
+                        </group>
+                        <group string="The day in numbers">
+                            <field name="ilri_stat_1"/>
+                            <field name="ilri_stat_2"/>
+                            <field name="ilri_stat_3"/>
+                            <field name="ilri_stat_4"/>
+                            <field name="ilri_stat_category_id"
+                                   invisible="'votes_category' not in (ilri_stat_1, ilri_stat_2, ilri_stat_3, ilri_stat_4)"/>
+                        </group>
+                        <group string="Rotation">
+                            <field name="ilri_screen_auto"/>
+                            <field name="ilri_screen_interval"/>
+                            <div colspan="2" class="text-muted small">Pick and order the scenes from the presenter.</div>
+                        </group>
+                    </group>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_event_screen_settings_form" model="ir.ui.view">
+        <field name="name">event.event.screen.settings</field>
+        <field name="model">event.event</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form string="Big screen settings" create="false" delete="false">
+                <sheet>
+                    <h1><field name="name" readonly="1"/></h1>
+                    <group>
+                        <group string="Big screen link">
+                            <field name="ilri_screen_link" widget="CopyClipboardChar" string="Link" readonly="1"/>
+                            <div colspan="2">
+                                <button name="action_ilri_screen_regenerate" type="object" string="Regenerate token"
+                                        class="btn btn-secondary btn-sm" groups="event.group_event_manager"
+                                        confirm="The open big screen stops until it gets the new link. Continue?"/>
+                            </div>
+                        </group>
+                        <group string="Attendees can send">
+                            <field name="ilri_share_photos"/>
+                            <field name="ilri_share_messages"/>
+                            <field name="ilri_share_cultures"/>
+                            <field name="ilri_share_polls"/>
+                            <field name="ilri_share_require_checkin"/>
+                        </group>
+                        <group string="The day in numbers">
+                            <field name="ilri_stat_1"/>
+                            <field name="ilri_stat_2"/>
+                            <field name="ilri_stat_3"/>
+                            <field name="ilri_stat_4"/>
+                            <field name="ilri_stat_category_id"
+                                   invisible="'votes_category' not in (ilri_stat_1, ilri_stat_2, ilri_stat_3, ilri_stat_4)"/>
+                        </group>
+                        <group string="Rotation">
+                            <field name="ilri_screen_auto"/>
+                            <field name="ilri_screen_interval"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ nominees: order, blurb, photo -->
+    <record id="view_event_vote_nominee_list" model="ir.ui.view">
+        <field name="name">event.vote.nominee.list</field>
+        <field name="model">event.vote.nominee</field>
+        <field name="arch" type="xml">
+            <list string="Nominees" create="false" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="photo" widget="image" options="{'size': [40, 40], 'preview_image': 'photo'}"
+                       string="Photo" readonly="1" groups="event.group_event_manager"/>
+                <field name="registration_id" readonly="1"/>
+                <field name="department" optional="show"/>
+                <field name="category_id" readonly="1"/>
+                <field name="blurb"/>
+                <field name="has_photo" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_event_vote_nominee_form" model="ir.ui.view">
+        <field name="name">event.vote.nominee.form</field>
+        <field name="model">event.vote.nominee</field>
+        <field name="arch" type="xml">
+            <form string="Nominee" create="false">
+                <sheet>
+                    <field name="photo" widget="ilri_cropped_photo" groups="event.group_event_manager"/>
+                    <field name="photo_crop" invisible="1"/>
+                    <field name="photo_unique" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="registration_id" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="category_id" readonly="1"/>
+                            <field name="department"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="blurb"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">Click the photo to upload, take a picture or position the face. Photos are resized to 1200 px and stripped of EXIF.</p>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_event_vote_nominee_search" model="ir.ui.view">
+        <field name="name">event.vote.nominee.search</field>
+        <field name="model">event.vote.nominee</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="registration_id"/>
+                <field name="category_id"/>
+                <filter name="no_photo" string="Without photo" domain="[('photo_unique', '=', False)]"/>
+                <filter name="with_photo" string="With photo" domain="[('photo_unique', '!=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_category" string="Category" context="{'group_by': 'category_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <function model="event.vote.category" name="_ilri_sync_all_nominee_lines"/>
+
+    <!-- ============================================================ actions: the dashboard's event -->
+    <record id="action_server_ilri_screen_posts" model="ir.actions.server">
+        <field name="name">Approval queue</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_screen_content('event.screen.post')</field>
+    </record>
+    <record id="action_server_ilri_programme" model="ir.actions.server">
+        <field name="name">Programme</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_screen_content('event.programme.item')</field>
+    </record>
+    <record id="action_server_ilri_greetings" model="ir.actions.server">
+        <field name="name">Greetings</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_screen_content('event.screen.greeting')</field>
+    </record>
+    <record id="action_server_ilri_milestones" model="ir.actions.server">
+        <field name="name">Our year together</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_screen_content('event.screen.milestone')</field>
+    </record>
+    <record id="action_server_ilri_spotlights" model="ir.actions.server">
+        <field name="name">Colleague spotlights</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_screen_content('event.screen.spotlight')</field>
+    </record>
+    <record id="action_server_ilri_polls" model="ir.actions.server">
+        <field name="name">Polls</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_screen_content('event.poll')</field>
+    </record>
+    <record id="action_server_ilri_prizes" model="ir.actions.server">
+        <field name="name">Raffle prizes</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_screen_content('event.raffle.prize')</field>
+    </record>
+    <record id="action_server_ilri_nominees" model="ir.actions.server">
+        <field name="name">Nominees</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_screen_content('event.vote.nominee')</field>
+    </record>
+    <record id="action_server_ilri_screen_settings" model="ir.actions.server">
+        <field name="name">Big screen settings</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_ilri_screen_settings()</field>
+    </record>
+
+    <!-- ============================================================ menus -->
+    <menuitem id="menu_ilri_raffles_root" name="Raffles &amp; voting" parent="event.event_main_menu"
+              groups="event.group_event_user" sequence="40"/>
+    <menuitem id="menu_ilri_raffles" name="Raffles &amp; voting" parent="menu_ilri_raffles_root"
+              action="action_ilri_raffles" sequence="1"/>
+    <menuitem id="menu_ilri_screen_content" name="Big screen content" parent="menu_ilri_raffles_root" sequence="10"/>
+    <menuitem id="menu_ilri_screen_posts" name="Approval queue" parent="menu_ilri_screen_content"
+              action="action_server_ilri_screen_posts" sequence="1"/>
+    <menuitem id="menu_ilri_programme" name="Programme" parent="menu_ilri_screen_content"
+              action="action_server_ilri_programme" sequence="2"/>
+    <menuitem id="menu_ilri_greetings" name="Greetings" parent="menu_ilri_screen_content"
+              action="action_server_ilri_greetings" sequence="3"/>
+    <menuitem id="menu_ilri_milestones" name="Our year together" parent="menu_ilri_screen_content"
+              action="action_server_ilri_milestones" sequence="4"/>
+    <menuitem id="menu_ilri_spotlights" name="Colleague spotlights" parent="menu_ilri_screen_content"
+              action="action_server_ilri_spotlights" sequence="5"/>
+    <menuitem id="menu_ilri_polls" name="Polls" parent="menu_ilri_screen_content"
+              action="action_server_ilri_polls" sequence="6"/>
+    <menuitem id="menu_ilri_prizes" name="Raffle prizes" parent="menu_ilri_screen_content"
+              action="action_server_ilri_prizes" sequence="7"/>
+    <menuitem id="menu_ilri_nominees" name="Nominees" parent="menu_ilri_screen_content"
+              action="action_server_ilri_nominees" sequence="8"/>
+    <menuitem id="menu_ilri_screen_settings" name="Big screen settings" parent="menu_ilri_screen_content"
+              action="action_server_ilri_screen_settings" sequence="9"/>
+</odoo>

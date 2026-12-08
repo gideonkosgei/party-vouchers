@@ -11,6 +11,7 @@
                 <meta name="robots" content="noindex, nofollow"/>
                 <meta name="theme-color" content="#FBF8F3"/>
                 <t t-call-assets="ilri_event_voucher.assets_vote" t-js="false"/>
+                <t t-call-assets="ilri_event_voucher.assets_vote" t-css="false"/>
             </t>
             <main class="c-tk">
                 <header class="c-tk-head">
@@ -28,6 +29,7 @@
                         <h1 class="c-tk-title">Hi <em t-esc="first_name"/></h1>
                         <p class="c-tk-event" t-esc="event_line"/>
                     </section>
+                    <p t-if="sent" class="c-tk-sent" role="status" t-esc="sent"/>
 
                     <section t-if="state == 'cancelled'" class="c-tk-state">
                         <p class="c-tk-text">This ticket was cancelled. Contact the organisers if this is a mistake.</p>
@@ -51,7 +53,9 @@
                             </t>
                             <a t-elif="not voting['all_voted']" class="c-tk-btn" t-att-href="voting['url']" rel="nofollow">Vote now</a>
                         </section>
-                        <p t-elif="voting and voting['opens']" class="c-tk-opens">Voting opens at <t t-esc="voting['opens']"/></p>
+                        <p t-elif="voting and voting['opens']" class="c-tk-opens"
+                           t-att-data-opens-ms="voting['opens_ms']" t-att-data-now-ms="voting['now_ms']">
+                            Voting opens <b class="c-countdown-value" t-esc="voting['opens_in']"/> · at <t t-esc="voting['opens']"/></p>
 
                         <section class="c-tk-card" aria-label="Your ticket">
                             <p class="c-tk-eyebrow">Your ticket</p>
@@ -62,9 +66,100 @@
                                 </div>
                             </dl>
                         </section>
+                        <!-- share with the big screen: one button per toggle the event turned on -->
+                        <section t-if="share" class="c-tk-share" aria-label="Share on the big screen">
+                            <p class="c-tk-eyebrow">On the big screen</p>
+                            <p t-if="share['blocked']" class="c-tk-blocked" t-esc="share['blocked']"/>
+                            <div class="c-tk-share-grid">
+                                <t t-foreach="share['buttons']" t-as="b">
+                                    <span t-if="share['blocked']" class="c-tk-share-btn is-disabled" aria-disabled="true" t-esc="b['label']"/>
+                                    <span t-elif="b['done']" class="c-tk-share-btn is-done"><t t-esc="b['label']"/> ✓</span>
+                                    <a t-else="" class="c-tk-share-btn" t-att-href="b['url']" rel="nofollow" t-esc="b['label']"/>
+                                </t>
+                            </div>
+                        </section>
+
                         <p class="c-tk-hint">Show this ticket at the gate, food counter and bar. Staff will scan it.</p>
                     </t>
                 </t>
+                <div class="c-tk-band" aria-hidden="true"/>
+            </main>
+        </t>
+    </template>
+
+    <!-- /v/<token>/share/<kind>: a photo, a thank-you, a culture or a poll answer for the big screen -->
+    <template id="share_page" name="ILRI share with the big screen">
+        <t t-call="web.layout">
+            <t t-set="html_data" t-value="{'lang': 'en'}"/>
+            <t t-set="title">Share</t>
+            <t t-set="head">
+                <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+                <meta name="robots" content="noindex, nofollow"/>
+                <meta name="theme-color" content="#FBF8F3"/>
+                <t t-call-assets="ilri_event_voucher.assets_vote" t-js="false"/>
+                <t t-call-assets="ilri_event_voucher.assets_vote" t-css="false"/>
+            </t>
+            <main class="c-tk c-share">
+                <header class="c-tk-head c-share-head">
+                    <a class="c-share-back" t-att-href="back_url" aria-label="Back to your ticket">‹ Your ticket</a>
+                    <img src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo.png" alt="ILRI, a CGIAR Research Center"
+                         width="108" height="30"/>
+                </header>
+                <section class="c-tk-hello">
+                    <p class="c-tk-eyebrow">On the big screen</p>
+                    <h1 class="c-tk-title" t-if="kind == 'photo'">Share a <em>photo</em></h1>
+                    <h1 class="c-tk-title" t-elif="kind == 'message'">Say <em>thank you</em></h1>
+                    <h1 class="c-tk-title" t-elif="kind == 'culture'">Your <em>culture</em></h1>
+                    <h1 class="c-tk-title" t-else="">Quick <em>question</em></h1>
+                </section>
+                <p t-if="error" class="c-share-error" role="alert" t-esc="error"/>
+
+                <form t-if="kind != 'poll' or poll" class="c-share-form" method="post" t-att-action="'/v/%s/share/%s' % (token, kind)"
+                      t-att-enctype="'multipart/form-data' if kind == 'photo' else None">
+                    <input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <t t-if="kind == 'photo'">
+                        <label class="c-share-file">
+                            <input type="file" name="photo" accept="image/*" required="required"/>
+                            <span>Take or choose a photo</span>
+                        </label>
+                        <label class="c-share-label" for="c_caption">Caption <small>(optional, up to <t t-esc="caption_max"/> characters)</small></label>
+                        <input id="c_caption" class="c-share-input" type="text" name="caption" t-att-maxlength="caption_max"
+                               t-att-value="values.get('caption')" autocomplete="off"/>
+                        <p class="c-share-note">Up to 10 MB. Location and camera details are removed.</p>
+                    </t>
+                    <t t-elif="kind == 'message'">
+                        <label class="c-share-label" for="c_text">Your thank-you <small>(up to <t t-esc="message_max"/> characters)</small></label>
+                        <textarea id="c_text" class="c-share-input" name="text" rows="4" t-att-maxlength="message_max" required="required"
+                                  t-esc="values.get('text')"/>
+                    </t>
+                    <t t-elif="kind == 'culture'">
+                        <t t-if="left">
+                            <label class="c-share-label" for="c_culture">A culture you belong to</label>
+                            <input id="c_culture" class="c-share-input" type="text" name="culture" t-att-maxlength="culture_max"
+                                   required="required" placeholder="e.g. Kikuyu, Luo, Maasai, Somali, Indian…" autocomplete="off"
+                                   t-att-value="values.get('culture')"/>
+                            <t t-if="left &gt; 1">
+                                <label class="c-share-label" for="c_culture2">Another one <small>(optional)</small></label>
+                                <input id="c_culture2" class="c-share-input" type="text" name="culture2" t-att-maxlength="culture_max"
+                                       autocomplete="off" t-att-value="values.get('culture2')"/>
+                            </t>
+                        </t>
+                        <p t-else="" class="c-share-note">You've added your cultures. Thank you!</p>
+                    </t>
+                    <t t-else="">
+                        <input type="hidden" name="poll_id" t-att-value="poll.id"/>
+                        <p class="c-share-question" t-esc="poll.question"/>
+                        <div class="c-share-options">
+                            <label t-foreach="poll.option_ids" t-as="option" class="c-share-option">
+                                <input type="radio" name="option_id" t-att-value="option.id" required="required"/>
+                                <span t-esc="option.name"/>
+                            </label>
+                        </div>
+                    </t>
+                    <button t-if="kind != 'culture' or left" type="submit" class="c-tk-btn c-share-send">Send</button>
+                    <p class="c-share-note" t-if="kind != 'poll'">A colleague checks everything before it shows on the big screen.</p>
+                </form>
+                <p t-else="" class="c-tk-text c-share-done">You've answered every open poll. Thank you!</p>
                 <div class="c-tk-band" aria-hidden="true"/>
             </main>
         </t>

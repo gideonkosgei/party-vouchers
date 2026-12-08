@@ -13,6 +13,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tools import format_datetime
 
 from .raffle import POOL_MODES
+from .vote_nominee import DEFAULT_CROP, clean_crop, clean_nominee_photo
 
 POOL_FIELDS = ('pool_mode', 'pool_domain', 'must_be_checked_in', 'exclude_previous_winners', 'include_comps')
 VOTE_FIELDS = ('name', 'description', 'results_visible_to')
@@ -63,7 +64,7 @@ class EventEvent(models.Model):
             local = datetime.strptime(value[:16], '%Y-%m-%dT%H:%M')
         except ValueError:
             raise UserError(_("Use a date and time like 2026-12-12 18:30."))
-        tz = pytz.timezone(self.date_tz or 'UTC')
+        tz = pytz.timezone(self._ilri_tz())
         return tz.localize(local).astimezone(pytz.utc).replace(tzinfo=None)
 
     @staticmethod
@@ -123,7 +124,7 @@ class EventEvent(models.Model):
                 if prize.id in winners else False,
             } for prize in raffle.prize_ids],
             'log': [{
-                'id': draw.id, 'time': format_datetime(self.env, draw.drawn_at, tz=self.date_tz or 'UTC',
+                'id': draw.id, 'time': format_datetime(self.env, draw.drawn_at, tz=self._ilri_tz(),
                                                        dt_format='HH:mm:ss'),
                 'prize': draw.prize_name or '', 'name': draw.registration_id.name or '',
                 'ticket': '%04d' % draw.registration_id.id, 'state': draw.state, 'by': draw.drawn_by.name or '',
@@ -148,7 +149,7 @@ class EventEvent(models.Model):
             'opens_label': category._ilri_local(category.opens_at, 'EEE d MMM, HH:mm'),
             'closes_label': category._ilri_local(category.closes_at, 'HH:mm'),
             'nominee_mode': category.nominee_mode,
-            'nominees': [self._ilri_person(r) for r in category.nominee_ids.sorted(lambda r: (r.name or '').lower())],
+            'nominees': self._ilri_nominee_people(category),
             'nominees_checked_in': category.nominees_checked_in, 'allow_self_vote': category.allow_self_vote,
             'show_photos': category.show_photos, 'finalist_count': category.finalist_count,
             'results_visible_to': category.results_visible_to,
@@ -157,6 +158,21 @@ class EventEvent(models.Model):
             'results': category._ilri_results()['rows'][:5] if phase == 'presented' else [],
             'on_screen': screen['kind'] == 'vote' and screen['id'] == category.id,
         }
+
+    def _ilri_nominee_people(self, category):
+        """The nominee chips: people in display order with their photo (managers only) and its crop."""
+        lines = category._ilri_nominee_lines()
+        manager = self.env.user.has_group('event.group_event_manager')
+        people = []
+        for registration in category._ilri_display_order(category.nominee_ids.sudo()):
+            line = lines.get(registration.id)
+            has_photo = bool(line and line.photo_unique)
+            people.append(dict(
+                self._ilri_person(registration), line_id=line.id if line else False, has_photo=has_photo,
+                photo_url='/web/image/event.vote.nominee/%s/photo?unique=%s' % (line.id, line.photo_unique)
+                if has_photo and manager else False,
+                crop=line._ilri_crop() if has_photo else dict(DEFAULT_CROP)))
+        return people
 
     # ------------------------------------------------------------ raffles
 
@@ -299,7 +315,60 @@ class EventEvent(models.Model):
             vals['nominee_ids'] = [(4, rid) for rid in ids]
             vals.setdefault('nominee_mode', 'selected')
         category.write(vals)
+        for registration_id, photo in (values.get('photos') or {}).items():
+            if str(registration_id).isdigit() and int(registration_id) in category.nominee_ids.ids:
+                self._ilri_nominee_photo_set(category, int(registration_id), photo)
         return self.ilri_raffles_load(self.id)
+
+    @api.model
+    def ilri_photo_prepare(self, data):
+        """The photo dialog (nominees, long service honorees): see ilri_nominee_photo_prepare."""
+        if not self.env.user.has_group('event.group_event_manager'):
+            raise AccessError(_("Only event managers can upload these photos."))
+        if not data:
+            raise UserError(_("Choose a photo."))
+        if data.startswith('data:') and ',' in data[:100]:
+            data = data.split(',', 1)[1]
+        return {'data': clean_nominee_photo(data).decode()}
+
+    def ilri_nominee_photo_prepare(self, data):
+        """The upload dialog sends the chosen file (base64): it comes back upright, at most 1200 px, as
+        JPEG without metadata, ready to crop. JPG, PNG, WEBP (and HEIC when the server reads it), 10 MB."""
+        self.ensure_one()
+        self._ilri_check_manager()
+        if not data:
+            raise UserError(_("Choose a photo."))
+        if ',' in data[:100] and data.startswith('data:'):
+            data = data.split(',', 1)[1]
+        return {'data': clean_nominee_photo(data).decode()}
+
+    def ilri_vote_nominee_photo(self, category_id, registration_id, values):
+        """Add, change, re-crop or remove a nominee's photo (a chip on the category card). Allowed after
+        voting opened: a photo is not a ballot change."""
+        self.ensure_one()
+        self._ilri_check_manager()
+        category = self._ilri_category(category_id)
+        if registration_id not in category.nominee_ids.ids:
+            raise UserError(_("This person is not a nominee in this category."))
+        self._ilri_nominee_photo_set(category, registration_id, values)
+        return self.ilri_raffles_load(self.id)
+
+    def _ilri_nominee_photo_set(self, category, registration_id, values):
+        """values: {data: cleaned base64 (from ilri_nominee_photo_prepare), crop: {x, y, zoom}} or
+        {remove: True}. The data is cleaned again here: the client is never trusted."""
+        values = values if isinstance(values, dict) else {}
+        category._ilri_sync_nominee_lines()
+        line = category._ilri_nominee_lines().get(registration_id)
+        if not line:
+            return
+        line = line.sudo(False)
+        if values.get('remove'):
+            line.write({'photo': False})
+        elif values.get('data'):
+            line.with_context(ilri_photo_clean=True).write(
+                {'photo': clean_nominee_photo(values['data']), 'photo_crop': clean_crop(values.get('crop'))})
+        elif values.get('crop') and line.sudo().photo_unique:
+            line.write({'photo_crop': clean_crop(values['crop'])})
 
     def ilri_vote_nominee_remove(self, category_id, registration_id):
         self.ensure_one()

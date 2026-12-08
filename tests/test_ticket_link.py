@@ -144,7 +144,7 @@ class TestTicketLink(PinSetup, HttpCase):
         others.write({'state': 'done'})
         later = Category.create({'event_id': self.event.id, 'name': 'Best dancer', 'nominee_ids': [(6, 0, others.ids)],
                                  'opens_at': fields.Datetime.now() + timedelta(hours=1)})
-        self.assertIn('Voting opens at', self.open_link())
+        self.assertRegex(self.open_link(), r'Voting opens <b class="c-countdown-value">in (59|60) min</b> · at \d\d:\d\d')
         category = Category.create({'event_id': self.event.id, 'name': 'Best dressed',
                                     'nominee_ids': [(6, 0, others.ids)]})
         category.action_open()

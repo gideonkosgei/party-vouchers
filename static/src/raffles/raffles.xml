@@ -29,6 +29,67 @@
         </Dialog>
     </t>
 
+    <!-- Nominee photo: upload or take a picture, then position and zoom, previewed as the big screen shows it -->
+    <t t-name="ilri_event_voucher.NomineePhotoDialog">
+        <Dialog size="'md'" contentClass="'ilri-dialog ilri-photo-dialog'" header="false">
+            <div class="ilri-header-band">
+                <p class="ilri-header-caption" t-esc="props.name"/>
+                <h2 class="ilri-header-title">NOMINEE PHOTO</h2>
+                <button type="button" class="ilri-close" aria-label="Close" t-on-click="props.close">✕</button>
+            </div>
+            <div class="ilri-photo-body">
+                <div class="ilri-photo-pick">
+                    <label class="ilri-btn">
+                        <input type="file" class="ilri-photo-file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+                               t-on-change="onFile" t-att-disabled="state.busy"/>
+                        <t t-if="hasPhoto">Choose another photo</t><t t-else="">Upload from computer</t>
+                    </label>
+                    <label t-if="touch" class="ilri-btn">
+                        <input type="file" class="ilri-photo-file" accept="image/*" capture="environment"
+                               t-on-change="onFile" t-att-disabled="state.busy"/>
+                        Take a picture
+                    </label>
+                    <span class="ilri-muted ilri-photo-hint">JPG, PNG, WEBP or HEIC · up to 10 MB</span>
+                </div>
+                <p t-if="state.busy" class="ilri-photo-status">Preparing the photo…</p>
+                <p t-if="state.error" class="ilri-photo-error" role="alert" t-esc="state.error"/>
+
+                <div t-if="hasPhoto" class="ilri-photo-crop">
+                    <div class="ilri-photo-editor" tabindex="0" role="application"
+                         aria-label="Drag to position the photo, or use the arrow keys"
+                         t-on-pointerdown="onDown" t-on-pointermove="onMove" t-on-pointerup="onUp"
+                         t-on-pointercancel="onUp" t-on-keydown="onKey">
+                        <img t-att-src="state.src" t-att-style="cropStyle(state.crop)" alt="" draggable="false"/>
+                        <span class="ilri-photo-guide" aria-hidden="true"/>
+                    </div>
+                    <div class="ilri-photo-side">
+                        <span class="ilri-label">Preview</span>
+                        <div class="ilri-photo-previews">
+                            <figure>
+                                <span class="ilri-photo-circle"><img t-att-src="state.src" t-att-style="cropStyle(state.crop)" alt=""/></span>
+                                <figcaption>Circle</figcaption>
+                            </figure>
+                            <figure>
+                                <span class="ilri-photo-portrait"><img t-att-src="state.src" t-att-style="cropStyle(state.crop)" alt=""/></span>
+                                <figcaption>Portrait card</figcaption>
+                            </figure>
+                        </div>
+                        <label class="ilri-field ilri-photo-zoom">
+                            <span class="ilri-label">Zoom</span>
+                            <input type="range" min="1" max="3" step="0.01" t-att-value="state.crop.zoom" t-on-input="onZoom" aria-label="Zoom"/>
+                        </label>
+                        <p class="ilri-muted ilri-photo-hint">Drag the photo to position the face.</p>
+                    </div>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button t-if="props.src and props.onRemove" type="button" class="ilri-btn ilri-photo-remove" t-on-click="remove">Remove photo</button>
+                <button type="button" class="ilri-btn" t-on-click="props.close">Cancel</button>
+                <button type="button" class="ilri-btn ilri-btn-primary" t-att-disabled="!hasPhoto or state.busy" t-on-click="use">Use photo</button>
+            </t>
+        </Dialog>
+    </t>
+
     <!-- Add nominees: black header band, three ways to nominate, options -->
     <t t-name="ilri_event_voucher.NomineesDialog">
         <Dialog size="'md'" contentClass="'ilri-dialog ilri-nominees-dialog'" header="false">
@@ -53,7 +114,14 @@
                     <ul class="ilri-nominee-list">
                         <li t-foreach="state.rows" t-as="person" t-key="person.id">
                             <label t-attf-class="ilri-nominee-row #{isCurrent(person) ? 'is-current' : ''}">
-                                <span t-attf-class="ilri-nominee-avatar #{person.checked_in ? 'is-in' : ''}" aria-hidden="true" t-esc="initials(person.name)"/>
+                                <t t-set="photo" t-value="photoOf(person)"/>
+                                <button t-if="isSelected(person)" type="button" t-attf-class="ilri-photo-slot #{photo ? 'has-photo' : ''}"
+                                        t-att-aria-label="(photo ? 'Change the photo of ' : 'Add a photo of ') + person.name"
+                                        t-on-click.stop.prevent="() => this.editPhoto(person)">
+                                    <img t-if="photo" t-att-src="photo.src" t-att-style="cropStyle(photo.crop)" alt=""/>
+                                    <t t-else="">+ Photo</t>
+                                </button>
+                                <span t-else="" t-attf-class="ilri-nominee-avatar #{person.checked_in ? 'is-in' : ''}" aria-hidden="true" t-esc="initials(person.name)"/>
                                 <span class="ilri-nominee-who">
                                     <span class="ilri-nominee-name" t-esc="person.name"/>
                                     <span class="ilri-nominee-meta">
@@ -416,7 +484,13 @@
                                     <span class="ilri-chip">Open to everyone<t t-if="category.finalist_count"> · top <t t-esc="category.finalist_count"/> presented</t></span>
                                 </t>
                                 <t t-else="">
-                                    <span t-foreach="category.nominees" t-as="person" t-key="person.id" class="ilri-chip">
+                                    <span t-foreach="category.nominees" t-as="person" t-key="person.id" class="ilri-chip ilri-chip-nominee">
+                                        <button t-if="canEdit" type="button" t-attf-class="ilri-photo-slot ilri-photo-slot-sm #{person.photo_url ? 'has-photo' : ''}"
+                                                t-att-aria-label="(person.photo_url ? 'Change the photo of ' : 'Add a photo of ') + person.name"
+                                                t-on-click="() => this.nomineePhoto(category, person)">
+                                            <img t-if="person.photo_url" t-att-src="person.photo_url" t-att-style="cropStyle(person.crop)" alt=""/>
+                                            <t t-else="">+ Photo</t>
+                                        </button>
                                         <t t-esc="person.name"/>
                                         <button t-if="canEdit and !category.locked" type="button" class="ilri-chip-x"
                                                 t-att-aria-label="'Remove ' + person.name" t-on-click="() => this.removeNominee(category, person)">✕</button>

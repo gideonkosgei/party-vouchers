@@ -209,13 +209,27 @@ class TestPresenter(DayOfCase):
         self.ev.ilri_vote_action(category.id, 'close')
         state = self.ev.ilri_present_action('present', 'vote', category.id)
         keys = [s['key'] for s in state['item']['steps']]
-        self.assertEqual(keys, ['title', 'finalists', 'third', 'second', 'winner', 'results'])
+        self.assertEqual(keys, ['title', 'finalists', 'spotlight', 'third', 'second', 'winner', 'results'])
         seen = []
         for key in keys:
             screen = self._payload()
             self.assertEqual((screen['kind'], screen['vote']['step']), ('vote', key))
             self.assertEqual([s['status'] for s in state['item']['steps']].index('current'), keys.index(key))
             seen.append(key)
+            if key == 'finalists':
+                # Next during the entrance first jumps to the finished state
+                self.assertFalse(screen['vote']['timing']['settled'])
+                self.assertEqual(state['item']['next']['key'], 'finalists')
+                state = self.ev.ilri_present_action('next', 'vote', category.id)
+                self.assertEqual(self._payload()['vote']['step'], 'finalists')
+                self.assertTrue(self._payload()['vote']['timing']['settled'])
+            if key == 'spotlight':
+                # one nominee per Next, then the places
+                self.assertEqual(screen['vote']['timing']['index'], 0)
+                for index in (1, 2, 3):
+                    self.assertEqual(state['item']['next']['key'], 'spotlight')
+                    state = self.ev.ilri_present_action('next', 'vote', category.id)
+                    self.assertEqual(self._payload()['vote']['timing']['index'], index)
             if key != 'results':
                 self.assertEqual(state['item']['next']['key'], keys[keys.index(key) + 1])
                 state = self.ev.ilri_present_action('next', 'vote', category.id)
@@ -223,7 +237,7 @@ class TestPresenter(DayOfCase):
         state = self.ev.ilri_present_action('back', 'vote', category.id)
         self.assertEqual(self._payload()['vote']['step'], 'winner')
         self.assertEqual([s['status'] for s in state['item']['steps']],
-                         ['done', 'done', 'done', 'done', 'current', 'todo'])
+                         ['done', 'done', 'done', 'done', 'done', 'current', 'todo'])
         seq = self.event.ilri_screen_seq
         self.ev.ilri_present_action('blank')
         self.assertEqual((self._payload()['kind'], self.event.ilri_screen_seq), ('blank', seq + 1))
@@ -237,22 +251,27 @@ class TestPresenter(DayOfCase):
         closed = json.dumps(self._payload())
         self.assertNotIn('Zara', closed, "closed: the live view drops the standings")
         self.ev.ilri_present_action('present', 'vote', category.id)
-        for step in ('title', 'finalists', 'third', 'second'):
+        for step in ('title', 'finalists', 'spotlight', 'third', 'second'):
             payload = self._payload()
             text = json.dumps(payload)
             self.assertEqual(payload['vote']['step'], step)
             self.assertFalse(payload['vote']['rows'])
             self.assertNotIn('"votes"', text)
-            if step == 'finalists':
+            if step in ('finalists', 'spotlight'):
                 names = [f['name'] for f in payload['vote']['finalists']]
                 self.assertEqual(names, sorted(names), "alphabetical, no scores")
-                self.assertEqual(set(payload['vote']['finalists'][0]), {'id', 'name', 'photo'})
+                self.assertEqual(set(payload['vote']['finalists'][0]),
+                                 {'id', 'name', 'first', 'last', 'department', 'photo', 'crop', 'number', 'blurb'})
             else:
                 self.assertNotIn('Zara', text, "%s gives no hint of the winner" % step)
             if step == 'third':
                 self.assertEqual(payload['vote']['place']['name'], 'Guest 2')
                 self.assertFalse(payload['vote']['place']['pct'])
-            self.ev.ilri_present_action('next', 'vote', category.id)
+                self.assertEqual([p['place'] for p in payload['vote']['podium']], [3])
+            if step == 'second':
+                self.assertEqual([p['place'] for p in payload['vote']['podium']], [3, 2])
+            while self._payload()['vote']['step'] == step:
+                self.ev.ilri_present_action('next', 'vote', category.id)
         payload = self._payload()
         self.assertEqual(payload['vote']['place']['name'], 'Zara Topvote')
         self.assertEqual((payload['vote']['place']['ticket'], payload['vote']['place']['pct']),
@@ -268,7 +287,7 @@ class TestPresenter(DayOfCase):
         self._cast(category, [(self.voters[0], self.inside[0]), (self.voters[1], self.inside[1])])
         self.ev.ilri_vote_action(category.id, 'close')
         state = self.ev.ilri_present_action('present', 'vote', category.id)
-        self.assertEqual([s['key'] for s in state['item']['steps']], ['title', 'finalists', 'second', 'winner', 'results'])
+        self.assertEqual([s['key'] for s in state['item']['steps']], ['title', 'finalists', 'spotlight', 'second', 'winner', 'results'])
 
     def test_one_presenter_at_a_time(self):
         category = self._presented_category()
