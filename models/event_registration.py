@@ -705,11 +705,6 @@ class EventRegistration(models.Model):
     def _ilri_premium_values(self, begin, tz, address, own):
         """Values only the premium (one QR) ticket uses."""
         event = self.event_id
-        words = (event.name or '').split()
-        # the event name on two lines, the break where the two halves are closest in length
-        cut = min(range(1, len(words)), key=lambda i: abs(len(' '.join(words[:i])) - len(' '.join(words[i:]))),
-                  default=len(words))
-        title_lines = [' '.join(words[:cut]), ' '.join(words[cut:])] if len(words) > 1 else words or ['']
         venue = ''
         if address:
             parts = (address.street, address.city) if own else (address.name, address.city)
@@ -725,14 +720,13 @@ class EventRegistration(models.Model):
             drink_lines = [_('Preference: %s', drink_label or ask), _('Confirm at your first drink.')]
         name = (self.name or '').strip()
         return {
-            'title_lines': title_lines,
             'date_short': format_datetime(self.env, begin, tz=tz, dt_format='EEE, d MMM') if begin else '',
             'time_short': format_datetime(self.env, begin, tz=tz, dt_format='h:mm a') if begin else '',
             'venue_text': venue,
             'number': '%04d' % self.id,
-            'name_long': len(name) > 18,
+            'name_long': len(name) > 22,
             'qr_ink': self._ilri_qr_ink_data_uri(self._ilri_token('admit')._ilri_url()),
-            'barcode_ink': self._ilri_barcode_data_uri(self._ilri_token('admit').short_code, ink='#2A2320'),
+            'barcode_ink': self._ilri_barcode_data_uri(self._ilri_token('admit').short_code, ink='#211B18'),
             'includes': [
                 {'number': 1, 'label': _('ENTRY'), 'lines': [_('Scan at the gate on arrival.')]},
                 {'number': meals, 'label': _('MEAL') if meals == 1 else _('MEALS'),

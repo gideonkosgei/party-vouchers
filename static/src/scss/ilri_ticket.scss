@@ -828,6 +828,9 @@ $pt-stub-w: $pt-w - $pt-left-w;
     background-color: $pt-ivory;
     color: $pt-ink;
     font-family: 'ILRI Inter', 'Helvetica Neue', Arial, sans-serif;
+    // lining numerals (Cormorant's default digits are lining; this keeps them so where features apply)
+    -webkit-font-feature-settings: "lnum" 1;
+    font-feature-settings: "lnum" 1;
 
     .o_ilri_pt { position: relative; width: $pt-w; height: $pt-h; }
 
@@ -940,7 +943,7 @@ $pt-stub-w: $pt-w - $pt-left-w;
     .o_ilri_pt_qrbox {
         position: relative;
         width: 70mm; height: 70mm;
-        margin: 6mm auto 0 auto;
+        margin: 7mm auto 0 auto;
         padding: 1.5mm;
         background-color: #fff;
         border: 0.25mm solid $pt-line;
@@ -952,19 +955,19 @@ $pt-stub-w: $pt-w - $pt-left-w;
     .o_ilri_pt_corner_bl { bottom: -1.2mm; left: -1.2mm; border-bottom-width: 0.6mm; border-left-width: 0.6mm; }
     .o_ilri_pt_corner_br { bottom: -1.2mm; right: -1.2mm; border-bottom-width: 0.6mm; border-right-width: 0.6mm; }
     // Code128 of the short code, for USB scanner guns (they type it like the manual entry)
-    .o_ilri_pt_barcode { display: block; width: 55mm; height: 13mm; margin: 8mm auto 0 auto; }
+    .o_ilri_pt_barcode { display: block; width: 55mm; height: 13mm; margin: 7mm auto 0 auto; }
     .o_ilri_pt_code {
         margin-top: 2.5mm;
-        padding-left: 0.34em;   // balances the spacing after the last digit
+        padding-left: 0.32em;   // balances the spacing after the last digit
         font-family: 'ILRI Mono Bold', 'DejaVu Sans Mono', monospace;
-        font-size: 16pt; line-height: 1; letter-spacing: 0.34em;
+        font-size: 15pt; line-height: 1; letter-spacing: 0.32em;
         color: $pt-ink;
     }
     .o_ilri_pt_manual {
         margin-top: 1.8mm;
         font-family: 'ILRI Inter SemiBold', sans-serif;
         font-size: 6pt; letter-spacing: 0.24em; text-transform: uppercase;
-        color: #8C8077;
+        color: #7A706A;
     }
     .o_ilri_pt_stub_foot {
         position: absolute; left: 6mm; right: 6mm; bottom: 9mm;

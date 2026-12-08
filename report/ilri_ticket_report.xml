@@ -205,9 +205,7 @@
                              t-att-src="image_data_uri(attendee.event_id.ilri_ticket_logo)" alt="Event logo"/>
                         <img t-else="" class="o_ilri_pt_logo" src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo_white.png" alt="ILRI | CGIAR"/>
                         <div class="o_ilri_pt_eyebrow">ILRI END-OF-YEAR CELEBRATION</div>
-                        <div class="o_ilri_pt_title">
-                            <div t-foreach="v['title_lines']" t-as="line" t-out="line"/>
-                        </div>
+                        <div class="o_ilri_pt_title"><div>Staff</div><div>Party</div></div>
                         <div class="o_ilri_pt_year" t-out="v['year']"/>
                         <div class="o_ilri_pt_tagline">An evening to celebrate the year, together.</div>
                         <div class="o_ilri_pt_rule"/>
@@ -240,7 +238,7 @@
                     </div>
                     <table class="o_ilri_pt_bottom">
                         <tr>
-                            <td t-out="(attendee.event_id.ilri_ticket_caption or '').upper()"/>
+                            <td>ONE ILRI, MANY CULTURES!</td>
                             <td class="o_ilri_pt_right">NO. <t t-out="v['number']"/></td>
                         </tr>
                     </table>

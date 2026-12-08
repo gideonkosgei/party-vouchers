@@ -19,6 +19,7 @@ class TestTicket(HttpCase):
         cls.venue = cls.env['res.partner'].create({'name': 'Tamarind Gardens', 'street': 'Langata Road',
                                                    'city': 'Nairobi'})
         cls.event = cls.env['event.event'].create({
+            'ilri_voucher_layout': 'separate',   # these tests use the tear-off vouchers
             'name': 'Staff Party', 'date_begin': datetime(2030, 12, 13, 13), 'date_end': datetime(2030, 12, 13, 20),
             'ilri_meal_allowance': 1, 'ilri_drinks_allowance': 4, 'address_id': cls.venue.id,
         })
@@ -127,7 +128,6 @@ class TestPremiumTicket(HttpCase):
     def test_values(self):
         v = self.reg._ilri_ticket_values()
         self.assertTrue(v['premium'])
-        self.assertEqual(v['title_lines'], ['Staff', 'Party'])
         self.assertEqual((v['year'], v['date_short'], v['time_short']), ('2030', 'Fri, 13 Dec', '7:00 PM'))
         self.assertEqual(v['venue_text'], 'Tamarind Gardens, Nairobi')
         self.assertEqual(v['number'], '%04d' % self.reg.id)
@@ -138,6 +138,8 @@ class TestPremiumTicket(HttpCase):
         self.assertEqual(v['includes'][2]['lines'], ['Preference: Wine', 'Confirm at your first drink.'])
         self.assertFalse(v['name_long'])
         self.assertTrue(self.long._ilri_ticket_values()['name_long'], "30 characters: the smaller name size")
+        self.reg.name = 'Abcdefghij Klmnopqrstu'   # 22 characters: still 23pt
+        self.assertFalse(self.reg._ilri_ticket_values()['name_long'])
 
     def test_missing_venue_preferences_comp_and_locked_choice(self):
         self.event.address_id = False
@@ -152,7 +154,8 @@ class TestPremiumTicket(HttpCase):
 
     def test_html(self):
         html = self.report._render_qweb_html(self.report.report_name, self.reg.ids)[0].decode()
-        for text in ('ILRI END-OF-YEAR CELEBRATION', 'ADMIT ONE', 'MANUAL CODE', 'YOUR TICKET INCLUDES',
+        for text in ('ILRI END-OF-YEAR CELEBRATION', '<div>Staff</div><div>Party</div>', 'ONE ILRI, MANY CULTURES!',
+                     'An evening to celebrate the year, together.', 'ADMIT ONE', 'MANUAL CODE', 'YOUR TICKET INCLUDES',
                      'One code for everything.', self.reg._ilri_token('admit').short_code, self.reg._ilri_ticket_code()):
             self.assertIn(text, html)
         self.assertNotIn('o_ilri_barcode_main', html)
@@ -167,7 +170,7 @@ class TestPremiumTicket(HttpCase):
         self.assertIn('data-barcode-value="%s"' % self.reg._ilri_token('admit').short_code, html)
 
     def test_barcode_is_the_short_code(self):
-        """Code128 of the 5-digit short code, bars in #2A2320, no human-readable text under the bars."""
+        """Code128 of the 5-digit short code, bars in #211B18, no human-readable text under the bars."""
         import base64
         import io
         from PIL import Image
@@ -176,7 +179,7 @@ class TestPremiumTicket(HttpCase):
         self.assertTrue(uri.startswith('data:image/png;base64,'))
         image = Image.open(io.BytesIO(base64.b64decode(uri.split(',', 1)[1]))).convert('RGB')
         colours = {c for _n, c in image.getcolors(1 << 16)}
-        self.assertIn((0x2A, 0x23, 0x20), colours, "bars in the ticket ink")
+        self.assertIn((0x21, 0x1B, 0x18), colours, "bars in the ticket ink")
         self.assertNotIn((0, 0, 0), colours)
         # the same bars as Odoo's own Code128 of the short code (what /report/barcode draws)
         black = Image.open(io.BytesIO(self.env['ir.actions.report'].barcode(
