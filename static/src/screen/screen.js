@@ -1354,7 +1354,14 @@ function ilriScreen() {
         if (data.kind === "service") {
             return "service:" + data.service.step + ":" + data.service.ref;
         }
-        return data.kind;
+        return data.kind === "idle" && data.waiting ? "waiting" : data.kind;
+    }
+
+    // before any presenter has started: a quiet holding screen
+    function sceneWaiting(data) {
+        const idle = data.idle || {};
+        const line = [idle.date, idle.time, idle.venue].filter(Boolean).join(" · ");
+        return empty("s-waiting", "Big screen", em("Waiting for the", "presenter…"), line);
     }
 
     function contentOf(data) {
@@ -1385,7 +1392,7 @@ function ilriScreen() {
             console.error(error); // a broken scene never leaves the screen blank
             return empty("", data.label || "", esc(data.label || ""), "");
         }
-        return sceneIdle(data);
+        return data.waiting ? sceneWaiting(data) : sceneIdle(data);
     }
 
     function swap(next, id, json, fade) {
@@ -1459,7 +1466,7 @@ function ilriScreen() {
         try {
             const response = await fetch(url, { cache: "no-store", credentials: "omit" });
             if (response.status === 403) {
-                swap(empty("", "", em("This screen link was", "replaced"), "Open the big screen again from Raffles & voting."), "refused", "", true);
+                swap(empty("", "", em("This screen link was", "replaced"), "Open the big screen again from Events › Show › Big screen."), "refused", "", true);
                 return; // stop polling
             }
             if (response.ok) {
@@ -1481,6 +1488,28 @@ function ilriScreen() {
     }
     render(first, false);
     setTimeout(poll, POLL_MS);
+    // "Open on this computer" (the launcher): ask for full screen. Browsers allow it only after a click or
+    // a key press on the page, so the first one does it; the hint stays until then.
+    if (stage.dataset.fullscreen && document.documentElement.requestFullscreen) {
+        const hint = document.createElement("p");
+        hint.className = "c-fullscreen-hint";
+        hint.textContent = "Click anywhere for full screen · Press F11 if it doesn't go full screen";
+        document.body.appendChild(hint);
+        const done = () => {
+            hint.remove();
+            window.removeEventListener("click", go);
+            window.removeEventListener("keydown", go);
+        };
+        const go = () => {
+            document.documentElement.requestFullscreen().then(done, () => {});
+        };
+        document.documentElement.requestFullscreen().then(done, () => {});
+        window.addEventListener("click", go);
+        window.addEventListener("keydown", go);
+        document.addEventListener("fullscreenchange", () => document.fullscreenElement && done());
+        setTimeout(() => hint.classList.add("is-quiet"), 15000);
+    }
+
     // tests and the presenter's tooling: draw any payload
     window.ilriScreenRender = (data) => render(data, false);
 }

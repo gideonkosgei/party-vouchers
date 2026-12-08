@@ -108,8 +108,8 @@ class EventEvent(models.Model):
 
     @api.model
     def _ilri_content_event(self):
-        selector = self.ilri_dashboard_events()
-        return self.browse(selector['default_id'] or []).exists()
+        """The user's current event (see Show): the one the dashboard last showed them."""
+        return self._ilri_current_event()
 
     @api.model
     def action_ilri_screen_content(self, model):

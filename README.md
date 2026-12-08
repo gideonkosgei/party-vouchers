@@ -513,11 +513,31 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
   ticket, 120 per IP address.
 - Results: ties share a rank.
 
+### Show menu (Events › Show)
+
+- **Presenter**, **Big screen**, **Approvals (n)** (the photos, notes and cultures waiting for
+  approval; the count refreshes every 30 s) and **Big screen content** (programme, greetings,
+  milestones, spotlights, long service awards and tiers, honoree import, prizes, polls, nominees,
+  big screen settings).
+- They open the **current event**: the one the dashboard (or Raffles & voting) last showed you.
+  If you have none yet and there are several upcoming or ongoing events, *Which event?* asks first.
+- Who sees what: event managers everything; event users only *Big screen* (open and copy the
+  link); desk staff, service providers and PIN scanners nothing.
+- The same entry points elsewhere: the dashboard's *On the day* group (**Presenter**, **Big
+  screen**), the event form's action row, the Raffles & voting header (**Open presenter**, **Open
+  big screen**), **Present** on every raffle and vote card (the presenter opens at that item), and
+  **Present awards** on the long service awards list.
+- **The big screen launcher** (a dialog): the display link with **Copy link**, **Open on this
+  computer** (a new tab that asks for full screen; click once or press F11 if it doesn't), a QR of
+  the link for the venue PC or a smart TV browser, **Connected displays: n** with each display's last
+  seen time, and for managers **Open presenter**, **Open on my phone** (a QR of the presenter: sign
+  in as an event manager on the phone) and **Regenerate link** (the old link stops at once).
+
 ### Presenter (`/event/<slug>/present`)
 
-- **Present** on the page (or *Present winner* on a closed category) opens it, on a laptop or a
-  phone. Event managers only.
-- Header: *Big screen connected · n displays* (screens that checked in the last 10 seconds) and
+- Opens from Show › Presenter or any *Present* button, on a laptop or a phone. Event managers only.
+  `?kind=vote|raffle&id=…` opens it at that item, `?kind=service&id=0` at the long service awards.
+- Header: a link back to the dashboard, the event name, *Big screen connected · n displays* (screens that checked in the last 10 seconds) and
   *LIVE ON SCREEN*. Left: a live preview of exactly what the screen shows. Right: the steps.
   - Vote: Title card → Meet the nominees (display order, no scores) → Nominee spotlight (one
     nominee at a time, every 8 seconds or on *Next nominee*) → Reveal 3rd → Reveal 2nd → Reveal
@@ -543,9 +563,12 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
 
 ### Big screen
 
-- **Open big screen** on the page opens `/event/<slug>/screen?key=…` in a new tab: put that tab full
-  screen (F11) on the projector. It needs no sign-in; the key is the access. **New link** makes a
-  new key, and a screen on the old link stops updating.
+- **Show › Big screen** (the launcher) opens `/event/<slug>/screen?key=…` (`token=` works too) in a
+  new tab: put that tab full screen on the projector. It needs no sign-in; the key is the access.
+  **Regenerate link** (or *New link* on Raffles & voting) makes a new key, and a screen on the old
+  link stops updating.
+- Until a presenter opens for the first time it shows *Waiting for the presenter…* with the date
+  and venue.
 - **What it shows** is set by the presenter (or *Show on big screen* / *Show event details* on the
   page): a scene, blank, a raffle step, live results, a vote step or a long service step. Between
   items it rotates its scenes (Big screen settings: which ones, 10–60 seconds each, pause):

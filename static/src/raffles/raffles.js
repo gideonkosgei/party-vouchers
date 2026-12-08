@@ -369,6 +369,7 @@ export class IlriRaffles extends Component {
 
     setup() {
         this.orm = useService("orm");
+        this.action = useService("action");
         this.dialog = useService("dialog");
         this.notification = useService("notification");
         this.cropStyle = cropStyle;
@@ -446,7 +447,11 @@ export class IlriRaffles extends Component {
 
     // ------------------------------------------------------------ big screen
     openScreen() {
-        window.open(this.d.event.screen_url, "ilri_big_screen");
+        // the launcher: link, QR, open full screen, connected displays
+        return this.action.doAction({
+            type: "ir.actions.client", tag: "ilri_screen_launcher", target: "new",
+            params: { event_id: this.d.event.id },
+        });
     }
     openPresenter(kind, id) {
         const query = kind ? `?kind=${kind}&id=${id}` : "";

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Show › Big screen: the display link, its QR, open / copy / regenerate, and the connected displays -->
+    <t t-name="ilri_event_voucher.ScreenLauncher">
+        <Dialog size="'lg'" contentClass="'ilri-dialog ilri-launcher'" header="false" footer="false">
+            <div class="ilri-header-band">
+                <p class="ilri-header-caption" t-esc="d ? d.event.name : ''"/>
+                <h2 class="ilri-header-title">BIG SCREEN</h2>
+                <button type="button" class="ilri-close" aria-label="Close" t-on-click="props.close">✕</button>
+            </div>
+            <div t-if="d" class="ilri-launcher-body">
+                <div class="ilri-launcher-main">
+                    <label class="ilri-label" for="ilri_launcher_url">Display link</label>
+                    <div class="ilri-launcher-link">
+                        <input id="ilri_launcher_url" class="ilri-launcher-url" type="text" readonly="readonly"
+                               t-att-value="d.url" t-on-focus="(ev) => ev.target.select()"/>
+                        <button type="button" class="ilri-btn" t-on-click="copy">
+                            <i t-attf-class="fa #{state.copied ? 'fa-check' : 'fa-clipboard'}" aria-hidden="true"/>
+                            <t t-if="state.copied">Copied</t><t t-else="">Copy link</t>
+                        </button>
+                    </div>
+                    <div class="ilri-launcher-actions">
+                        <button type="button" class="ilri-btn ilri-btn-primary" t-on-click="openHere">
+                            <i class="fa fa-television" aria-hidden="true"/> Open on this computer
+                        </button>
+                        <button t-if="d.can_manage" type="button" class="ilri-btn" t-on-click="openPresenter">
+                            <i class="fa fa-play" aria-hidden="true"/> Open presenter
+                        </button>
+                    </div>
+                    <p class="ilri-launcher-hint">Opens in a new tab and asks for full screen. Press F11 if it doesn't go full screen.
+                        No sign-in is needed on the display: the link is the key.</p>
+
+                    <div class="ilri-launcher-displays">
+                        <p class="ilri-launcher-count">
+                            <span t-attf-class="ilri-dot #{d.connected ? 'is-on' : ''}" aria-hidden="true"/>
+                            Connected displays: <b t-esc="d.connected"/>
+                        </p>
+                        <ul t-if="d.displays.length" class="ilri-launcher-list">
+                            <li t-foreach="d.displays" t-as="display" t-key="display.id">
+                                <span t-esc="display.name"/>
+                                <span t-attf-class="ilri-launcher-seen #{display.connected ? 'is-on' : ''}">
+                                    <t t-if="display.connected">connected · </t>last seen <t t-esc="ago(display.seconds)"/>
+                                </span>
+                            </li>
+                        </ul>
+                        <p t-else="" class="ilri-muted">No display has opened the link in the last 10 minutes.</p>
+                        <p t-if="state.error" class="ilri-launcher-error" t-esc="state.error"/>
+                    </div>
+                </div>
+                <div class="ilri-launcher-side">
+                    <figure class="ilri-launcher-qr">
+                        <img t-att-src="d.qr" alt="QR code of the display link"/>
+                        <figcaption>Scan to open the display on the venue PC or a smart TV browser</figcaption>
+                    </figure>
+                    <t t-if="d.can_manage">
+                        <button type="button" class="ilri-btn ilri-btn-block" t-on-click="() => this.state.phone = !this.state.phone">
+                            <i class="fa fa-mobile" aria-hidden="true"/> Open on my phone
+                        </button>
+                        <figure t-if="state.phone" class="ilri-launcher-qr ilri-launcher-phone">
+                            <img t-att-src="d.present_qr" alt="QR code of the presenter"/>
+                            <figcaption>The presenter, on your phone. Sign in as an event manager.</figcaption>
+                        </figure>
+                    </t>
+                </div>
+            </div>
+            <div t-if="d" class="ilri-launcher-foot">
+                <button t-if="d.can_manage" type="button" class="ilri-link" t-on-click="regenerate">
+                    <i class="fa fa-refresh" aria-hidden="true"/> Regenerate link
+                </button>
+                <span t-else="" class="ilri-muted">Event managers can present and regenerate the link.</span>
+                <button type="button" class="ilri-btn" t-on-click="props.close">Close</button>
+            </div>
+        </Dialog>
+    </t>
+
+    <!-- Show › Approvals (n): the menu entry carries the live count -->
+    <t t-inherit="web.NavBar.SectionsMenu.Dropdown.MenuSlot" t-inherit-mode="extension">
+        <xpath expr="//DropdownItem[@t-esc='item.name']" position="attributes">
+            <attribute name="t-esc">ilriMenuLabel(item)</attribute>
+        </xpath>
+    </t>
+</templates>

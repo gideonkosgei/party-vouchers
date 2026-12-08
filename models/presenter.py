@@ -583,6 +583,8 @@ class EventEvent(models.Model):
                      'date': home['date'], 'time': home['time'], 'venue': home['venue']},
         }
         data['countdown'] = event._ilri_voting_countdown(now)
+        # no presenter has started yet (the rotation's clock is not running): "Waiting for the presenter…"
+        data['waiting'] = screen['kind'] == 'idle' and not event.ilri_screen_anchor
         if screen['kind'] == 'scene':
             data[screen['scene']] = event._ilri_scene_data(screen['scene'], now)
         elif screen['kind'] == 'announce':

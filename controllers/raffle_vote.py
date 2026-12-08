@@ -217,9 +217,11 @@ class IlriVote(http.Controller):
         return event
 
     @http.route('/event/<string:slug>/screen', type='http', auth='public', methods=['GET'], sitemap=False)
-    def screen(self, slug, key=None, preview=None, **kwargs):
+    def screen(self, slug, key=None, preview=None, token=None, fs=None, **kwargs):
         """The big screen. preview=1: the presenter's mini preview (not counted as a display, no cursor
-        hiding, no sound of its own)."""
+        hiding, no sound of its own). token= is the same as key=. fs=1 (the launcher's "Open on this
+        computer"): asks for full screen."""
+        key = key or token
         event = self._screen_event(slug, key)
         if not event:
             response = request.render('ilri_event_voucher.screen_refused', {}, status=403)
@@ -228,7 +230,7 @@ class IlriVote(http.Controller):
         state_url = '/event/%s/screen/state?key=%s' % (slug, key) + ('&preview=1' if preview else '')
         response = request.render('ilri_event_voucher.screen_page', {
             'event': event, 'state_url': state_url, 'preview': bool(preview),
-            'image_url': '/event/%s/screen/image/' % slug, 'key': key,
+            'image_url': '/event/%s/screen/image/' % slug, 'key': key, 'fullscreen': bool(fs) and not preview,
             'first': first, 'first_json': json.dumps(first)})
         if preview:
             response.headers['X-Frame-Options'] = 'SAMEORIGIN'
@@ -287,15 +289,18 @@ class IlriVote(http.Controller):
 
     @http.route('/event/<string:slug>/present', type='http', auth='user', methods=['GET'], sitemap=False)
     def present(self, slug, kind=None, id=None, **kwargs):
-        """The presenter, on a phone or laptop. ?kind=vote&id=<category> opens it at that item."""
+        """The presenter, on a phone or laptop. ?kind=vote&id=<category> (raffle, or service for the long
+        service awards) opens it at that item."""
         event = self._presenter_event(slug)
         if not event:
             return request.not_found()
+        event._ilri_remember()
         config = {
             'event_id': event.id, 'name': event.name,
-            'kind': kind if kind in ('vote', 'raffle') else '', 'id': int(id) if (id or '').isdigit() else 0,
+            'kind': kind if kind in ('vote', 'raffle', 'service') else '',
+            'id': int(id) if (id or '').isdigit() else 0,
             'preview_url': '%s&preview=1' % event._ilri_screen_url(),
-            'back_url': '/odoo/action-ilri_event_voucher.action_ilri_raffles',
+            'back_url': '/odoo/event-dashboard',
         }
         return _no_store(request.render('ilri_event_voucher.presenter_page', {
             'event': event, 'config_json': json.dumps(config)}))

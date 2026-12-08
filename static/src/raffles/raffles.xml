@@ -357,8 +357,8 @@
                             <p class="ilri-page-sub"><t t-esc="d.event.name"/> · <b t-esc="d.event.checked_in"/> checked in of <t t-esc="d.event.registered"/></p>
                         </div>
                         <div class="ilri-page-actions">
+                            <button t-if="canEdit" type="button" class="ilri-btn" t-on-click="() => this.openPresenter()"><i class="fa fa-play" aria-hidden="true"/> Open presenter</button>
                             <button type="button" class="ilri-btn" t-on-click="openScreen"><i class="fa fa-television" aria-hidden="true"/> Open big screen</button>
-                            <button t-if="canEdit" type="button" class="ilri-btn" t-on-click="() => this.openPresenter()"><i class="fa fa-play" aria-hidden="true"/> Present</button>
                             <t t-if="canEdit">
                                 <button t-if="state.tab === 'raffles'" type="button" class="ilri-btn ilri-btn-primary" t-on-click="newRaffle">+ New raffle</button>
                                 <button t-else="" type="button" class="ilri-btn ilri-btn-primary" t-on-click="newCategory">+ New category</button>
@@ -421,6 +421,8 @@
                                 </button>
                                 <button type="button" class="ilri-btn" t-att-disabled="raffle.on_screen" t-on-click="() => this.show('raffle:' + raffle.id)">
                                     <t t-if="raffle.on_screen">On big screen</t><t t-else="">Show on big screen</t></button>
+                                <button type="button" class="ilri-btn" t-on-click="() => this.openPresenter('raffle', raffle.id)">
+                                    <i class="fa fa-play" aria-hidden="true"/> Present</button>
                                 <button type="button" class="ilri-btn" t-att-disabled="state.busy or !raffle.drawn_count or !raffle.pool_count"
                                         t-on-click="() => this.raffleAction(raffle, 'redraw')">Redraw (absent)</button>
                                 <button type="button" class="ilri-btn" t-on-click="() => this.editRaffle(raffle)">Edit pool</button>
@@ -529,6 +531,8 @@
                                             t-on-click="() => this.voteAction(category, 'open')">Open voting</button>
                                     <button type="button" class="ilri-btn" t-on-click="() => this.schedule(category)">Schedule</button>
                                     <button type="button" class="ilri-btn" t-on-click="() => this.editCategory(category)">Edit</button>
+                                    <button type="button" class="ilri-btn" t-on-click="() => this.openPresenter('vote', category.id)">
+                                        <i class="fa fa-play" aria-hidden="true"/> Present</button>
                                     <button t-if="!category.vote_count" type="button" class="ilri-link ilri-raffle-reset" t-on-click="() => this.deleteCategory(category)">Delete</button>
                                 </t>
                                 <t t-elif="category.phase === 'open'">
@@ -538,6 +542,8 @@
                                             t-on-click="() => this.voteAction(category, 'live')">Show live results on screen</button>
                                     <button t-if="category.closes_label" type="button" class="ilri-btn" t-att-disabled="state.busy"
                                             t-on-click="() => this.voteAction(category, 'extend')">+5 min</button>
+                                    <button type="button" class="ilri-btn" t-on-click="() => this.openPresenter('vote', category.id)">
+                                        <i class="fa fa-play" aria-hidden="true"/> Present</button>
                                     <button type="button" class="ilri-link ilri-raffle-reset" t-on-click="() => this.schedule(category)">Schedule</button>
                                 </t>
                                 <t t-elif="category.phase === 'closed'">

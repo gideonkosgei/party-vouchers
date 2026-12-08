@@ -49,7 +49,7 @@ function ilriPresenter() {
     app.innerHTML = `
         <header class="p-head">
             <div class="p-head-title">
-                <a class="p-back" href="${esc(config.back_url)}" aria-label="Back to Raffles and voting">‹</a>
+                <a class="p-back" href="${esc(config.back_url)}" aria-label="Back to the dashboard" title="Back to the dashboard">‹</a>
                 <div><p class="p-caption">Big screen · Scenes</p><h1 class="p-title">${esc(config.name)}</h1></div>
             </div>
             <div class="p-head-status" id="p_status"></div>

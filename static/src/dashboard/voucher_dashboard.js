@@ -210,6 +210,10 @@ export class IlriVoucherDashboard extends Component {
                 buttons: [
                     { key: "checkin", icon: "fa-qrcode", label: _t("Check-in desk"), primary: true },
                     { key: "redeem", icon: "fa-cutlery", label: _t("Redeem vouchers"), primary: true },
+                    ...(manager ? [{ key: "presenter", icon: "fa-play", label: _t("Presenter"), primary: true }] : []),
+                    ...(this.state.data.is_event_user
+                        ? [{ key: "screen", icon: "fa-television", label: _t("Big screen") }]
+                        : []),
                     { key: "board", icon: "fa-list-alt", label: _t("Redemptions per person") },
                 ],
             },
@@ -221,6 +225,10 @@ export class IlriVoucherDashboard extends Component {
         const ctx = { default_event_id: eventId };
         const reload = { onClose: () => this.load() };
         switch (key) {
+            case "presenter":
+                return this.action.doAction(await this.orm.call("event.event", "action_ilri_open_presenter", [[eventId]]));
+            case "screen":
+                return this.action.doAction(await this.orm.call("event.event", "action_ilri_open_screen", [[eventId]]));
             case "register":
                 return this.action.doAction("ilri_event_voucher.action_ilri_register_attendee", {
                     additionalContext: ctx,

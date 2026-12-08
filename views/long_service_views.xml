@@ -163,12 +163,5 @@
         <field name="target">new</field>
     </record>
 
-    <menuitem id="menu_ilri_service" name="Long service awards" parent="menu_ilri_raffles_root" sequence="5"
-              groups="event.group_event_manager"/>
-    <menuitem id="menu_ilri_service_honorees" name="Honorees" parent="menu_ilri_service"
-              action="action_server_ilri_service_honorees" sequence="1"/>
-    <menuitem id="menu_ilri_service_tiers" name="Tiers" parent="menu_ilri_service"
-              action="action_server_ilri_service_tiers" sequence="2"/>
-    <menuitem id="menu_ilri_service_import" name="Import from spreadsheet" parent="menu_ilri_service"
-              action="action_ilri_service_import" sequence="3"/>
+    <!-- its menus are under Show › Big screen content (show_views.xml) -->
 </odoo>

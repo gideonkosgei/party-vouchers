@@ -82,7 +82,9 @@ class EventEvent(models.Model):
         if not self.env.user.has_group('event.group_event_user'):
             raise AccessError(_("Only event users can open raffles and voting."))
         selector = self.ilri_dashboard_events()
-        event = self.browse(event_id or selector['default_id'] or []).exists()
+        event = self.browse(event_id or self._ilri_current_event().id or selector['default_id'] or []).exists()
+        if event:
+            event._ilri_remember()
         data = {'events': selector['events'], 'event': False,
                 'can_edit': self.env.user.has_group('event.group_event_manager'),
                 'pool_modes': POOL_MODES}

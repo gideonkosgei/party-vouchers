@@ -1,0 +1,80 @@
+// Show › Big screen launcher. Monochrome, like every ILRI dialog.
+
+.modal-content.ilri-launcher > .modal-body { padding: 0 !important; }
+
+.ilri-launcher {
+    .ilri-launcher-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 220px;
+        gap: 28px;
+        padding: 24px $ilri-dialog-pad 8px;
+    }
+    .ilri-launcher-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .ilri-launcher-link { display: flex; gap: 8px; }
+    .ilri-launcher-url {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: $ilri-control-h;
+        padding: 0 12px;
+        border: 1px solid $ilri-line-strong;
+        border-radius: $ilri-radius;
+        background: $ilri-page;
+        color: $ilri-ink;
+        font: 400 $ilri-fs-small $ilri-mono;
+        &:focus { outline: none; border-color: $ilri-ink; }
+    }
+    .ilri-launcher-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .ilri-launcher-hint { margin: 0; color: $ilri-grey; font-size: $ilri-fs-small; line-height: 1.45; }
+    .ilri-launcher-displays {
+        margin-top: 10px;
+        padding-top: 16px;
+        border-top: 1px dashed $ilri-line-strong;
+        p { margin: 0; }
+    }
+    .ilri-launcher-count { display: flex; align-items: center; gap: 8px; font-size: $ilri-fs-body; b { font-weight: 700; } }
+    .ilri-dot {
+        width: 9px; height: 9px; border-radius: 50%;
+        border: 1.5px solid $ilri-grey-2;
+        &.is-on { background: $ilri-ink; border-color: $ilri-ink; }
+    }
+    .ilri-launcher-list {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+        li {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid $ilri-line;
+            font-size: $ilri-fs-small;
+            font-family: $ilri-mono;
+        }
+    }
+    .ilri-launcher-seen { color: $ilri-grey-2; &.is-on { color: $ilri-ink; } }
+    .ilri-launcher-error { margin-top: 8px !important; color: $ilri-grey; font-size: $ilri-fs-small; }
+    .ilri-launcher-side { display: flex; flex-direction: column; gap: 12px; }
+    .ilri-launcher-qr {
+        margin: 0;
+        padding: 12px;
+        border: 1px solid $ilri-line-strong;
+        border-radius: $ilri-radius-card;
+        text-align: center;
+        img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+        figcaption { margin-top: 8px; color: $ilri-grey; font-size: 12px; line-height: 1.35; }
+    }
+    .ilri-btn-block { width: 100%; }
+    .ilri-launcher-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px $ilri-dialog-pad 18px;
+        margin-top: 12px;
+        border-top: 1px dashed $ilri-line-strong;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .ilri-launcher .ilri-launcher-body { grid-template-columns: 1fr; }
+}

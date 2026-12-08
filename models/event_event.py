@@ -471,9 +471,12 @@ class EventEvent(models.Model):
             raise AccessError(_("Only event staff can open the event dashboard."))
         # service providers read no events themselves: the dashboard figures are computed as superuser
         selector = self.sudo().ilri_dashboard_events()
-        event = self.sudo().browse(event_id or selector['default_id']).exists()
+        event = self.sudo().browse(event_id or self.sudo()._ilri_current_event().id or selector['default_id']).exists()
+        if event:
+            event._ilri_remember()   # the Show menu (presenter, big screen) opens the event shown here
         data = {'events': selector['events'], 'event': False,
                 'is_manager': user.has_group('event.group_event_manager'),
+                'is_event_user': user.has_group('event.group_event_user'),
                 # dashboard only (service providers): no buttons, no links to attendees or scans
                 'can_open': can_open,
                 'can_act': user.has_group('event.group_event_registration_desk')}

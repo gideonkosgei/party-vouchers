@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Show: the presenter, the big screen launcher, the big screen content and the approvals, for the
+         user's current event (the one the dashboard last showed them; a picker asks when there is none). -->
+
+    <record id="view_ilri_show_picker_form" model="ir.ui.view">
+        <field name="name">ilri.show.picker.form</field>
+        <field name="model">ilri.show.picker</field>
+        <field name="arch" type="xml">
+            <form string="Which event?">
+                <div class="ilri-dialog">
+                    <div class="ilri-header-band">
+                        <p class="ilri-header-caption">Show</p>
+                        <h2 class="ilri-header-title">WHICH EVENT?</h2>
+                    </div>
+                    <div class="ilri-dialog-body">
+                        <field name="target" invisible="1"/>
+                        <p class="ilri-muted mb-0">Upcoming and ongoing events. The dashboard opens on the one you pick, and
+                            the Show menu remembers it.</p>
+                        <field name="event_id" widget="radio" options="{'no_create': True}" nolabel="1"/>
+                    </div>
+                </div>
+                <footer>
+                    <button name="action_continue" type="object" string="Continue" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- one server action per entry: each opens the current event, or the picker first -->
+    <record id="action_server_ilri_show_presenter" model="ir.actions.server">
+        <field name="name">Presenter</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('presenter')</field>
+    </record>
+    <record id="action_server_ilri_show_screen" model="ir.actions.server">
+        <field name="name">Big screen</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('screen')</field>
+    </record>
+    <record id="action_server_ilri_show_approvals" model="ir.actions.server">
+        <field name="name">Approvals</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('approvals')</field>
+    </record>
+    <record id="action_server_ilri_show_programme" model="ir.actions.server">
+        <field name="name">Programme</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('programme')</field>
+    </record>
+    <record id="action_server_ilri_show_greetings" model="ir.actions.server">
+        <field name="name">Greetings</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('greetings')</field>
+    </record>
+    <record id="action_server_ilri_show_milestones" model="ir.actions.server">
+        <field name="name">Our year together</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('milestones')</field>
+    </record>
+    <record id="action_server_ilri_show_spotlights" model="ir.actions.server">
+        <field name="name">Colleague spotlights</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('spotlights')</field>
+    </record>
+    <record id="action_server_ilri_show_awards" model="ir.actions.server">
+        <field name="name">Long service awards</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('awards_list')</field>
+    </record>
+    <record id="action_server_ilri_show_tiers" model="ir.actions.server">
+        <field name="name">Long service tiers</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('tiers')</field>
+    </record>
+    <record id="action_server_ilri_show_prizes" model="ir.actions.server">
+        <field name="name">Raffle prizes</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('prizes')</field>
+    </record>
+    <record id="action_server_ilri_show_polls" model="ir.actions.server">
+        <field name="name">Polls</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('polls')</field>
+    </record>
+    <record id="action_server_ilri_show_nominees" model="ir.actions.server">
+        <field name="name">Nominees</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('nominees')</field>
+    </record>
+    <record id="action_server_ilri_show_settings" model="ir.actions.server">
+        <field name="name">Big screen settings</field>
+        <field name="model_id" ref="event.model_event_event"/>
+        <field name="state">code</field>
+        <field name="code">action = model._ilri_show('settings')</field>
+    </record>
+
+    <!-- After Vouchers (31). Event users see Big screen only; everything else is for event managers. -->
+    <menuitem id="menu_ilri_show_root" name="Show" parent="event.event_main_menu" sequence="32"
+              groups="event.group_event_user"/>
+    <menuitem id="menu_ilri_show_presenter" name="Presenter" parent="menu_ilri_show_root" sequence="1"
+              action="action_server_ilri_show_presenter" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_screen" name="Big screen" parent="menu_ilri_show_root" sequence="2"
+              action="action_server_ilri_show_screen" groups="event.group_event_user"/>
+    <menuitem id="menu_ilri_show_approvals" name="Approvals" parent="menu_ilri_show_root" sequence="3"
+              action="action_server_ilri_show_approvals" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_content" name="Big screen content" parent="menu_ilri_show_root" sequence="10"
+              groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_programme" name="Programme" parent="menu_ilri_show_content" sequence="1"
+              action="action_server_ilri_show_programme" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_greetings" name="Greetings" parent="menu_ilri_show_content" sequence="2"
+              action="action_server_ilri_show_greetings" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_milestones" name="Our year together" parent="menu_ilri_show_content" sequence="3"
+              action="action_server_ilri_show_milestones" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_spotlights" name="Colleague spotlights" parent="menu_ilri_show_content" sequence="4"
+              action="action_server_ilri_show_spotlights" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_awards" name="Long service awards" parent="menu_ilri_show_content" sequence="5"
+              action="action_server_ilri_show_awards" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_tiers" name="Long service tiers" parent="menu_ilri_show_content" sequence="6"
+              action="action_server_ilri_show_tiers" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_import" name="Import honorees" parent="menu_ilri_show_content" sequence="7"
+              action="action_ilri_service_import" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_prizes" name="Raffle prizes" parent="menu_ilri_show_content" sequence="8"
+              action="action_server_ilri_show_prizes" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_polls" name="Polls" parent="menu_ilri_show_content" sequence="9"
+              action="action_server_ilri_show_polls" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_nominees" name="Nominees" parent="menu_ilri_show_content" sequence="10"
+              action="action_server_ilri_show_nominees" groups="event.group_event_manager"/>
+    <menuitem id="menu_ilri_show_settings" name="Big screen settings" parent="menu_ilri_show_content" sequence="11"
+              action="action_server_ilri_show_settings" groups="event.group_event_manager"/>
+
+    <!-- Event form: Presenter (managers) and Big screen (event users) in the action row -->
+    <record id="view_event_form_inherit_ilri_show" model="ir.ui.view">
+        <field name="name">event.event.form.ilri.show</field>
+        <field name="model">event.event</field>
+        <field name="inherit_id" ref="event.view_event_form"/>
+        <field name="arch" type="xml">
+            <field name="stage_id" position="before">
+                <button name="action_ilri_open_presenter" type="object" string="Presenter" icon="fa-play"
+                        class="btn btn-primary" groups="event.group_event_manager" invisible="not id"/>
+                <button name="action_ilri_open_screen" type="object" string="Big screen" icon="fa-television"
+                        class="btn btn-secondary" groups="event.group_event_user" invisible="not id"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Long service awards list: Present awards (the presenter at the awards' title step) -->
+    <record id="view_event_service_honoree_list_inherit_ilri_show" model="ir.ui.view">
+        <field name="name">event.service.honoree.list.ilri.show</field>
+        <field name="model">event.service.honoree</field>
+        <field name="inherit_id" ref="view_event_service_honoree_list"/>
+        <field name="arch" type="xml">
+            <list position="inside">
+                <header>
+                    <button name="action_ilri_present_awards" type="object" string="Present awards" icon="fa-play"
+                            class="btn-primary" display="always" groups="event.group_event_manager"/>
+                </header>
+            </list>
+        </field>
+    </record>
+</odoo>

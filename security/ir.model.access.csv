@@ -61,3 +61,4 @@ access_event_vote_nominee_manager,event.vote.nominee manager,model_event_vote_no
 access_event_service_tier_manager,event.service.tier manager,model_event_service_tier,event.group_event_manager,1,1,1,1
 access_event_service_honoree_manager,event.service.honoree manager,model_event_service_honoree,event.group_event_manager,1,1,1,1
 access_event_service_import_manager,event.service.import manager,model_event_service_import,event.group_event_manager,1,1,1,1
+access_ilri_show_picker_user,ilri.show.picker user,model_ilri_show_picker,event.group_event_user,1,1,1,1

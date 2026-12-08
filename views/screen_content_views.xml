@@ -486,28 +486,8 @@
         <field name="code">action = model.action_ilri_screen_settings()</field>
     </record>
 
-    <!-- ============================================================ menus -->
+    <!-- ============================================================ menus
+         Raffles & voting opens its page directly; the big screen content lists are under Show (show_views.xml). -->
     <menuitem id="menu_ilri_raffles_root" name="Raffles &amp; voting" parent="event.event_main_menu"
-              groups="event.group_event_user" sequence="40"/>
-    <menuitem id="menu_ilri_raffles" name="Raffles &amp; voting" parent="menu_ilri_raffles_root"
-              action="action_ilri_raffles" sequence="1"/>
-    <menuitem id="menu_ilri_screen_content" name="Big screen content" parent="menu_ilri_raffles_root" sequence="10"/>
-    <menuitem id="menu_ilri_screen_posts" name="Approval queue" parent="menu_ilri_screen_content"
-              action="action_server_ilri_screen_posts" sequence="1"/>
-    <menuitem id="menu_ilri_programme" name="Programme" parent="menu_ilri_screen_content"
-              action="action_server_ilri_programme" sequence="2"/>
-    <menuitem id="menu_ilri_greetings" name="Greetings" parent="menu_ilri_screen_content"
-              action="action_server_ilri_greetings" sequence="3"/>
-    <menuitem id="menu_ilri_milestones" name="Our year together" parent="menu_ilri_screen_content"
-              action="action_server_ilri_milestones" sequence="4"/>
-    <menuitem id="menu_ilri_spotlights" name="Colleague spotlights" parent="menu_ilri_screen_content"
-              action="action_server_ilri_spotlights" sequence="5"/>
-    <menuitem id="menu_ilri_polls" name="Polls" parent="menu_ilri_screen_content"
-              action="action_server_ilri_polls" sequence="6"/>
-    <menuitem id="menu_ilri_prizes" name="Raffle prizes" parent="menu_ilri_screen_content"
-              action="action_server_ilri_prizes" sequence="7"/>
-    <menuitem id="menu_ilri_nominees" name="Nominees" parent="menu_ilri_screen_content"
-              action="action_server_ilri_nominees" sequence="8"/>
-    <menuitem id="menu_ilri_screen_settings" name="Big screen settings" parent="menu_ilri_screen_content"
-              action="action_server_ilri_screen_settings" sequence="9"/>
+              action="action_ilri_raffles" groups="event.group_event_user" sequence="40"/>
 </odoo>
