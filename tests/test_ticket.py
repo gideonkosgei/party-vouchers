@@ -131,7 +131,6 @@ class TestPremiumTicket(HttpCase):
         self.assertEqual((v['year'], v['date_short'], v['time_short']), ('2030', 'Fri, 13 Dec', '7:00 PM'))
         self.assertEqual(v['venue_text'], 'Tamarind Gardens, Nairobi')
         self.assertEqual(v['number'], '%04d' % self.reg.id)
-        self.assertEqual(v['category'], 'STAFF')
         self.assertFalse(v['barcode_main'], "no 1D barcode on the premium ticket")
         self.assertTrue(v['qr_ink'].startswith('data:image/png;base64,'))
         self.assertEqual([(i['number'], i['label']) for i in v['includes']], [(1, 'ENTRY'), (1, 'MEAL'), (4, 'DRINKS')])
@@ -148,8 +147,6 @@ class TestPremiumTicket(HttpCase):
         self.assertEqual(v['includes'][2]['lines'], ['Preference: Ask at the counter', 'Confirm at your first drink.'])
         self.event.address_id = self.env.company.partner_id
         self.assertNotIn(self.env.company.name, self.long._ilri_ticket_values()['venue_text'], "never the company name")
-        self.long.write({'is_comp': True, 'comp_category': False})
-        self.assertTrue(self.long._ilri_ticket_values()['category'].startswith('COMP'))
         self.reg.sudo().write({'drink_choice': 'beer', 'drink_choice_locked': True})
         self.assertEqual(self.reg._ilri_ticket_values()['includes'][2]['lines'], ['Choice: Beer'])
 
@@ -159,6 +156,37 @@ class TestPremiumTicket(HttpCase):
                      'One code for everything.', self.reg._ilri_token('admit').short_code, self.reg._ilri_ticket_code()):
             self.assertIn(text, html)
         self.assertNotIn('o_ilri_barcode_main', html)
+        # the stub: no STAFF / COMP pill, for staff and comps alike; the short code's barcode under the QR
+        self.long.write({'is_comp': True})
+        both = self.report._render_qweb_html(self.report.report_name, (self.reg | self.long).ids)[0].decode()
+        self.assertNotIn('o_ilri_pt_pill', both)
+        self.assertNotIn('COMP', both)
+        stub = html[html.index('o_ilri_pt_qrbox'):]
+        self.assertLess(stub.index('o_ilri_pt_barcode'), stub.index('o_ilri_pt_code'))
+        self.assertLess(stub.index('o_ilri_pt_code'), stub.index('MANUAL CODE'))
+        self.assertIn('data-barcode-value="%s"' % self.reg._ilri_token('admit').short_code, html)
+
+    def test_barcode_is_the_short_code(self):
+        """Code128 of the 5-digit short code, bars in #2A2320, no human-readable text under the bars."""
+        import base64
+        import io
+        from PIL import Image
+        code = self.reg._ilri_token('admit').short_code
+        uri = self.reg._ilri_ticket_values()['barcode_ink']
+        self.assertTrue(uri.startswith('data:image/png;base64,'))
+        image = Image.open(io.BytesIO(base64.b64decode(uri.split(',', 1)[1]))).convert('RGB')
+        colours = {c for _n, c in image.getcolors(1 << 16)}
+        self.assertIn((0x2A, 0x23, 0x20), colours, "bars in the ticket ink")
+        self.assertNotIn((0, 0, 0), colours)
+        # the same bars as Odoo's own Code128 of the short code (what /report/barcode draws)
+        black = Image.open(io.BytesIO(self.env['ir.actions.report'].barcode(
+            'Code128', code, width=79 * 8, height=140, humanreadable=0, quiet=0))).convert('L')
+        self.assertEqual(image.size, black.size)
+        bars = lambda img, y: [img.getpixel((x, y)) < 128 for x in range(img.width)]
+        ink = image.convert('L')
+        self.assertEqual(bars(ink, 5), bars(black, 5))
+        # no text: every row is the same pattern of bars, top to bottom
+        self.assertTrue(all(bars(ink, y) == bars(ink, 5) for y in range(0, image.height, 7)))
 
     @skipIf(not shutil.which('wkhtmltopdf'), "wkhtmltopdf is not installed")
     def test_one_a4_page_and_fonts(self):

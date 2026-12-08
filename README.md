@@ -232,6 +232,9 @@ the filestore (`~odoo/.local/share/Odoo/filestore/party`): it holds attachments 
 - Each token has a kind: `admit`, `meal`, `drinks`, `all` (meal + drinks). With the *One QR*
   layout, the admission QR serves entry, meal and drinks, and the scanner's station decides which.
 - A **5-digit manual code** is printed under each QR. Staff type it when a QR will not scan.
+  On the one-QR ticket it is also printed as a **Code 128 barcode** between the QR and the code, so a
+  USB or Bluetooth scanner gun (keyboard wedge) reads it and types the same 5 digits: the scanner
+  screens treat it exactly like the typed code.
 - **Regenerate QR codes** on an attendee archives their tokens and creates new ones. The old codes
   stop working at once, for example after a ticket was forwarded.
 - Old plain codes (`<registration barcode>`, `-MEAL`, `-DRINKS`, `-ALL`, `-D1`…) are still

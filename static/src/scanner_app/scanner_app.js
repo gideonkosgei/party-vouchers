@@ -99,6 +99,7 @@ export class IlriScanner extends Component {
             ev.preventDefault();
             this.next();
             this.state.code = ev.key;
+            this.typing = [Date.now()];   // this key starts the burst of the next scan
         } else if (this.state.result && ev.key === "Escape") {
             this.next();
         }
@@ -124,7 +125,7 @@ export class IlriScanner extends Component {
         this.typing = [];
         const gaps = times.slice(1).map((t, i) => t - times[i]);
         if (code) {
-            this.scan(code, { source: times.length >= 6 && Math.max(...gaps) < 60 ? "keyboard" : "manual" });
+            this.scan(code, { source: times.length >= 5 && Math.max(...gaps) < 60 ? "keyboard" : "manual" });
         }
     }
 

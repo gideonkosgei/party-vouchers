@@ -937,16 +937,6 @@ $pt-stub-w: $pt-w - $pt-left-w;
         word-wrap: break-word;
     }
     .o_ilri_pt_name_long { font-size: 18pt; max-height: 2 * 1.1 * 18pt; }
-    .o_ilri_pt_pill_row { margin-top: 3mm; }
-    .o_ilri_pt_pill {
-        display: inline-block;
-        padding: 1mm 3mm;
-        border: 0.3mm solid $pt-maroon-text;
-        -webkit-border-radius: 3mm; border-radius: 3mm;
-        font-family: 'ILRI Inter SemiBold', sans-serif;
-        font-size: 6.2pt; letter-spacing: 0.18em; text-transform: uppercase;
-        color: $pt-maroon-text;
-    }
     .o_ilri_pt_qrbox {
         position: relative;
         width: 70mm; height: 70mm;
@@ -961,18 +951,20 @@ $pt-stub-w: $pt-w - $pt-left-w;
     .o_ilri_pt_corner_tr { top: -1.2mm; right: -1.2mm; border-top-width: 0.6mm; border-right-width: 0.6mm; }
     .o_ilri_pt_corner_bl { bottom: -1.2mm; left: -1.2mm; border-bottom-width: 0.6mm; border-left-width: 0.6mm; }
     .o_ilri_pt_corner_br { bottom: -1.2mm; right: -1.2mm; border-bottom-width: 0.6mm; border-right-width: 0.6mm; }
+    // Code128 of the short code, for USB scanner guns (they type it like the manual entry)
+    .o_ilri_pt_barcode { display: block; width: 55mm; height: 13mm; margin: 8mm auto 0 auto; }
+    .o_ilri_pt_code {
+        margin-top: 2.5mm;
+        padding-left: 0.34em;   // balances the spacing after the last digit
+        font-family: 'ILRI Mono Bold', 'DejaVu Sans Mono', monospace;
+        font-size: 16pt; line-height: 1; letter-spacing: 0.34em;
+        color: $pt-ink;
+    }
     .o_ilri_pt_manual {
-        margin-top: 6mm;
+        margin-top: 1.8mm;
         font-family: 'ILRI Inter SemiBold', sans-serif;
         font-size: 6pt; letter-spacing: 0.24em; text-transform: uppercase;
-        color: $pt-muted;
-    }
-    .o_ilri_pt_code {
-        margin-top: 1.5mm;
-        padding-left: 0.32em;   // balances the spacing after the last digit
-        font-family: 'ILRI Mono Bold', 'DejaVu Sans Mono', monospace;
-        font-size: 17pt; line-height: 1; letter-spacing: 0.32em;
-        color: $pt-ink;
+        color: #8C8077;
     }
     .o_ilri_pt_stub_foot {
         position: absolute; left: 6mm; right: 6mm; bottom: 9mm;

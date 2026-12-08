@@ -669,13 +669,22 @@ class EventRegistration(models.Model):
         png = self.env['ir.actions.report'].barcode('QR', value or '', width=size, height=size, quiet=0, barLevel='M')
         return image_data_uri(base64.b64encode(png))
 
-    def _ilri_barcode_data_uri(self, value):
+    def _ilri_barcode_data_uri(self, value, ink=None):
         """Code128 barcode as an inline PNG: the registration desk's handheld (1D) scanner cannot read QR
-        codes; it reads this and types the 5-digit short code, which the Registration Desk accepts."""
+        codes; it reads this and types the 5-digit short code, which the Registration Desk accepts.
+        Drawn by the generator behind /report/barcode (Code128, no human-readable text), then embedded
+        like the QR codes. ink: bar colour ('#RRGGBB'); Odoo's generator only draws black."""
         # a 5-digit Code128 is 79 modules: 8 px each keeps every bar the same width when the PDF is scaled;
         # the white quiet zone comes from the image's padding in the ticket CSS
         png = self.env['ir.actions.report'].barcode('Code128', value or '', width=79 * 8, height=140,
                                                     humanreadable=0, quiet=0)
+        if ink:
+            import io
+            from PIL import Image, ImageOps
+            grey = Image.open(io.BytesIO(png)).convert('L')
+            out = io.BytesIO()
+            ImageOps.colorize(grey, black=ink, white='#FFFFFF').save(out, format='PNG')
+            png = out.getvalue()
         return image_data_uri(base64.b64encode(png))
 
     def _ilri_qr_ink_data_uri(self, value, size=840, ink='#211B18'):
@@ -715,19 +724,15 @@ class EventRegistration(models.Model):
         else:
             drink_lines = [_('Preference: %s', drink_label or ask), _('Confirm at your first drink.')]
         name = (self.name or '').strip()
-        category = _('STAFF')
-        if self.is_comp:
-            label = dict(COMP_CATEGORIES).get(self.comp_category)
-            category = ('%s · %s' % (_('COMP'), label) if label else _('COMP')).upper()
         return {
             'title_lines': title_lines,
             'date_short': format_datetime(self.env, begin, tz=tz, dt_format='EEE, d MMM') if begin else '',
             'time_short': format_datetime(self.env, begin, tz=tz, dt_format='h:mm a') if begin else '',
             'venue_text': venue,
             'number': '%04d' % self.id,
-            'category': category,
             'name_long': len(name) > 18,
             'qr_ink': self._ilri_qr_ink_data_uri(self._ilri_token('admit')._ilri_url()),
+            'barcode_ink': self._ilri_barcode_data_uri(self._ilri_token('admit').short_code, ink='#2A2320'),
             'includes': [
                 {'number': 1, 'label': _('ENTRY'), 'lines': [_('Scan at the gate on arrival.')]},
                 {'number': meals, 'label': _('MEAL') if meals == 1 else _('MEALS'),

@@ -200,6 +200,7 @@ export class IlriPinScanner extends Component {
             this.setMode("type");
             this.next();
             this.state.code = ev.key;
+            this.typing = [Date.now()];   // this key starts the burst of the next scan
         } else if (this.state.result && ev.key === "Escape") {
             this.next();
         }
@@ -364,7 +365,7 @@ export class IlriPinScanner extends Component {
         const times = this.typing;
         this.typing = [];
         const gaps = times.slice(1).map((t, i) => t - times[i]);
-        const burst = times.length >= 6 && Math.max(...gaps) < 60;
+        const burst = times.length >= 5 && Math.max(...gaps) < 60;
         if (code) {
             this.scan(code, { source: burst ? "keyboard" : "manual" });
         }

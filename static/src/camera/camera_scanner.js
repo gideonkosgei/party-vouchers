@@ -150,7 +150,8 @@ export class IlriCameraScanner extends Component {
         if (ev.key === "Enter") {
             const code = normaliseCode(this.keys.buffer);
             this.keys.buffer = "";
-            if (code.length >= 6 && !this.props.paused) {
+            // a link or token from the QR, or the 5-digit short code from the ticket's barcode
+            if ((code.length >= 6 || /^\d{5}$/.test(code)) && !this.props.paused) {
                 ev.preventDefault();
                 this.last = { code, at: now };
                 this.props.onCode(code, "keyboard");

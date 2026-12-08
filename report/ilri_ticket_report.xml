@@ -258,7 +258,6 @@
                         </table>
                         <div t-attf-class="o_ilri_pt_name #{'o_ilri_pt_name_long' if v['name_long'] else ''}"
                              t-out="attendee.name or ''"/>
-                        <div class="o_ilri_pt_pill_row"><span class="o_ilri_pt_pill" t-out="v['category']"/></div>
                         <div class="o_ilri_pt_qrbox">
                             <img class="o_ilri_pt_qr" t-att-src="v['qr_ink']" t-att-data-qr-value="v['qr_main_value']" alt="Ticket QR code"/>
                             <div class="o_ilri_pt_corner o_ilri_pt_corner_tl"/>
@@ -266,8 +265,9 @@
                             <div class="o_ilri_pt_corner o_ilri_pt_corner_bl"/>
                             <div class="o_ilri_pt_corner o_ilri_pt_corner_br"/>
                         </div>
-                        <div class="o_ilri_pt_manual">MANUAL CODE</div>
+                        <img class="o_ilri_pt_barcode" t-att-src="v['barcode_ink']" t-att-data-barcode-value="v['qr_main_token']" alt="Manual code barcode"/>
                         <div class="o_ilri_pt_code" t-out="v['qr_main_token']"/>
+                        <div class="o_ilri_pt_manual">MANUAL CODE</div>
                     </div>
                     <div class="o_ilri_pt_stub_foot">
                         <div class="o_ilri_pt_strong">One code for everything.</div>
