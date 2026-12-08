@@ -59,7 +59,7 @@
               name="Dashboard"
               parent="event.event_main_menu"
               action="action_ilri_voucher_dashboard"
-              groups="group_ilri_viewer"
+              groups="group_ilri_viewer,group_ilri_service_provider"
               sequence="0"/>
 
     <menuitem id="menu_ilri_attendees_root"

@@ -127,7 +127,9 @@ export class IlriConfiguration extends Component {
             optionInput: { meal: "", drink: "" },
             renaming: null,
             roleUser: "",
-            roleKey: "scanner",
+            roleKey: "service",
+            invite: { name: "", email: "", role: "service" },
+            invited: "",
         });
         onWillStart(async () => {
             const eventId = this.props.action.context?.default_event_id || this.props.action.params?.event_id;
@@ -495,6 +497,17 @@ export class IlriConfiguration extends Component {
 
     async setRole(userId, role) {
         await this.call("ilri_config_role_set", parseInt(userId), role || false);
+    }
+    get assignableRoles() {
+        return this.d.roles.filter((role) => role.key !== "older");
+    }
+    async inviteUser() {
+        const { name, email, role } = this.state.invite;
+        const data = await this.call("ilri_config_user_invite", name, email, role);
+        if (data?.invited) {
+            this.state.invited = data.invited;
+            Object.assign(this.state.invite, { name: "", email: "" });
+        }
     }
     async addRole() {
         if (this.state.roleUser) {

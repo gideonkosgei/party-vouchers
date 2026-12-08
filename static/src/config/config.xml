@@ -445,6 +445,7 @@
                         <!-- 5. Roles & access -->
                         <section id="ilri_cfg_roles" data-section="roles" class="ilri-config-section ilri-card">
                             <h2 class="ilri-card-title">ROLES &amp; ACCESS</h2>
+                            <p t-if="!d.can_roles" class="ilri-muted">Only ICT can create users and change roles.</p>
                             <t t-foreach="d.roles" t-as="role" t-key="role.key">
                                 <div class="ilri-role">
                                     <div class="ilri-role-head">
@@ -454,26 +455,40 @@
                                     <div class="ilri-role-users">
                                         <span t-if="!role.users.length" class="ilri-muted">Nobody</span>
                                         <t t-foreach="role.users" t-as="u" t-key="u.id">
-                                            <span class="ilri-role-user">
+                                            <span class="ilri-role-user" t-att-title="u.login">
                                                 <span t-esc="u.name"/>
                                                 <span class="ilri-muted ilri-mono" t-esc="u.last"/>
-                                                <button t-if="canEdit" type="button" class="ilri-link" t-att-aria-label="'Remove role from ' + u.name"
+                                                <button t-if="d.can_roles and u.id !== d.uid" type="button" class="ilri-link" t-att-aria-label="'Remove role from ' + u.name"
                                                         t-on-click="() => this.setRole(u.id, false)">✕</button>
                                             </span>
                                         </t>
                                     </div>
                                 </div>
                             </t>
-                            <div t-if="canEdit" class="ilri-role-add">
-                                <select class="ilri-input" t-model="state.roleUser" aria-label="User">
-                                    <option value="">Give a role to…</option>
-                                    <t t-foreach="d.users" t-as="u" t-key="u.id"><option t-att-value="u.id" t-esc="u.name"/></t>
-                                </select>
-                                <select class="ilri-input" t-model="state.roleKey" aria-label="Role">
-                                    <t t-foreach="d.roles" t-as="role" t-key="role.key"><option t-att-value="role.key" t-esc="role.label"/></t>
-                                </select>
-                                <button type="button" class="ilri-btn" t-att-disabled="!state.roleUser" t-on-click="addRole">Give role</button>
-                            </div>
+                            <t t-if="d.can_roles">
+                                <div class="ilri-role-add">
+                                    <select class="ilri-input" t-model="state.roleUser" aria-label="User">
+                                        <option value="">Give a role to…</option>
+                                        <t t-foreach="d.users" t-as="u" t-key="u.id"><option t-if="u.id !== d.uid" t-att-value="u.id" t-esc="u.name"/></t>
+                                    </select>
+                                    <select class="ilri-input" t-model="state.roleKey" aria-label="Role">
+                                        <t t-foreach="assignableRoles" t-as="role" t-key="role.key"><option t-att-value="role.key" t-esc="role.label"/></t>
+                                    </select>
+                                    <button type="button" class="ilri-btn" t-att-disabled="!state.roleUser" t-on-click="addRole">Give role</button>
+                                </div>
+                                <div class="ilri-role-add">
+                                    <input class="ilri-input" type="text" t-model="state.invite.name" placeholder="Full name" aria-label="Full name"/>
+                                    <input class="ilri-input" type="email" t-model="state.invite.email" placeholder="name@cgiar.org" aria-label="Work email"/>
+                                    <select class="ilri-input" t-model="state.invite.role" aria-label="Role of the new user">
+                                        <t t-foreach="assignableRoles" t-as="role" t-key="role.key"><option t-att-value="role.key" t-esc="role.label"/></t>
+                                    </select>
+                                    <button type="button" class="ilri-btn" t-att-disabled="!state.invite.name || !state.invite.email"
+                                            t-on-click="inviteUser">Invite new user</button>
+                                </div>
+                                <p t-if="state.invited" class="ilri-muted" role="status">
+                                    Invitation sent to <b t-esc="state.invited"/>: they set their password from the email.
+                                </p>
+                            </t>
                         </section>
 
                         <!-- 6. Registration form -->

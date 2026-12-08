@@ -16,3 +16,4 @@ from . import test_delete_data
 from . import test_confirm_last
 from . import test_home_page
 from . import test_login_page
+from . import test_roles

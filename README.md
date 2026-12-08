@@ -381,6 +381,31 @@ A single-screen landing page for the published event (`views/website_home.xml`, 
 - **Other website pages** (Events, Contact us...) keep Odoo's header but get one ILRI footer line and
   the sand band instead of Odoo's sample footer, with no copyright bar or "Powered by Odoo".
 
+## Roles and access
+
+Three roles (Settings → Users → **Staff Party**, or Events → Configuration → **Roles & access**).
+Each role includes the one above it. Screenshots: `docs/roles/`.
+
+| Role | Who | Can do |
+|---|---|---|
+| **Service provider** | Caterers, bar, security | See the event dashboard only: figures, charts, latest scans. No buttons, no attendee lists, no settings |
+| **Committee** | Organising committee | Run the event: attendees, generate and print vouchers (comps too), add scanners and PINs, stations, settings |
+| **ICT** | ICT support | Everything the committee does, plus creating users and giving roles |
+
+- **Everyone lands on the event dashboard** after signing in. Other home pages are replaced, on every
+  upgrade, for new users and whenever a role changes.
+- **Only the Events app** is in the menu (a service provider only sees *Dashboard*). ICT also keeps
+  *Settings* (users). System administrators keep every app.
+- **Creating users (ICT):** Configuration → Roles & access → name, work email, role → *Invite new
+  user*. Odoo emails them a link to set their password (needs outgoing mail). Settings → Users
+  works too.
+- **Changing roles (ICT):** *Give a role to…*, or ✕ to take it away. Nobody changes their own role.
+  Committee members see the list but cannot change it.
+- **Scanners do not need a user**: committee members give them a 4-digit PIN (Stations & staff).
+- **On upgrade**, users without a role get one: system administrators ICT, event managers Committee.
+  Users with only an older event role (viewer, registration desk, event user) are listed under
+  *Older roles* until ICT gives them one of the three.
+
 ## Staff sign-in (`/web/login`)
 
 Only event staff (internal users) sign in. Guests use their QR voucher, scanners use the PIN

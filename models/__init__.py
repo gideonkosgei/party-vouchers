@@ -13,3 +13,4 @@ from . import voucher_scanner
 from . import ilri_config
 from . import website_page
 from . import website
+from . import ir_ui_menu

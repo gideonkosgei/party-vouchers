@@ -39,7 +39,8 @@ class TestConfiguration(TransactionCase):
         self.assertFalse(data['can_edit'])
         self.assertEqual(data['values']['ilri_meal_allowance'], 1)
         self.assertEqual((data['totals']['meals'], data['totals']['drinks']), (2, 4))
-        self.assertEqual([r['key'] for r in data['roles']], ['viewer', 'scanner', 'user', 'manager'])
+        self.assertEqual([r['key'] for r in data['roles']], ['service', 'committee', 'ict', 'older'])
+        self.assertFalse(data['can_roles'])
         with self.assertRaises(AccessError):
             self.event.with_user(self.user).ilri_config_save({'ilri_scan_cues': False})
 
@@ -96,13 +97,9 @@ class TestConfiguration(TransactionCase):
         data = event.ilri_config_scanner_action(scanner['id'], 'enable')
         data = event.ilri_config_scanner_action(scanner['id'], 'set_pin')
         self.assertRegex(data['new_pin']['pin'], r'^\d{4}$')
-        # roles: only the event groups change
-        event.ilri_config_role_set(self.user.id, 'scanner')
-        self.assertTrue(self.user.has_group('event.group_event_registration_desk'))
-        self.assertFalse(self.user.has_group('event.group_event_user'))
-        self.assertTrue(self.user.has_group('base.group_user'))
-        with self.assertRaises(UserError):
-            event.ilri_config_role_set(self.manager.id, 'user')
+        # roles are given by ICT only (tests/test_roles.py)
+        with self.assertRaises(AccessError):
+            event.ilri_config_role_set(self.user.id, 'service')
 
     def test_catering_options(self):
         event = self.event.with_user(self.manager)

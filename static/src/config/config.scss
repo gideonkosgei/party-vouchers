@@ -151,7 +151,7 @@
     display: inline-flex; gap: 8px; align-items: center; padding: 4px 10px; border: 1px solid $ilri-line-strong;
     border-radius: 999px; font-size: 13px;
 }
-.ilri-role-add { display: flex; gap: 8px; margin-top: 12px; .ilri-input { width: auto; } }
+.ilri-role-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; .ilri-input { width: auto; min-width: 0; } select.ilri-input { flex: none; } input.ilri-input { flex: 1 1 180px; } }
 
 // registration preview, options
 .ilri-form-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 14px; border: 1px dashed $ilri-line-strong; border-radius: $ilri-radius-card; margin-bottom: 8px; }

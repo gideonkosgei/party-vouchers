@@ -29,12 +29,15 @@ class TestNavigation(TransactionCase):
         self.assertEqual(desk.action_id.id, self.dashboard.id)
         self.assertFalse(plain.action_id)
 
-    def test_existing_home_action_is_kept(self):
+    def test_existing_home_action_is_replaced(self):
         other = self.env.ref('event.action_event_view')
         user = new_test_user(self.env, login='ilri_home_nav', groups='base.group_user', action_id=other.id)
-        user.groups_id = [(4, self.env.ref('event.group_event_registration_desk').id)]
-        self.env['res.users']._ilri_set_dashboard_home()
         self.assertEqual(user.action_id.id, other.id)
+        user.groups_id = [(4, self.env.ref('event.group_event_registration_desk').id)]
+        self.assertEqual(user.action_id.id, self.dashboard.id)
+        user.action_id = other.id
+        self.env['res.users']._ilri_set_dashboard_home()
+        self.assertEqual(user.action_id.id, self.dashboard.id)
 
     def _print_wizard(self, **values):
         return self.env['ilri.event.ticket.print'].with_context(default_event_id=self.event.id).create(

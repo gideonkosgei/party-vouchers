@@ -14,7 +14,7 @@
     </t>
 
     <t t-name="ilri_event_voucher.VoucherDashboard">
-        <div class="o_ilri_voucher o_action o_ilri_dash h-100 overflow-auto">
+        <div t-attf-class="o_ilri_voucher o_action o_ilri_dash h-100 overflow-auto #{state.data and !state.data.can_open ? 'o_ilri_readonly' : ''}">
             <div class="o_ilri_dash_inner">
                 <t t-if="!state.data or !state.data.event">
                     <div class="o_ilri_card o_ilri_empty_page">
@@ -78,7 +78,7 @@
                     </section>
 
                     <!-- b) TOOLBAR -->
-                    <section class="o_ilri_toolbar">
+                    <section t-if="state.data.can_act" class="o_ilri_toolbar">
                         <div t-foreach="toolbar" t-as="group" t-key="group.title" class="o_ilri_toolgroup">
                             <div class="o_ilri_label" t-esc="group.title"/>
                             <div class="o_ilri_toolbtns">
@@ -101,8 +101,9 @@
                     <section class="o_ilri_kpis">
                         <button t-foreach="kpiCards" t-as="card" t-key="card.key"
                                 t-attf-class="o_ilri_kpi #{card.dark ? 'o_ilri_kpi_dark' : ''}"
+                                t-att-disabled="!state.data.can_open"
                                 t-on-click="() => this.openAttendees(card.label, card.domain)"
-                                t-att-title="'Open: ' + card.label">
+                                t-att-title="state.data.can_open ? 'Open: ' + card.label : ''">
                             <div class="o_ilri_kpi_top">
                                 <div class="o_ilri_label" t-esc="card.label"/>
                                 <div class="o_ilri_kpi_value">
@@ -145,7 +146,7 @@
                         <div class="o_ilri_card">
                             <div class="o_ilri_card_head">
                                 <h2>Latest scans</h2>
-                                <a href="#" class="o_ilri_link" t-on-click.prevent="() => this.openScans('Voucher Scans')">View all →</a>
+                                <a t-if="state.data.can_open" href="#" class="o_ilri_link" t-on-click.prevent="() => this.openScans('Voucher Scans')">View all →</a>
                             </div>
                             <div t-if="!state.data.latest.length" class="o_ilri_muted">No scans yet.</div>
                             <ul class="o_ilri_feed">
@@ -193,7 +194,8 @@
                             <t t-foreach="rows" t-as="row" t-key="row.key">
                                 <div t-if="row.header" class="o_ilri_staff_group o_ilri_label" t-esc="row.header"/>
                                 <button class="o_ilri_staff_row" t-on-click="() => this.openStaff(row)"
-                                        t-att-title="'Open the scans of ' + row.user">
+                                        t-att-disabled="!state.data.can_open"
+                                        t-att-title="state.data.can_open ? 'Open the scans of ' + row.user : ''">
                                     <span class="o_ilri_who">
                                         <span class="o_ilri_avatar" t-esc="row.initials"/>
                                         <span>
@@ -244,7 +246,7 @@
                         <div class="o_ilri_card">
                             <div class="o_ilri_card_head">
                                 <h2>Catering</h2>
-                                <a href="#" class="o_ilri_link" t-on-click.prevent="exportCaterer">Export for caterer ↓</a>
+                                <a t-if="state.data.can_act" href="#" class="o_ilri_link" t-on-click.prevent="exportCaterer">Export for caterer ↓</a>
                             </div>
                             <div class="o_ilri_catering">
                                 <t t-foreach="[['Meal', state.data.catering.meal], ['Drink', state.data.catering.drink], ['Drinks served', state.data.catering.drinks_served || []]]" t-as="col" t-key="col[0]">
@@ -268,7 +270,7 @@
                             </div>
                             <div class="o_ilri_card_foot" t-if="state.data.catering.missing">
                                 <span><b t-esc="state.data.catering.missing"/> guests haven't picked a meal or drink</span>
-                                <a href="#" class="o_ilri_link" t-on-click.prevent="remindGuests"
+                                <a t-if="state.data.can_act" href="#" class="o_ilri_link" t-on-click.prevent="remindGuests"
                                    t-att-title="state.data.catering.missing_with_email + ' of them have an email address'">Remind them →</a>
                             </div>
                         </div>

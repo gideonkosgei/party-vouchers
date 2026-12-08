@@ -439,12 +439,18 @@ class EventEvent(models.Model):
     @api.model
     def get_voucher_dashboard(self, event_id=None):
         """Everything the event dashboard shows, in one call. Times are in the event's time zone."""
-        if not self.env.user.has_group('ilri_event_voucher.group_ilri_viewer'):
+        user = self.env.user
+        can_open = user.has_group('ilri_event_voucher.group_ilri_viewer')
+        if not can_open and not user.has_group('ilri_event_voucher.group_ilri_service_provider'):
             raise AccessError(_("Only event staff can open the event dashboard."))
-        selector = self.ilri_dashboard_events()
-        event = self.browse(event_id or selector['default_id']).exists()
+        # service providers read no events themselves: the dashboard figures are computed as superuser
+        selector = self.sudo().ilri_dashboard_events()
+        event = self.sudo().browse(event_id or selector['default_id']).exists()
         data = {'events': selector['events'], 'event': False,
-                'is_manager': self.env.user.has_group('event.group_event_manager')}
+                'is_manager': user.has_group('event.group_event_manager'),
+                # dashboard only (service providers): no buttons, no links to attendees or scans
+                'can_open': can_open,
+                'can_act': user.has_group('event.group_event_registration_desk')}
         if event:
             data.update(event.sudo()._ilri_dashboard())
         return data

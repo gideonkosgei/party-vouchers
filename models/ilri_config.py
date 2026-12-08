@@ -19,12 +19,19 @@ from .event_registration import COMP_CATEGORIES
 DETAIL_FIELDS = ['name', 'date_begin', 'date_end', 'date_tz', 'seats_max', 'seats_limited', 'ilri_theme']
 ROLES = [
     # key, label, group, what it can do
-    ('viewer', 'Viewer', 'ilri_event_voucher.group_ilri_viewer', 'Sees the dashboard and attendees. Changes nothing.'),
-    ('scanner', 'Scanner', 'event.group_event_registration_desk', 'Checks attendees in and redeems vouchers.'),
-    ('user', 'Event User', 'event.group_event_user', 'Registers, imports and edits attendees; prints tickets.'),
-    ('manager', 'Event Manager', 'event.group_event_manager',
-     'Everything, including comps, manual redemptions, cancellations and this page.'),
+    ('service', 'Service provider', 'ilri_event_voucher.group_ilri_service_provider',
+     'Sees the event dashboard only. Changes nothing.'),
+    ('committee', 'Committee', 'ilri_event_voucher.group_ilri_committee',
+     'Generates and prints vouchers, adds scanners, runs the event.'),
+    ('ict', 'ICT', 'ilri_event_voucher.group_ilri_ict',
+     'Everything the committee does, plus creating users and giving roles.'),
 ]
+# Event groups a role change replaces: the roles' own groups and those they include, and the older
+# event roles (shown as "Older roles" until ICT gives the user one of the three roles above).
+ROLE_GROUPS = [xmlid for _k, _l, xmlid, _h in ROLES] + [
+    'ilri_event_voucher.group_ilri_viewer', 'event.group_event_registration_desk',
+    'event.group_event_user', 'event.group_event_manager']
+OLDER_ROLE_GROUPS = ROLE_GROUPS[len(ROLES):]
 EMAILS = [
     # key, label, toggle field, template xmlid (None: the event's own confirmation template)
     ('ticket', 'Ticket email', 'ilri_email_ticket', None, 'Sent when an attendee registers.'),
@@ -97,6 +104,8 @@ class EventEvent(models.Model):
         data = {
             'events': selector['events'],
             'can_edit': self.env.user.has_group('event.group_event_manager'),
+            'can_roles': self.env.user.has_group('base.group_erp_manager'),
+            'uid': self.env.uid,
             'is_admin': self.env.user._is_system(),
             'event': False,
         }
@@ -227,20 +236,23 @@ class EventEvent(models.Model):
 
     @api.model
     def _ilri_config_roles(self):
-        """Internal users by their highest event role."""
+        """Internal users by their staff party role; users with only an older event role are listed
+        under "Older roles", so ICT can give them one of the three."""
         users = self.env['res.users'].sudo().search([('share', '=', False)], order='name')
-        highest = {}
+        role_of = {}
         for user in users:
-            for key, _label, xmlid, _help in reversed(ROLES):
-                if self.env.ref(xmlid, raise_if_not_found=False) and user.has_group(xmlid):
-                    highest[user.id] = key
-                    break
+            role_of[user.id] = next((key for key, _l, xmlid, _h in reversed(ROLES) if user.has_group(xmlid)), False) \
+                or ('older' if any(user.has_group(xmlid) for xmlid in OLDER_ROLE_GROUPS) else False)
+        rows = [(key, label, help_text) for key, label, _x, help_text in ROLES]
+        if 'older' in role_of.values():
+            rows.append(('older', _('Older roles'),
+                         _('Event access from before the three roles. Give them one of the roles above.')))
         return [{
             'key': key, 'label': label, 'help': help_text,
             'users': [{'id': u.id, 'name': u.name, 'login': u.login,
                        'last': self._ilri_ago(u.login_date) if u.login_date else _("never signed in")}
-                      for u in users if highest.get(u.id) == key],
-        } for key, label, _xmlid, help_text in ROLES]
+                      for u in users if role_of.get(u.id) == key],
+        } for key, label, help_text in rows]
 
     def _ilri_config_options(self):
         result = {}
@@ -463,27 +475,64 @@ class EventEvent(models.Model):
 
     # ------------------------------------------------------------ roles
 
+    def _ilri_check_ict(self):
+        if not self.env.user.has_group('base.group_erp_manager'):
+            raise AccessError(_("Only ICT can create users and give roles."))
+
     def ilri_config_role_set(self, user_id, role):
-        """Give a user one of the four event roles (or none). Only the event groups are touched."""
+        """Give a user one of the three staff party roles (or none). Only the event groups change
+        (and user management, for ICT), never the user's other access."""
         self.ensure_one()
-        self._ilri_check_manager()
+        self._ilri_check_ict()
         user = self.env['res.users'].browse(user_id).exists()
         if not user or user.share:
             raise UserError(_("Only internal users can have an event role."))
-        if user == self.env.user and role != 'manager':
-            raise UserError(_("You cannot remove your own manager role."))
+        if user == self.env.user:
+            raise UserError(_("You cannot change your own role. Ask another ICT member."))
         keys = [key for key, _l, _x, _h in ROLES]
         if role and role not in keys:
             raise UserError(_("Unknown role."))
-        groups = {key: self.env.ref(xmlid, raise_if_not_found=False) for key, _l, xmlid, _h in ROLES}
-        commands = [(3, g.id) for g in groups.values() if g]
-        if role:
-            commands.append((4, groups[role].id))
-        old = next((label for key, label, xmlid, _h in reversed(ROLES) if user.has_group(xmlid)), _("none"))
-        user.sudo().write({'groups_id': commands})
-        new = dict((k, l) for k, l, _x, _h in ROLES).get(role, _("none"))
-        self._ilri_log_config([(_("Role of %s", user.name), old, new)])
+        old = self._ilri_role_label(user)
+        user.sudo().write({'groups_id': self._ilri_role_commands(user, role)})
+        self._ilri_log_config([(_("Role of %s", user.name), old, self._ilri_role_label(user))])
         return self.ilri_config_load(self.id)
+
+    @api.model
+    def _ilri_role_commands(self, user, role):
+        commands = [(3, group.id) for group in map(lambda x: self.env.ref(x, raise_if_not_found=False), ROLE_GROUPS)
+                    if group]
+        # ICT includes user management; a system administrator keeps it whatever their event role
+        if not user._is_system():
+            commands.append((3, self.env.ref('base.group_erp_manager').id))
+        if role:
+            commands.append((4, self.env.ref(dict((k, x) for k, _l, x, _h in ROLES)[role]).id))
+        return commands
+
+    @api.model
+    def _ilri_role_label(self, user):
+        label = next((label for _k, label, xmlid, _h in reversed(ROLES) if user.has_group(xmlid)), False)
+        if not label and any(user.has_group(xmlid) for xmlid in OLDER_ROLE_GROUPS):
+            label = _("older role")
+        return label or _("none")
+
+    def ilri_config_user_invite(self, name, email, role):
+        """ICT: create a user with a role. Odoo emails them a link to set their password."""
+        self.ensure_one()
+        self._ilri_check_ict()
+        name, email = (name or '').strip(), (email or '').strip().lower()
+        if not name or not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+            raise UserError(_("Enter a name and a valid work email."))
+        if role not in [key for key, _l, _x, _h in ROLES]:
+            raise UserError(_("Choose a role."))
+        Users = self.env['res.users'].sudo().with_context(active_test=False)
+        if Users.search_count([('login', '=ilike', email)]):
+            raise UserError(_("%s already has an account. Give them a role in the list instead.", email))
+        group = self.env.ref(dict((k, x) for k, _l, x, _h in ROLES)[role])
+        Users.create({'name': name, 'login': email, 'email': email, 'groups_id': [(6, 0, [group.id])]})
+        self._ilri_log_config([(_("New user %s", email), '', dict((k, l) for k, l, _x, _h in ROLES)[role])])
+        data = self.ilri_config_load(self.id)
+        data['invited'] = email
+        return data
 
     # ------------------------------------------------------------ catering options
 

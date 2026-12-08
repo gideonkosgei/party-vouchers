@@ -623,3 +623,14 @@ $notch: 26px;
 
 .o_ilri_voucher .o_ilri_drinks_cell { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
 .o_ilri_voucher .o_ilri_per_scan { font-size: 10.5px; color: #6B6B6B; white-space: nowrap; }
+
+// Dashboard only (service providers): the cards and staff rows are plain figures, not links.
+.o_ilri_voucher.o_ilri_readonly {
+    .o_ilri_kpi:disabled,
+    button.o_ilri_staff_row:disabled {
+        cursor: default;
+        opacity: 1;
+        &:hover { border-color: $ilri-grey-3; }
+    }
+    button.o_ilri_staff_row:disabled:hover { background: transparent; }
+}
