@@ -1,0 +1,94 @@
+// Big screen (/event/<slug>/screen): a 1920×1080 stage scaled to the window (letterboxed), light
+// celebration style, no scrollbars, cursor hidden after 3 s without movement.
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: $c-bg; }
+*, *::before, *::after { box-sizing: border-box; }
+body.c-cursor-hidden, body.c-cursor-hidden * { cursor: none !important; }
+.c-screen-viewport { position: fixed; inset: 0; overflow: hidden; background: $c-bg; }
+.c-screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: 0 0;
+    display: flex;
+    flex-direction: column;
+    background: $c-bg;
+    color: $c-ink;
+    font-family: $c-sans;
+    font-variant-numeric: lining-nums tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    p, h1, h2, ol { margin: 0; }
+}
+.c-screen-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 56px 110px 0;
+    img { display: block; height: 60px; width: auto; }
+}
+.c-screen-motto { font-family: $c-serif; font-size: 34px; font-style: italic; font-weight: 500; color: $c-maroon; }
+.c-screen-motto.is-live { @include c-eyebrow; font-style: normal; font-size: 20px; color: $c-maroon; letter-spacing: .24em; }
+.c-screen-live-dot { display: inline-block; width: 14px; height: 14px; margin-right: 12px; border-radius: 50%; background: $c-maroon; vertical-align: 1px; animation: c-pulse 1.6s ease-in-out infinite; }
+@keyframes c-pulse { 50% { opacity: .3; } }
+.c-screen-body { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; padding: 0 110px; }
+.c-screen-band { flex: none; height: 12px; background: repeating-linear-gradient(90deg, #E9D9B8 0 36px, #F3E9D6 36px 52px, #D9C29A 52px 68px, #F3E9D6 68px 80px); }
+.c-eyebrow { @include c-eyebrow; font-size: 22px; letter-spacing: .26em; }
+.c-fade { animation: c-fade-in .7s ease both; }
+@keyframes c-fade-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+// ------------------------------------------------------------ idle (home page hero)
+.c-idle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 60px; }
+.c-idle-title { margin-top: 36px !important; font-family: $c-serif; font-size: 172px; font-weight: 600; line-height: .95; span { display: block; } em { display: block; color: $c-maroon; font-style: italic; font-weight: 500; } }
+.c-divider { width: 120px; height: 2px; margin: 56px auto; background: $c-gold; }
+.c-idle-details { display: flex; justify-content: center; gap: 110px; }
+.c-idle-detail { dt { @include c-eyebrow; font-size: 17px; } dd { margin: 12px 0 0; font-family: $c-serif; font-size: 44px; font-weight: 700; } }
+
+// ------------------------------------------------------------ raffle
+.c-raffle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 70px; }
+.c-raffle-intro { margin-top: 44px !important; font-family: $c-serif; font-size: 60px; font-style: italic; font-weight: 500; color: $c-soft; }
+.c-raffle-name { min-height: 120px; margin-top: 30px !important; font-family: $c-serif; font-size: 96px; font-weight: 700; line-height: 1.1; color: $c-ink; }
+.c-raffle-name.is-shuffling { color: $c-muted; }
+.c-raffle-name.is-winner { color: $c-maroon; animation: c-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes c-pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.c-raffle-ticket { margin-top: 18px !important; }
+.c-raffle-hint { font-size: 34px; color: $c-soft; }
+.c-raffle-wait { margin-top: 30px !important; font-family: $c-serif; font-size: 52px; color: $c-muted; }
+
+// ------------------------------------------------------------ votes
+.c-votes { flex: 1; display: flex; flex-direction: column; padding: 54px 0 40px; }
+.c-votes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 40px; padding-bottom: 26px; border-bottom: 1.5px solid $c-line; }
+.c-votes-title { font-family: $c-serif; font-size: 46px; font-weight: 600; em { margin-left: .24em; color: $c-maroon; font-style: italic; font-weight: 500; } }
+.c-votes-count { font-size: 28px; color: $c-soft; b { color: $c-ink; font-weight: 700; } }
+.c-votes-rows { list-style: none; padding: 0; margin-top: 26px !important; display: flex; flex-direction: column; gap: 20px; flex: 1; }
+.c-votes-row { display: grid; grid-template-columns: 70px 520px 1fr; align-items: center; gap: 28px; height: 96px; }
+.c-votes-rank { font-family: $c-serif; font-size: 56px; font-weight: 700; color: $c-muted; text-align: center; }
+.c-votes-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.c-votes-name { font-size: 34px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-votes-ticket { @include c-eyebrow; font-size: 16px; }
+.c-votes-track { position: relative; height: 64px; border-radius: 999px; background: #F1EADF; overflow: hidden; }
+.c-votes-fill { position: absolute; inset: 0 auto 0 0; min-width: 64px; border-radius: 999px; background: $c-gold; transition: width .8s ease; }
+.c-votes-label { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); font-size: 26px; font-weight: 600; color: $c-ink; b { font-weight: 800; } }
+.c-votes-row.is-leader {
+    .c-votes-rank { color: $c-maroon; }
+    .c-votes-fill { background: $c-maroon; }
+    .c-votes-label { color: #fff; }
+}
+.c-votes-winner { display: inline-block; margin-left: 16px; padding: 4px 14px; border-radius: 999px; background: $c-maroon; color: #fff; font-size: 16px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; vertical-align: 6px; }
+.c-votes-soon { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; p:first-child { font-family: $c-serif; font-size: 96px; font-weight: 600; } p + p { font-size: 32px; color: $c-soft; } }
+.c-votes-foot { display: flex; justify-content: space-between; padding-top: 22px; border-top: 1.5px solid $c-line; font-size: 24px; color: $c-soft; }
+
+// ------------------------------------------------------------ confetti (sand and maroon only)
+.c-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.c-confetti i { position: absolute; top: -30px; width: 14px; height: 22px; border-radius: 3px; animation: c-fall 3.2s cubic-bezier(.3, .6, .5, 1) forwards; }
+@keyframes c-fall { to { transform: translate(var(--dx), 1200px) rotate(var(--rot)); opacity: .2; } }
+
+// ------------------------------------------------------------ refused key
+.c-screen-refused { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 12px; font-family: $c-sans; color: $c-ink; text-align: center; h1 { font-family: $c-serif; font-size: 44px; margin: 0; } p { color: $c-soft; margin: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .c-fade, .c-raffle-name.is-winner, .c-screen-live-dot { animation: none; }
+    .c-confetti { display: none; }
+}

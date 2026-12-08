@@ -1,0 +1,220 @@
+// Voting on the phone (/vote/<token>): light celebration style, one screen (360×560) without page
+// scrolling; only the nominee grid scrolls when the list is long.
+
+html, body { margin: 0; height: 100%; background: $c-bg; }
+.c-vote, .c-vote *, .c-vote *::before, .c-vote *::after { box-sizing: border-box; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.c-vote {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 520px;
+    margin: 0 auto;
+    background: $c-bg;
+    color: $c-ink;
+    font-family: $c-sans;
+    font-variant-numeric: lining-nums tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    p, h1, ol { margin: 0; }
+    a:focus-visible, button:focus-visible, input:focus-visible { @include c-focus; }
+}
+.c-vote-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px 6px;
+    img { display: block; height: 28px; width: auto; }
+}
+.c-vote-who { color: $c-soft; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.c-vote-top { flex: none; padding: 6px 16px 8px; }
+.c-vote-eyebrow { @include c-eyebrow; font-size: 11px; }
+.c-vote-title {
+    margin-top: 4px !important;
+    font-family: $c-serif;
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.02;
+    color: $c-ink;
+    em { color: $c-maroon; font-style: italic; font-weight: 500; }
+}
+.c-vote-rules { margin-top: 4px !important; color: $c-soft; font-size: 13px; line-height: 1.35; }
+
+.c-vote-pills {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    padding: 2px 16px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+}
+.c-vote-pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 12px;
+    border: 1.5px solid $c-input-line;
+    border-radius: 999px;
+    color: $c-ink;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    &.is-done { border-style: dashed; border-color: $c-muted; color: $c-soft; }
+    &.is-closed { color: $c-muted; background: #F1ECE4; border-color: transparent; }
+    &.is-current { background: $c-ink; border: 1.5px solid $c-ink; color: #fff; }
+    .c-vote-tick { margin-right: 5px; }
+}
+.c-vote-error {
+    flex: none;
+    margin: 0 16px 8px !important;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #F6EEE9;
+    color: $c-ink;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.c-vote-search { flex: none; display: flex; gap: 8px; padding: 0 16px 8px; }
+.c-vote-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 42px;
+    padding: 0 14px;
+    border: 1.5px solid $c-input-line;
+    border-radius: 12px;
+    background: #fff;
+    color: $c-ink;
+    font: 16px $c-sans;
+    &::placeholder { color: $c-muted; }
+}
+.c-vote-search-btn {
+    flex: none;
+    height: 42px;
+    padding: 0 14px;
+    border: 1.5px solid $c-ink;
+    border-radius: 12px;
+    background: transparent;
+    color: $c-ink;
+    font: 600 14px $c-sans;
+}
+
+.c-vote-form { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.c-vote-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: min-content;
+    gap: 8px;
+    margin: 0;
+    padding: 2px 16px 12px;
+    border: 0;
+}
+.c-vote-nominee {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 9px;
+    align-items: center;
+    padding: 9px 10px;
+    border: 1.5px solid $c-line;
+    border-radius: 14px;
+    background: #fff;
+    cursor: pointer;
+    input { position: absolute; opacity: 0; pointer-events: none; }
+    &:has(input:checked) { border-color: $c-ink; box-shadow: inset 0 0 0 1px $c-ink; }
+    &:has(input:checked) .c-vote-avatar { background: $c-maroon; color: #fff; }
+    &:has(input:focus-visible) { @include c-focus; }
+}
+.c-vote-avatar {
+    grid-row: 1 / 3;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: $c-sand-2;
+    color: $c-maroon;
+    font-size: 13px;
+    font-weight: 700;
+}
+.c-vote-name { font-size: 13.5px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.c-vote-ticket { color: $c-muted; font-size: 11px; }
+.c-vote-empty { grid-column: 1 / -1; padding: 16px 0; color: $c-soft; font-size: 14px; text-align: center; }
+
+.c-vote-bar {
+    flex: none;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid $c-line;
+    background: $c-bg;
+}
+.c-vote-bar-static { border-top: 0; margin-top: auto; padding-left: 0; padding-right: 0; }
+.c-vote-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 50px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: $c-ink;
+    color: #fff;
+    font: 600 16px $c-sans;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    &:hover, &:focus { color: #fff; }
+    &:disabled { background: #B9AFA4; }
+}
+.c-vote-note { margin-top: 6px !important; color: $c-muted; font-size: 11.5px; text-align: center; }
+
+.c-vote-state {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 16px 14px;
+    overflow-y: auto;
+}
+.c-vote-mark {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: $c-maroon;
+    color: #fff;
+    font-size: 24px;
+    font-weight: 700;
+}
+.c-vote-big { font-family: $c-serif; font-size: 30px; font-weight: 600; line-height: 1.08; }
+.c-vote-text { color: $c-soft; font-size: 14px; line-height: 1.45; }
+.c-vote-alldone { text-align: center; font-family: $c-serif; font-size: 24px; font-style: italic; color: $c-maroon; }
+.c-vote-results {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #fff; border: 1px solid $c-line; }
+    li.is-winner { border-color: $c-maroon; }
+}
+.c-vote-rank { width: 20px; font-family: $c-serif; font-size: 20px; font-weight: 700; color: $c-maroon; }
+.c-vote-rname { flex: 1 1 auto; font-weight: 600; font-size: 14px; }
+.c-vote-rcount { color: $c-soft; font-size: 12.5px; }
+.c-vote-band { flex: none; @include c-band; }

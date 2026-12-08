@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- /vote/<token>: attendees vote with the admission QR of their ticket. Phone first, fits 360×560. -->
+    <template id="vote_page" name="ILRI voting (phone)">
+        <t t-call="web.layout">
+            <t t-set="html_data" t-value="{'lang': 'en'}"/>
+            <t t-set="title">Vote</t>
+            <t t-set="head">
+                <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+                <meta name="robots" content="noindex, nofollow"/>
+                <meta name="theme-color" content="#FBF8F3"/>
+                <t t-call-assets="ilri_event_voucher.assets_vote" t-js="false"/>
+                <t t-call-assets="ilri_event_voucher.assets_vote" t-css="false"/>
+            </t>
+            <main class="c-vote">
+                <header class="c-vote-head">
+                    <img src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo.png" alt="ILRI, a CGIAR Research Center"
+                         width="100" height="28"/>
+                    <span t-if="voter_name" class="c-vote-who" t-esc="voter_name"/>
+                </header>
+
+                <!-- the ticket cannot vote at all -->
+                <t t-if="state in ('invalid', 'not_eligible', 'comp', 'no_categories')">
+                    <section class="c-vote-state">
+                        <p class="c-vote-eyebrow">Vote</p>
+                        <h1 class="c-vote-title" t-if="state == 'invalid'">Not a <em>ticket</em></h1>
+                        <h1 class="c-vote-title" t-elif="state == 'no_categories'">No voting <em>yet</em></h1>
+                        <h1 class="c-vote-title" t-else="">Can't <em>vote</em></h1>
+                        <p class="c-vote-text" t-if="state == 'invalid'">This link is not an admission ticket. Scan the QR code on your own ticket.</p>
+                        <p class="c-vote-text" t-elif="state == 'not_eligible'">Only confirmed attendees can vote.</p>
+                        <p class="c-vote-text" t-elif="state == 'comp'">Complimentary tickets cannot vote at this event.</p>
+                        <p class="c-vote-text" t-else="">Voting opens during the party. Scan your ticket again then.</p>
+                    </section>
+                </t>
+                <t t-else="">
+                    <section class="c-vote-top">
+                        <p class="c-vote-eyebrow">Vote · <t t-esc="index"/> of <t t-esc="count"/> categories</p>
+                        <h1 class="c-vote-title"><t t-esc="cat_title"/><t t-if="cat_accent"> <em t-esc="cat_accent"/></t></h1>
+                        <p class="c-vote-rules" t-if="state == 'vote'">Pick one.<t t-if="not category.allow_self_vote"> You can't vote for yourself.</t><t t-if="closes"> Voting closes at <t t-esc="closes"/>.</t></p>
+                        <p class="c-vote-rules" t-elif="category.description" t-esc="category.description"/>
+                    </section>
+                    <nav class="c-vote-pills" aria-label="Categories">
+                        <a t-foreach="pills" t-as="pill" t-att-href="'/vote/%s?c=%s' % (token, pill['id'])"
+                           t-att-aria-current="'page' if pill['current'] else None"
+                           t-attf-class="c-vote-pill #{'is-current' if pill['current'] else ''} #{'is-done' if pill['done'] else ''} #{'is-closed' if pill['closed'] and not pill['done'] else ''}">
+                            <span t-if="pill['done']" class="c-vote-tick" aria-hidden="true">✓</span><t t-esc="pill['name']"/>
+                        </a>
+                    </nav>
+                    <p t-if="error" class="c-vote-error" role="alert"><span aria-hidden="true">✕</span> <t t-esc="error"/></p>
+
+                    <t t-if="state == 'vote'">
+                        <form t-if="search_mode" method="get" class="c-vote-search" role="search">
+                            <input type="hidden" name="c" t-att-value="category.id"/>
+                            <input type="search" name="q" t-att-value="query" placeholder="Search a name" minlength="2"
+                                   autocomplete="off" aria-label="Search a name" class="c-vote-search-input"/>
+                            <button type="submit" class="c-vote-search-btn">Search</button>
+                        </form>
+                        <form method="post" class="c-vote-form" t-att-action="'/vote/%s' % token">
+                            <input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                            <input type="hidden" name="category_id" t-att-value="category.id"/>
+                            <fieldset class="c-vote-grid">
+                                <legend class="visually-hidden">Nominees</legend>
+                                <label t-foreach="nominees" t-as="n" class="c-vote-nominee">
+                                    <input type="radio" name="nominee_id" t-att-value="n['id']" t-att-data-name="n['name']" required="required"/>
+                                    <span class="c-vote-avatar" aria-hidden="true" t-esc="n['initials']"/>
+                                    <span class="c-vote-name" t-esc="n['name']"/>
+                                    <span class="c-vote-ticket">No. <t t-esc="n['ticket']"/></span>
+                                </label>
+                                <p t-if="not nominees and search_mode" class="c-vote-empty">
+                                    <t t-if="query">Nobody found. Try another spelling.</t>
+                                    <t t-else="">Type at least two letters of a name.</t>
+                                </p>
+                                <p t-elif="not nominees" class="c-vote-empty">No nominees yet.</p>
+                            </fieldset>
+                            <div class="c-vote-bar">
+                                <button type="submit" class="c-vote-submit" t-att-disabled="None if nominees else 'disabled'">Vote</button>
+                                <p class="c-vote-note">One vote per category · final once sent</p>
+                            </div>
+                        </form>
+                    </t>
+                    <t t-else="">
+                        <section class="c-vote-state">
+                            <t t-if="state == 'voted' and done">
+                                <div class="c-vote-mark" aria-hidden="true">✓</div>
+                                <p class="c-vote-big">Thanks, your vote for <t t-esc="category.name"/> is in</p>
+                            </t>
+                            <t t-elif="state == 'voted'">
+                                <div class="c-vote-mark" aria-hidden="true">✓</div>
+                                <p class="c-vote-big">You voted for <t t-esc="my_vote"/></p>
+                                <p class="c-vote-text">Votes are final once sent.</p>
+                            </t>
+                            <t t-elif="state == 'not_checked_in'">
+                                <p class="c-vote-big">Check in at the gate to vote</p>
+                                <p class="c-vote-text">Show your ticket at the entrance, then scan it again.</p>
+                            </t>
+                            <t t-elif="state == 'scheduled'">
+                                <p class="c-vote-big">Voting opens <t t-esc="opens"/></p>
+                                <p class="c-vote-text">Scan your ticket again then.</p>
+                            </t>
+                            <t t-elif="state in ('closed', 'published')">
+                                <p class="c-vote-big">Voting is closed</p>
+                                <p class="c-vote-text" t-if="my_vote">You voted for <t t-esc="my_vote"/>.</p>
+                                <t t-if="results">
+                                    <ol class="c-vote-results">
+                                        <li t-foreach="results['rows'][:5]" t-as="row" t-attf-class="#{'is-winner' if row['rank'] == 1 else ''}">
+                                            <span class="c-vote-rank" t-esc="row['rank']"/>
+                                            <span class="c-vote-rname" t-esc="row['name']"/>
+                                            <span class="c-vote-rcount"><t t-esc="row['votes']"/> · <t t-esc="row['pct']"/>%</span>
+                                        </li>
+                                    </ol>
+                                </t>
+                                <p class="c-vote-text" t-elif="state == 'published'">The results are on the big screen.</p>
+                                <p class="c-vote-text" t-else="">Results are announced on the big screen.</p>
+                            </t>
+                            <div class="c-vote-bar c-vote-bar-static">
+                                <a t-if="next_url" class="c-vote-submit" t-att-href="next_url">Next category ›</a>
+                                <p t-elif="state == 'voted'" class="c-vote-alldone">All done</p>
+                            </div>
+                        </section>
+                    </t>
+                </t>
+                <div class="c-vote-band" aria-hidden="true"/>
+            </main>
+        </t>
+    </template>
+
+    <!-- /event/<slug>/screen with a wrong or old display key -->
+    <template id="screen_refused" name="ILRI big screen: refused">
+        <t t-call="web.layout">
+            <t t-set="title">Big screen</t>
+            <t t-set="head">
+                <meta name="robots" content="noindex, nofollow"/>
+                <t t-call-assets="ilri_event_voucher.assets_screen" t-js="false"/>
+            </t>
+            <main class="c-screen-refused">
+                <h1>This screen link is not valid</h1>
+                <p>Open the big screen again from Events › Raffles &amp; voting.</p>
+            </main>
+        </t>
+    </template>
+
+    <!-- /event/<slug>/screen: the projector. A 1920×1080 stage scaled to the window; screen.js polls the state. -->
+    <template id="screen_page" name="ILRI big screen">
+        <t t-call="web.layout">
+            <t t-set="html_data" t-value="{'lang': 'en'}"/>
+            <t t-set="title" t-value="event.name"/>
+            <t t-set="head">
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <meta name="robots" content="noindex, nofollow"/>
+                <t t-call-assets="ilri_event_voucher.assets_screen" t-js="false"/>
+                <t t-call-assets="ilri_event_voucher.assets_screen" t-css="false"/>
+            </t>
+            <div class="c-screen-viewport">
+                <div class="c-screen" id="c_screen" t-att-data-state-url="state_url" t-att-data-first="first_json">
+                    <header class="c-screen-head">
+                        <img src="/ilri_event_voucher/static/src/img/ilri_cgiar_logo.png" alt="ILRI, a CGIAR Research Center"
+                             width="215" height="60"/>
+                        <span class="c-screen-motto" id="c_motto" t-esc="first['motto']"/>
+                    </header>
+                    <main class="c-screen-body" id="c_body" aria-live="polite"/>
+                    <div class="c-screen-band" aria-hidden="true"/>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

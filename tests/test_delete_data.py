@@ -61,8 +61,18 @@ class TestDeleteEventData(TransactionCase):
         self._serve(self.elsewhere)
         self.assertEqual((self.reg.state, self.reg.meal_count, self.reg.drinks_count), ('done', 1, 1))
         self.assertTrue(self.reg.drink_choice_locked)
+        # a raffle draw and a vote of this event go too; the raffle can be drawn again
+        raffle = self.env['event.raffle'].with_user(self.manager).create({
+            'event_id': self.event.id, 'name': 'Grand raffle', 'state': 'ready', 'prize_ids': [(0, 0, {'name': 'TV'})]})
+        raffle.with_user(self.manager).action_draw_next()
+        category = self.env['event.vote.category'].sudo().create({
+            'event_id': self.event.id, 'name': 'Best dressed', 'nominee_mode': 'any_attendee', 'state': 'open'})
+        self.env['event.vote'].sudo().create({'category_id': category.id, 'voter_registration_id': self.reg.id,
+                                              'nominee_registration_id': self.comp.id})
         data = self._delete(confirm=' delete ')
-        self.assertEqual(data['deleted'], {'scans': 3, 'attendees': 0})
+        self.assertEqual(data['deleted'], {'scans': 3, 'attendees': 0, 'draws': 1, 'votes': 1})
+        self.assertFalse(raffle.draw_ids or category.vote_ids)
+        self.assertEqual(raffle.state, 'ready')
         self.assertFalse(self.Scan.search_count([('event_id', '=', self.event.id)]))
         self.assertTrue(self.reg.exists() and self.comp.exists())
         self.assertEqual((self.reg.state, self.reg.meal_count, self.reg.drinks_count, self.reg.attendee_status),
@@ -83,7 +93,7 @@ class TestDeleteEventData(TransactionCase):
         wizard.action_generate_print()
         self.assertEqual(self.env['event.registration'].search_count([('event_id', '=', self.event.id)]), 3)
         data = self._delete(attendees=True)
-        self.assertEqual(data['deleted'], {'scans': 3, 'attendees': 3})
+        self.assertEqual(data['deleted'], {'scans': 3, 'attendees': 3, 'draws': 0, 'votes': 0})
         self.assertFalse(self.env['event.registration'].search_count([('event_id', '=', self.event.id)]))
         self.assertFalse(self.env['ilri.voucher.comp.batch'].search_count([('event_id', '=', self.event.id)]))
         self.assertFalse(self.env['ilri.voucher.token'].search_count([('event_id', '=', self.event.id)]))

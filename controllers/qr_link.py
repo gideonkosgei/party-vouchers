@@ -62,7 +62,7 @@ class IlriQrLink(http.Controller):
         """What the public page shows. Never the email, the ticket number or anything else personal."""
         values = {'valid': False, 'name': '', 'kind': '', 'status': _("Not valid"), 'detail': '',
                   'event': '', 'token': record.token if record else '',
-                  'short_code': record.short_code if record else '', 'staff_url': ''}
+                  'short_code': record.short_code if record else '', 'staff_url': '', 'vote_url': ''}
         if not record:
             values['detail'] = _("This code is not a ticket or voucher.")
             return values
@@ -73,6 +73,10 @@ class IlriQrLink(http.Controller):
         def when(dt):
             return format_datetime(request.env, dt, tz=tz, dt_format='HH:mm') if dt else ''
 
+        # voting: the admission QR leads to /vote/<token> while a category is open
+        if record.kind == 'admit' and record.active and reg.state in ('open', 'done') and any(
+                cat._ilri_phase() == 'open' for cat in event.ilri_vote_category_ids):
+            values['vote_url'] = '/vote/%s' % record.token
         values.update({
             'name': public_name(reg.name),
             'kind': {'admit': _("Admission ticket"), 'meal': _("Meal voucher"), 'drinks': _("Drinks voucher"),

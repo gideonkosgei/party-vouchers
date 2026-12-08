@@ -22,6 +22,7 @@
                     <div class="ilri-qr-status-text" t-esc="status"/>
                     <p t-if="detail" class="ilri-qr-detail" t-esc="detail"/>
                 </section>
+                <a t-if="vote_url" class="ilri-qr-vote" t-att-href="vote_url" rel="nofollow">Vote</a>
                 <p class="ilri-qr-hint">Show this to a staff member to redeem.</p>
                 <footer class="ilri-qr-footer">
                     <span t-if="short_code or token" class="ilri-qr-token" t-esc="short_code or token"/>

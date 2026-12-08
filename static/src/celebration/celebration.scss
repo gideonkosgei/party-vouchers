@@ -1,0 +1,23 @@
+// Light celebration style (home page, voting phone screens, big screen): fonts bundled in the module,
+// lining numerals everywhere. Imported first by vote.scss and screen.scss.
+@font-face { font-family: 'ILRI Cormorant'; src: url('/ilri_event_voucher/static/src/fonts/CormorantGaramond-SemiBold.ttf') format('truetype'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'ILRI Cormorant'; src: url('/ilri_event_voucher/static/src/fonts/CormorantGaramond-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'ILRI Cormorant'; src: url('/ilri_event_voucher/static/src/fonts/CormorantGaramond-MediumItalic.ttf') format('truetype'); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: 'ILRI Inter'; src: url('/ilri_event_voucher/static/src/fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+
+$c-bg: #FBF8F3;
+$c-ink: #2A2320;
+$c-maroon: #79211C;
+$c-soft: #6A605A;
+$c-muted: #7A6E65;         // the design's #8C8077 darkened to 4.6:1 on the background
+$c-line: #EDE5D8;
+$c-input-line: #DCD3C6;
+$c-sand: #E9D9B8;
+$c-sand-2: #F3E9D6;
+$c-gold: #D9C29A;
+$c-serif: 'ILRI Cormorant', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+$c-sans: 'ILRI Inter', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+@mixin c-focus { outline: 2px solid $c-ink; outline-offset: 2px; }
+@mixin c-band { height: 6px; background: repeating-linear-gradient(90deg, #E9D9B8 0 18px, #F3E9D6 18px 26px, #D9C29A 26px 34px, #F3E9D6 34px 40px); }
+@mixin c-eyebrow { font-family: $c-sans; font-weight: 600; text-transform: uppercase; letter-spacing: .22em; color: $c-muted; }

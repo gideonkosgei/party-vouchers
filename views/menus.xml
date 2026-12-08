@@ -95,6 +95,15 @@
               action="action_ilri_comp_vouchers" groups="event.group_event_manager" sequence="6"/>
     <menuitem id="menu_ilri_comp_batches" name="Comp Batches" parent="menu_ilri_vouchers_root"
               action="action_ilri_voucher_comp_batch" groups="event.group_event_user" sequence="7"/>
+    <!-- Raffles & voting: event users read, event managers draw, open and publish -->
+    <record id="action_ilri_raffles" model="ir.actions.client">
+        <field name="name">Raffles &amp; voting</field>
+        <field name="tag">ilri_raffles</field>
+        <field name="path">raffles-voting</field>
+    </record>
+    <menuitem id="menu_ilri_raffles" name="Raffles &amp; voting" parent="event.event_main_menu"
+              action="action_ilri_raffles" groups="event.group_event_user" sequence="40"/>
+
     <!-- One Configuration page per event replaces the configuration sub-menus; Odoo's own
          technical ones (templates, stages, tags...) stay reachable in debug mode. -->
     <record id="action_ilri_configuration" model="ir.actions.client">

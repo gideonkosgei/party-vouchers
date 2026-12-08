@@ -406,6 +406,66 @@ Each role includes the one above it. Screenshots: `docs/roles/`.
   Users with only an older event role (viewer, registration desk, event user) are listed under
   *Older roles* until ICT gives them one of the three.
 
+## Raffles and voting
+
+Events → **Raffles & voting** (`/odoo/raffles-voting`). Committee and ICT run everything; other
+event users see the page read-only; scanners have no access. Screenshots: `docs/raffles-voting/`.
+
+### Raffles
+
+- **A raffle** has a name, one or more prizes (drawn in order) and a **pool**: *All checked-in
+  attendees*, *Selected attendees* (picker) or *By filter* (a domain on attendees). Options: *Must be
+  checked in*, *Exclude earlier winners* (of any raffle of the event), *Include comps*. The editor
+  shows the pool size as you change it.
+- **States:** Draft → Ready (*Mark ready*) → Live (first draw) → Done (every prize drawn).
+- **Draw next winner** picks the winner of the next prize **on the server** (`secrets.SystemRandom`), from
+  the pool as it is at that moment. A prize can never get two winners, even when two people click at
+  once (row lock and a unique index).
+- **Redraw (absent)** (winner not present): the winner is marked *absent* and stays in the log, and a new
+  winner is drawn for the same prize. Absent winners are not drawn again for that raffle.
+- **Reset**: type the raffle's name. Every draw becomes *void* (kept in the log) and everyone is back
+  in the pool. Draws are never deleted, except by *Delete event data*.
+- The card's chip shows `prize · winner · present ✓` when the winner is checked in.
+
+### Voting
+
+- **A category** (e.g. *Best dressed*) has nominees (*Selected nominees*, at least 2, or *Any
+  attendee*), optional **opens at / closes at** times (event time zone), *Allow self vote*, *Live
+  results on the big screen*, and who sees results: *Big screen only* or *Attendees too, once
+  published*.
+- **States:** Draft → Open (*Open*; with an opens-at time it shows *Opens later* until then) →
+  Closed (*Close*, or when closes-at passes) → Published (*Publish results*: the winner is final).
+- **How guests vote:** the QR on their ticket opens `/v/<token>`, which shows a **Vote** button while
+  a category is open (admission tickets only, not meal or drink vouchers). It opens `/vote/<token>`:
+  one screen per category, pick a nominee, *Vote for …*. One vote per category per ticket, final
+  once sent.
+- **Event settings** (top of the Voting tab): *Must be checked in to vote* (default on) and *Comps
+  can vote* (default on).
+- **Checked on every vote, on the server:** valid admission token, confirmed attendee, checked in
+  (if required), category open and inside its times, nominee allowed, no self vote, not voted yet.
+  Every attempt, accepted or not, is logged (`event.vote.log`). Limits: 10 attempts a minute per
+  ticket, 120 per IP address.
+- Results: ties share a rank; turnout is shown on the category card.
+
+### Big screen
+
+- **Open big screen** on the page opens `/event/<slug>/screen?key=…` in a new tab: put that tab full
+  screen (F11) on the projector. It needs no sign-in; the key is the access. **New link** makes a
+  new key, and a screen on the old link stops updating.
+- **What it shows** is chosen on the page: *Show event details* (idle: theme, date, time, venue),
+  a raffle's **Show on big screen** (name shuffle, then the winner and ticket number after each
+  draw), or a category's **Show on big screen** (bars, live while open, then *Winner* and confetti
+  once published).
+- It checks for changes every 2 seconds, scales any 16:9 screen, and hides the mouse pointer after
+  3 seconds. If the venue network drops, it keeps showing the last state.
+
+### Exports and data
+
+- **Export** links download an `.xlsx`: the raffle log (every draw, absent and void ones too, who
+  drew it and when), or the vote results (a turnout sheet, then one sheet per category).
+- **Delete event data** (Configuration → Data) also deletes raffle draws, votes and the vote log,
+  and puts drawn raffles back to Ready.
+
 ## Staff sign-in (`/web/login`)
 
 Only event staff (internal users) sign in. Guests use their QR voucher, scanners use the PIN

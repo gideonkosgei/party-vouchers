@@ -25,3 +25,10 @@ html, body { margin: 0; background: $ilri-page; color: $ilri-ink; font-family: $
 .ilri-qr-footer { margin-top: auto; padding: 18px 24px; border-top: 1px dashed $ilri-line-strong; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .ilri-qr-token { color: $ilri-grey; text-transform: none; letter-spacing: 0.08em; }
 .ilri-qr-staff { color: $ilri-grey; font-size: $ilri-fs-small; }
+.ilri-qr-vote {
+    display: flex; align-items: center; justify-content: center;
+    height: 52px; margin: 0 24px 16px; border-radius: 999px;
+    background: $ilri-ink; color: $ilri-white; font-weight: 600; font-size: 16px; text-decoration: none;
+    &:hover, &:focus { color: $ilri-white; background: $ilri-ink-2; }
+    &:focus-visible { outline: 2px solid $ilri-ink; outline-offset: 2px; }
+}

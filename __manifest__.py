@@ -1,6 +1,6 @@
 {
     'name': 'ILRI Event Voucher',
-    'version': '18.0.3.8.0',
+    'version': '18.0.3.9.0',
     'summary': 'ILRI Staff Party ticket, meal and drinks vouchers, and attendee import from CSV/Excel',
     'description': """
 Replaces the Events "Full Page Ticket" PDF with the ILRI Staff Party ticket
@@ -29,6 +29,7 @@ page for registration desk staff.
         'views/website_templates.xml',
         'views/website_home.xml',
         'views/login_templates.xml',
+        'views/vote_templates.xml',
     ],
     'assets': {
         'web.assets_backend': [
@@ -44,6 +45,7 @@ page for registration desk staff.
             'ilri_event_voucher/static/src/scanner_app/**/*',
             'ilri_event_voucher/static/src/dashboard/**/*',
             'ilri_event_voucher/static/src/config/**/*',
+            'ilri_event_voucher/static/src/raffles/**/*',
         ],
         'web.assets_frontend': [
             'ilri_event_voucher/static/src/theme/tokens.scss',
@@ -73,6 +75,18 @@ page for registration desk staff.
             'ilri_event_voucher/static/src/scan_result/**/*',
             'ilri_event_voucher/static/src/camera/**/*',
             'ilri_event_voucher/static/src/pin_scanner/**/*',
+        ],
+        # voting on the phone (/vote/<token>) and the big screen (/event/<slug>/screen): light celebration
+        # style, plain scripts, no web client
+        'ilri_event_voucher.assets_vote': [
+            'ilri_event_voucher/static/src/celebration/celebration.scss',
+            'ilri_event_voucher/static/src/vote/vote.scss',
+            'ilri_event_voucher/static/src/vote/vote.js',
+        ],
+        'ilri_event_voucher.assets_screen': [
+            'ilri_event_voucher/static/src/celebration/celebration.scss',
+            'ilri_event_voucher/static/src/screen/screen.scss',
+            'ilri_event_voucher/static/src/screen/screen.js',
         ],
         'ilri_event_voucher.assets_qr_status': [
             'ilri_event_voucher/static/src/theme/tokens.scss',

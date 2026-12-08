@@ -1,0 +1,92 @@
+// Raffles & voting (client action ilri_raffles): monochrome admin theme.
+
+.ilri-raffles {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: $ilri-page;
+    font-family: $ilri-inter;
+    color: $ilri-ink;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+.ilri-raffles-header { flex: 0 0 auto; border-bottom: 1px solid $ilri-line; padding-bottom: 14px; }
+.ilri-raffles-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
+.ilri-raffles-tabs { width: auto; > * { min-width: 130px; } }
+.ilri-screen-status { display: flex; align-items: center; gap: 12px; font-size: $ilri-fs-small; }
+.ilri-screen-now { font-weight: 600; }
+.ilri-raffles-main { flex: 1 1 auto; overflow-y: auto; padding: 20px 24px 80px; }
+.ilri-raffles-main > * { max-width: 1040px; }
+.ilri-raffle-card { margin-bottom: 16px; }
+.ilri-raffles-empty { margin-bottom: 16px; p { margin: 0; } }
+.ilri-raffle-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ilri-raffle-name { @include ilri-anton(28px); margin: 0; text-transform: uppercase; }
+.ilri-raffle-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 26px;
+    margin: 10px 0 0;
+    font-size: $ilri-fs-body;
+    .ilri-caption { color: $ilri-grey; margin-right: 6px; }
+}
+.ilri-winners { margin-top: 14px; }
+.ilri-chip-open { border-style: dashed; color: $ilri-grey; }
+.ilri-raffle-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.ilri-raffle-reset { margin-left: auto; color: $ilri-grey; }
+.ilri-raffle-log { margin-top: 14px; border-top: 1px dashed $ilri-line-strong; padding-top: 10px; }
+.ilri-raffle-log-table {
+    width: 100%;
+    margin-top: 8px;
+    font-size: $ilri-fs-small;
+    td { padding: 6px 10px 6px 0; border-bottom: 1px solid $ilri-line; vertical-align: middle; }
+    .ilri-log-void td { color: $ilri-grey-2; }
+}
+.ilri-raffles-export { margin: 4px 0 0; }
+
+// ------------------------------------------------------------ inline editors
+.ilri-raffle-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 18px;
+    border: 1.5px solid $ilri-ink;
+    border-radius: $ilri-radius-card;
+    background: $ilri-white;
+}
+.ilri-raffle-editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+.ilri-field { display: flex; flex-direction: column; margin: 0; }
+.ilri-prizes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.ilri-prize-row { display: flex; align-items: center; gap: 8px; width: 100%; .ilri-input { flex: 1 1 auto; } }
+.ilri-pool-checks { display: flex; flex-wrap: wrap; gap: 10px 24px; label { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: $ilri-fs-body; } }
+.ilri-pool-selected { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ilri-pool-filter { padding: 12px; border: 1px solid $ilri-line-strong; border-radius: $ilri-radius; }
+.ilri-raffle-editor-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px dashed $ilri-line-strong; padding-top: 14px; }
+.ilri-pool-count { font-size: 15px; b { @include ilri-anton(22px); margin-left: 4px; } }
+.ilri-raffle-editor-actions { display: flex; gap: 8px; }
+
+// ------------------------------------------------------------ voting
+.ilri-vote-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-bottom: 16px; label { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; } }
+.ilri-vote-results {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    li { display: grid; grid-template-columns: 24px minmax(160px, 300px) 1fr 90px; align-items: center; gap: 12px; font-size: $ilri-fs-small; }
+}
+.ilri-vote-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilri-vote-track { height: 10px; border-radius: 999px; background: $ilri-line; overflow: hidden; }
+.ilri-vote-fill { display: block; height: 100%; border-radius: 999px; background: $ilri-ink; }
+
+// ------------------------------------------------------------ attendee picker
+.ilri-picker .modal-body { display: flex; flex-direction: column; gap: 8px; }
+.ilri-picker-count { margin: 0; font-size: $ilri-fs-small; }
+.ilri-picker-list { list-style: none; margin: 0; padding: 0; max-height: 52vh; overflow-y: auto; border-top: 1px solid $ilri-line; }
+.ilri-picker-row { display: flex; align-items: center; gap: 10px; margin: 0; padding: 9px 4px; border-bottom: 1px solid $ilri-line; cursor: pointer; &:hover { background: $ilri-page-2; } }
+.ilri-picker-name { flex: 1 1 auto; font-weight: 500; }
+
+@media (max-width: 767px) {
+    .ilri-raffle-editor-grid { grid-template-columns: 1fr; }
+    .ilri-vote-results li { grid-template-columns: 24px 1fr 70px; .ilri-vote-track { display: none; } }
+}

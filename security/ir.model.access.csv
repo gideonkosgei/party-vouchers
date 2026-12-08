@@ -30,3 +30,12 @@ access_ilri_catering_option_viewer,ilri.catering.option viewer,model_ilri_cateri
 access_ilri_drink_allowance_viewer,ilri.event.drink.allowance viewer,model_ilri_event_drink_allowance,group_ilri_viewer,1,0,0,0
 access_ilri_voucher_token_viewer,ilri.voucher.token viewer,model_ilri_voucher_token,ilri_event_voucher.group_ilri_viewer,1,0,0,0
 access_ilri_voucher_token_user,ilri.voucher.token user,model_ilri_voucher_token,event.group_event_user,1,0,1,0
+access_event_raffle_user,event.raffle user,model_event_raffle,event.group_event_user,1,0,0,0
+access_event_raffle_manager,event.raffle manager,model_event_raffle,event.group_event_manager,1,1,1,1
+access_event_raffle_prize_user,event.raffle.prize user,model_event_raffle_prize,event.group_event_user,1,0,0,0
+access_event_raffle_prize_manager,event.raffle.prize manager,model_event_raffle_prize,event.group_event_manager,1,1,1,1
+access_event_raffle_draw_user,event.raffle.draw user,model_event_raffle_draw,event.group_event_user,1,0,0,0
+access_event_vote_category_user,event.vote.category user,model_event_vote_category,event.group_event_user,1,0,0,0
+access_event_vote_category_manager,event.vote.category manager,model_event_vote_category,event.group_event_manager,1,1,1,1
+access_event_vote_user,event.vote user,model_event_vote,event.group_event_user,1,0,0,0
+access_event_vote_log_manager,event.vote.log manager,model_event_vote_log,event.group_event_manager,1,0,0,0

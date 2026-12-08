@@ -654,6 +654,14 @@ class EventEvent(models.Model):
         counts = {'scans': len(scans), 'attendees': 0}
         scans.with_context(ilri_reset_test_scans=True).unlink()
         audits.unlink()
+        # raffle draws and votes are event data too (test runs before the party)
+        draws = self.env['event.raffle.draw'].sudo().search([('event_id', '=', self.id)])
+        votes = self.env['event.vote'].sudo().search([('event_id', '=', self.id)])
+        counts.update(draws=len(draws), votes=len(votes))
+        draws.with_context(ilri_delete_event_data=True).unlink()
+        votes.unlink()
+        self.env['event.vote.log'].sudo().search([('event_id', '=', self.id)]).unlink()
+        self.ilri_raffle_ids.filtered(lambda r: r.state in ('live', 'done')).sudo().write({'state': 'ready'})
         if include_attendees:
             counts['attendees'] = len(registrations)
             self.env['ilri.voucher.comp.batch'].sudo().search([('event_id', '=', self.id)]).unlink()
@@ -665,6 +673,8 @@ class EventEvent(models.Model):
             registrations.invalidate_recordset()
             registrations._compute_redemptions()
         lines = [(_("Scans"), '', _("%s deleted", counts['scans']))]
+        if counts['draws'] or counts['votes']:
+            lines.append((_("Raffle draws and votes"), '', _("%(draws)s draws, %(votes)s votes deleted", **counts)))
         if include_attendees:
             lines.append((_("Attendees"), '', _("%s deleted", counts['attendees'])))
         self._ilri_log_config(lines, title=_("Event data deleted by %s", user.name))
