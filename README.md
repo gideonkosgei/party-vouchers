@@ -563,6 +563,22 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
 - It checks for changes every 1.5 seconds, scales any 16:9 screen, and hides the mouse pointer
   after 3 seconds. If the venue network drops, it keeps showing the last state.
 
+### Sample content (rehearsals)
+
+- **Big screen settings → Sample content → Load sample content** fills one event with a made-up
+  evening, so every scene and the presenter can be tried before real content exists: 24 sample
+  attendees (checked in, `@sample.invalid` emails, so no email goes out), programme, greetings,
+  milestones, colleague spotlights, approved photos, thank-yous and cultures, a live poll with
+  answers, a raffle ready to draw, a closed *Best dressed* vote with nominee photos and votes (ready
+  to present), and long service tiers and honorees.
+- Every record it creates is flagged *Sample*. **Erase sample content** deletes those records only,
+  with their votes, answers and raffle draws; the event's own content is never touched. **Reload**
+  erases and loads a fresh set. A banner on the settings form shows while sample content is loaded.
+- Sample attendees can only win the sample raffle, and real attendees never win it. While sample
+  content is loaded it shows like real content (real phones see the sample poll, the numbers
+  include sample attendees): **erase it before the event.**
+- An event that already has its own top honoree keeps it; the sample adds none.
+
 ### Long service awards
 
 - **Setup** (Events → Raffles & voting → Long service awards, managers only):

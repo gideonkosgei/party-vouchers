@@ -52,9 +52,10 @@ class EventServiceHonoree(models.Model):
     event_id = fields.Many2one(related='tier_id.event_id', store=True, index=True)
     registration_id = fields.Many2one('event.registration', 'Attendee', index=True, ondelete='set null',
                                       domain="[('event_id', '=', event_id)]")
-    name = fields.Char('Name', compute='_compute_name', store=True, readonly=False, required=True)
+    name = fields.Char('Name', compute='_compute_name', store=True, readonly=False, required=True, precompute=True)
     position = fields.Char('Position')
-    department = fields.Char('Department / programme', compute='_compute_department', store=True, readonly=False)
+    department = fields.Char('Department / programme', compute='_compute_department', store=True, readonly=False,
+                             precompute=True)
     start_year = fields.Integer('Start year', aggregator=None)
     years = fields.Integer('Years', compute='_compute_years', store=True, readonly=False,
                            help="From the start year to the event's year; can be changed.")

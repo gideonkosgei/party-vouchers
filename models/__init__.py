@@ -22,3 +22,4 @@ from . import screen_content
 from . import screen_scenes
 from . import vote_nominee
 from . import long_service
+from . import screen_sample

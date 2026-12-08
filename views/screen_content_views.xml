@@ -308,6 +308,10 @@
         <field name="arch" type="xml">
             <form string="Big screen settings" create="false" delete="false">
                 <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not ilri_sample_count">
+                        <strong>Sample content is loaded</strong> (<field name="ilri_sample_count" class="oe_inline"/> records,
+                        including 24 sample attendees). Erase it before the event.
+                    </div>
                     <h1><field name="name" readonly="1"/></h1>
                     <group>
                         <group string="Big screen link">
@@ -336,6 +340,25 @@
                         <group string="Rotation">
                             <field name="ilri_screen_auto"/>
                             <field name="ilri_screen_interval"/>
+                        </group>
+                        <group string="Sample content" groups="event.group_event_manager">
+                            <div colspan="2" class="text-muted">
+                                A full evening of made-up content to rehearse with: 24 sample attendees,
+                                programme, greetings, photos, thank-yous, cultures, a live poll, a raffle,
+                                a vote ready to present and long service awards. Only these records are
+                                ever erased.
+                            </div>
+                            <div colspan="2">
+                                <button name="action_ilri_sample_load" type="object" class="btn btn-secondary btn-sm"
+                                        string="Load sample content" invisible="ilri_sample_count"
+                                        confirm="This adds 24 sample attendees and sample content to this event. Continue?"/>
+                                <button name="action_ilri_sample_load" type="object" class="btn btn-secondary btn-sm"
+                                        string="Reload sample content" invisible="not ilri_sample_count"
+                                        confirm="Erase the sample content and load a fresh set?"/>
+                                <button name="action_ilri_sample_erase" type="object" class="btn btn-danger btn-sm ms-2"
+                                        string="Erase sample content" invisible="not ilri_sample_count"
+                                        confirm="Delete every sample record of this event (attendees, posts, votes, raffle, awards)? Your own content is not touched."/>
+                            </div>
                         </group>
                     </group>
                 </sheet>

@@ -23,3 +23,4 @@ from . import test_ticket_link
 from . import test_big_screen
 from . import test_nominee_photos
 from . import test_long_service
+from . import test_sample_content

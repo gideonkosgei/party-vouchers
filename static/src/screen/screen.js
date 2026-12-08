@@ -658,7 +658,10 @@ function ilriScreen() {
             }
             const left = Math.max(0, Math.round((target - Date.now()) / 1000));
             box.hidden = false;
-            v.q(".s-countdown-value").textContent = pad(Math.floor(left / 60)) + ":" + pad(left % 60);
+            const h = Math.floor(left / 3600);
+            v.q(".s-countdown-value").textContent =
+                h >= 24 ? Math.floor(h / 24) + "d " + (h % 24) + "h"
+                : (h ? h + ":" : "") + pad(Math.floor((left % 3600) / 60)) + ":" + pad(left % 60);
         }
         function sync(next) {
             data = next;
