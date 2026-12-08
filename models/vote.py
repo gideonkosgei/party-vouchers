@@ -2,6 +2,8 @@
 
 The voter is identified only by the token. Every attempt is logged (event.vote.log), refused ones too.
 """
+from datetime import timedelta
+
 import pytz
 
 from odoo import _, api, fields, models
@@ -31,23 +33,29 @@ class EventVoteCategory(models.Model):
     name = fields.Char('Category', required=True, help="e.g. Best dressed")
     description = fields.Char('Description')
     sequence = fields.Integer(default=10)
-    state = fields.Selection([('draft', 'Draft'), ('open', 'Open'), ('closed', 'Closed'), ('published', 'Published')],
+    # draft (set up) -> open -> closed -> presented (the winner was revealed on the big screen)
+    state = fields.Selection([('draft', 'Set up'), ('open', 'Open'), ('closed', 'Closed'), ('presented', 'Presented')],
                              default='draft', required=True, index=True)
-    opens_at = fields.Datetime('Opens At', help="Empty: as soon as it is opened.")
-    closes_at = fields.Datetime('Closes At', help="Empty: until it is closed.")
-    nominee_mode = fields.Selection([('selected', 'Selected nominees'), ('any_attendee', 'Any attendee')],
+    opens_at = fields.Datetime('Opens At', help="Voting opens by itself at this time (a cron checks every minute).")
+    closes_at = fields.Datetime('Closes At', help="Voting closes by itself at this time. Empty: until closed.")
+    nominee_mode = fields.Selection([('selected', 'Picked attendees'), ('any_attendee', 'Open to everyone')],
                                     default='selected', required=True)
     nominee_ids = fields.Many2many('event.registration', 'event_vote_category_nominee_rel', 'category_id',
                                    'registration_id', 'Nominees')
-    allow_self_vote = fields.Boolean('Allow self vote', default=False)
-    show_live_results = fields.Boolean('Live results on the big screen', default=True)
+    nominees_checked_in = fields.Boolean('Nominees must be checked in', default=True)
+    allow_self_vote = fields.Boolean('Allow voting for yourself', default=False)
+    show_photos = fields.Boolean('Show nominee photos', default=False,
+                                 help="The attendee's contact picture when there is one, else initials.")
+    finalist_count = fields.Integer('Finalists', default=5,
+                                    help="Open to everyone: the top N by votes are presented as finalists (0: none).")
     results_visible_to = fields.Selection([
         ('big_screen_only', 'Big screen only'),
-        ('attendees_after_close', 'Attendees too, once published'),
+        ('attendees_after_close', 'Attendees too, once presented'),
     ], default='big_screen_only', required=True)
     vote_ids = fields.One2many('event.vote', 'category_id', 'Votes')
     vote_count = fields.Integer('Votes', compute='_compute_vote_count')
 
+    @api.depends('vote_ids')
     def _compute_vote_count(self):
         counts = dict(self.env['event.vote'].sudo()._read_group(
             [('category_id', 'in', self.ids)], ['category_id'], ['__count']))
@@ -65,7 +73,29 @@ class EventVoteCategory(models.Model):
 
     def write(self, vals):
         self._check_manager()
+        if {'nominee_ids', 'nominee_mode'} & set(vals) and not self.env.context.get('ilri_nominee_check_done'):
+            for category in self:
+                if category.sudo().vote_ids and category._ilri_nominees_change(vals):
+                    raise UserError(_("Nominees of %s are locked: votes are already in.", category.name))
         return super().write(vals)
+
+    def _ilri_nominees_change(self, vals):
+        """Whether vals really changes the nominees or the nominee mode (rewriting the same is allowed)."""
+        if 'nominee_mode' in vals and vals['nominee_mode'] != self.nominee_mode:
+            return True
+        if 'nominee_ids' in vals:
+            ids = set(self.nominee_ids.ids)
+            for command in vals['nominee_ids']:
+                if command[0] == 6:
+                    ids = set(command[2])
+                elif command[0] == 4:
+                    ids.add(command[1])
+                elif command[0] in (2, 3):
+                    ids.discard(command[1])
+                elif command[0] == 5:
+                    ids = set()
+            return ids != set(self.nominee_ids.ids)
+        return False
 
     def unlink(self):
         self._check_manager()
@@ -75,36 +105,89 @@ class EventVoteCategory(models.Model):
 
     # ------------------------------------------------------------ state
 
+    def _ilri_can_open(self):
+        self.ensure_one()
+        return self.nominee_mode == 'any_attendee' or len(self._ilri_nominees()) >= 2
+
     def _ilri_phase(self, now=None):
-        """'draft', 'scheduled' (opened, opening time ahead), 'open', 'closed' (incl. past closing time),
-        'published'."""
+        """The state as it is right now: 'draft', 'open', 'closed' or 'presented'. The schedule applies at
+        once (opens_at, closes_at), before the minute cron stores it, so phones and the screen follow."""
         self.ensure_one()
         now = now or fields.Datetime.now()
-        if self.state == 'published':
-            return 'published'
-        if self.state == 'closed' or (self.state == 'open' and self.closes_at and now >= self.closes_at):
+        if self.state == 'presented':
+            return 'presented'
+        if self.state == 'closed':
+            return 'closed'
+        if self.closes_at and now >= self.closes_at and (self.state == 'open' or (
+                self.opens_at and now >= self.opens_at)):
             return 'closed'
         if self.state == 'open':
-            return 'scheduled' if self.opens_at and now < self.opens_at else 'open'
+            return 'open'
+        if self.opens_at and now >= self.opens_at and self._ilri_can_open():
+            return 'open'
         return 'draft'
 
     def action_open(self):
+        """Open voting now (a schedule's opening time in the future is dropped)."""
         self._check_manager()
+        now = fields.Datetime.now()
         for category in self:
-            if category.nominee_mode == 'selected' and len(category.nominee_ids) < 2:
-                raise UserError(_("Add at least two nominees to %s first.", category.name))
+            if not category._ilri_can_open():
+                raise UserError(_("Add at least 2 nominees"))
             vals = {'state': 'open'}
-            if category.closes_at and category.closes_at <= fields.Datetime.now():
+            if category.opens_at and category.opens_at > now:
+                vals['opens_at'] = now
+            if category.closes_at and category.closes_at <= now:
                 vals['closes_at'] = False
             category.write(vals)
 
     def action_close(self):
         self._check_manager()
-        self.write({'state': 'closed'})
+        now = fields.Datetime.now()
+        for category in self:
+            category.write({'state': 'closed', 'closes_at': min(category.closes_at, now) if category.closes_at else now})
 
-    def action_publish(self):
+    def action_reopen(self):
+        """Closed -> open again; the votes already cast stay."""
         self._check_manager()
-        self.write({'state': 'published'})
+        now = fields.Datetime.now()
+        for category in self:
+            if category._ilri_phase() != 'closed':
+                raise UserError(_("Only a closed category can be reopened."))
+            category.write({'state': 'open', 'closes_at': False if (category.closes_at and category.closes_at <= now)
+                            else category.closes_at})
+
+    def action_extend(self, minutes=5):
+        """+5 min on the closing time (from now when it already passed)."""
+        self._check_manager()
+        now = fields.Datetime.now()
+        for category in self:
+            if category._ilri_phase() != 'open':
+                raise UserError(_("Only open voting can be extended."))
+            if not category.closes_at:
+                raise UserError(_("%s has no closing time.", category.name))
+            category.write({'closes_at': max(category.closes_at, now) + timedelta(minutes=minutes)})
+
+    def action_schedule(self, opens_at, closes_at):
+        self._check_manager()
+        if opens_at and closes_at and closes_at <= opens_at:
+            raise UserError(_("Voting must close after it opens."))
+        self.write({'opens_at': opens_at or False, 'closes_at': closes_at or False})
+
+    def _ilri_mark_presented(self):
+        self.sudo().filtered(lambda c: c._ilri_phase() in ('closed', 'presented')).write({'state': 'presented'})
+
+    @api.model
+    def _cron_ilri_vote_schedule(self):
+        """Store what the schedule decided (every minute): open at opens_at, close at closes_at."""
+        now = fields.Datetime.now()
+        categories = self.sudo().search([('state', 'in', ('draft', 'open')), '|',
+                                         ('opens_at', '<=', now), ('closes_at', '<=', now)])
+        for category in categories:
+            phase = category._ilri_phase(now)
+            if phase != category.state and phase in ('open', 'closed'):
+                category.write({'state': phase})
+                category.event_id._ilri_screen_bump(category)
 
     # ------------------------------------------------------------ eligibility and results
 
@@ -133,19 +216,35 @@ class EventVoteCategory(models.Model):
         return None
 
     def _ilri_nominees(self):
+        """Who can be voted for, alphabetical."""
         self.ensure_one()
+        states = ('done',) if self.nominees_checked_in else ('open', 'done')
         if self.nominee_mode == 'selected':
-            return self.nominee_ids.sudo().filtered(lambda r: r.state in ('open', 'done')).sorted(
+            return self.nominee_ids.sudo().filtered(lambda r: r.state in states).sorted(
                 lambda r: (r.name or '').lower())
-        return self.env['event.registration'].sudo().search(self._ilri_voters_domain(), order='name')
+        domain = self._ilri_voters_domain() + [('state', 'in', states)]
+        return self.env['event.registration'].sudo().search(domain, order='name')
 
     def _ilri_is_nominee(self, nominee):
         self.ensure_one()
-        if not nominee or nominee.event_id != self.event_id or nominee.state not in ('open', 'done'):
+        states = ('done',) if self.nominees_checked_in else ('open', 'done')
+        if not nominee or nominee.event_id != self.event_id or nominee.state not in states:
             return False
         if self.nominee_mode == 'selected':
             return nominee in self.nominee_ids
         return not self._ilri_voter_refusal(nominee)
+
+    def _ilri_finalists(self):
+        """Presented before the places, alphabetical, without scores: the nominees, or with 'open to
+        everyone' the top finalist_count by votes."""
+        self.ensure_one()
+        if self.nominee_mode == 'selected':
+            return self.nominee_ids.sudo().sorted(lambda r: (r.name or '').lower())
+        if self.finalist_count <= 0:
+            return self.env['event.registration']
+        rows = self._ilri_results()['rows'][:self.finalist_count]
+        return self.env['event.registration'].sudo().browse([r['id'] for r in rows]).sorted(
+            lambda r: (r.name or '').lower())
 
     def _ilri_results(self):
         """Ranked rows: rank, nominee, ticket, votes, percent (of the votes in the category)."""
@@ -222,7 +321,7 @@ class EventVote(models.Model):
         if refusal:
             return done(refusal)
         phase = category._ilri_phase()
-        if phase in ('closed', 'published'):
+        if phase in ('closed', 'presented'):
             return done('closed')
         if phase != 'open':
             return done('not_open')

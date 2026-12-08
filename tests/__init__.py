@@ -18,3 +18,4 @@ from . import test_home_page
 from . import test_login_page
 from . import test_roles
 from . import test_raffle_vote
+from . import test_day_of

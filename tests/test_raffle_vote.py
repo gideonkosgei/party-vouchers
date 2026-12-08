@@ -196,7 +196,7 @@ class TestVoting(RaffleVoteCase):
 
     def test_open_window(self):
         now = fields.Datetime.now()
-        self.category.opens_at = now + timedelta(hours=1)
+        self.category.write({'state': 'draft', 'opens_at': now + timedelta(hours=1)})   # scheduled
         self.assertEqual(self.Vote._ilri_cast(self.voter, self.category, self.inside[1])[1], 'not_open')
         self.category.write({'opens_at': now - timedelta(hours=2), 'closes_at': now - timedelta(minutes=1)})
         self.assertEqual(self.Vote._ilri_cast(self.voter, self.category, self.inside[1])[1], 'closed')
@@ -283,12 +283,14 @@ class TestBigScreen(RaffleVoteCase):
         self.assertEqual((data['kind'], data['live'], data['vote']['title'], data['vote']['accent']),
                          ('vote', True, 'Best', 'dancer'))
         self.assertEqual(data['vote']['rows'][0]['votes'], 1)
-        category.with_user(self.manager).write({'show_live_results': False})
-        data = state()
-        self.assertEqual((data['vote']['show'], data['vote']['rows'], data['live']), (False, [], False))
         event.ilri_vote_action(category.id, 'close')
-        event.ilri_vote_action(category.id, 'publish')
-        self.assertTrue(state()['vote']['published'])
+        data = state()
+        self.assertEqual((data['vote']['rows'], data['live']), ([], False), "closed: standings wait for the presenter")
+        event.ilri_present_action('present', 'vote', category.id)
+        for _step in range(6):
+            event.ilri_present_action('next', 'vote', category.id)
+        self.assertTrue(state()['vote']['presented'])
+        self.assertEqual(category.state, 'presented')
         event.ilri_screen_show('idle')
         self.assertEqual(state()['kind'], 'idle')
         with self.assertRaises(AccessError):

@@ -1,0 +1,131 @@
+// Presenter (/event/<slug>/present): monochrome admin theme, phone first, two columns from 900px.
+
+html, body { margin: 0; min-height: 100%; background: $ilri-page; }
+*, *::before, *::after { box-sizing: border-box; }
+.p-app {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px 16px 40px;
+    font-family: $ilri-inter;
+    font-size: $ilri-fs-body;
+    color: $ilri-ink;
+    p, h1, h2, ol, ul { margin: 0; }
+    button:disabled { opacity: .4; cursor: default; }
+    &.is-busy .p-actions .ilri-btn, &.is-busy .p-queue .ilri-btn { pointer-events: none; opacity: .6; }
+}
+.p-loading { padding: 40px 0; color: $ilri-grey; text-align: center; }
+.p-caption { @include ilri-caption; color: $ilri-grey; }
+
+// ------------------------------------------------------------ header
+.p-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-radius: $ilri-radius-card;
+    background: $ilri-ink;
+    color: $ilri-white;
+    .p-caption { color: $ilri-grey-2; }
+}
+.p-head-title { display: flex; align-items: center; gap: 14px; }
+.p-back { color: $ilri-white; font-size: 30px; line-height: 1; text-decoration: none; &:hover { color: $ilri-grey-2; } }
+.p-title { @include ilri-anton(30px); }
+.p-head-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.p-conn { display: inline-flex; align-items: center; gap: 8px; font-size: $ilri-fs-small; color: $ilri-grey-2; &.is-on { color: $ilri-white; } }
+.p-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid $ilri-grey-2; }
+.p-conn.is-on .p-dot { border-color: $ilri-white; background: $ilri-white; }
+.p-live { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: $ilri-white; color: $ilri-ink; font-family: $ilri-mono; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+
+// ------------------------------------------------------------ control and errors
+.p-control, .p-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    border: 1.5px solid $ilri-ink;
+    border-radius: $ilri-radius-card;
+    background: $ilri-white;
+    &[hidden] { display: none; }
+}
+.p-error { border-style: dashed; font-weight: 600; }
+
+// ------------------------------------------------------------ layout
+.p-main { display: grid; gap: 16px; margin-top: 16px; }
+@media (min-width: 900px) {
+    .p-main { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+    .p-preview-col { position: sticky; top: 16px; }
+}
+
+// ------------------------------------------------------------ preview (the screen page with preview=1, scaled)
+.p-preview {
+    position: relative;
+    overflow: hidden;
+    border: 1.5px solid $ilri-ink;
+    border-radius: $ilri-radius-card;
+    background: $ilri-white;
+    iframe { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; }
+}
+.p-preview-label { margin-top: 8px !important; }
+
+// ------------------------------------------------------------ the item and its steps
+.p-item, .p-queue {
+    padding: 18px;
+    border: 1px solid $ilri-line-strong;
+    border-radius: $ilri-radius-card;
+    background: $ilri-white;
+}
+.p-queue { margin-top: 16px; }
+.p-item-name { @include ilri-anton(26px); margin-top: 6px !important; }
+.p-item-empty { margin-top: 8px !important; color: $ilri-grey; }
+.p-notice { margin-top: 10px !important; padding: 10px 12px; border-radius: $ilri-radius; background: $ilri-page-2; font-size: $ilri-fs-small; }
+.p-steps { list-style: none; padding: 0; margin-top: 14px !important; display: flex; flex-direction: column; gap: 6px; }
+.p-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid $ilri-line;
+    border-radius: $ilri-radius;
+    color: $ilri-grey;
+    &.is-done { background: $ilri-page; color: $ilri-grey; }
+    &.is-current { border: 2px solid $ilri-ink; color: $ilri-ink; font-weight: 700; }
+}
+.p-step-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid $ilri-line-strong;
+    font-size: 11px;
+    .is-done & { border-color: $ilri-grey; background: $ilri-grey; color: $ilri-white; }
+    .is-current & { border-color: $ilri-ink; background: $ilri-ink; }
+}
+.p-step-label { flex: 1; }
+.p-step-on { @include ilri-caption; color: $ilri-ink; }
+.p-actions { display: flex; gap: 8px; margin-top: 14px; .ilri-btn { height: 48px; } }
+.p-actions .p-next { flex: 1; font-size: 15px; }
+.p-actions-2 { margin-top: 8px; justify-content: flex-end; .ilri-btn { height: $ilri-control-h; } }
+
+// ------------------------------------------------------------ up next
+.p-queue-list { list-style: none; padding: 0; margin-top: 10px !important; }
+.p-queue-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid $ilri-line;
+    &:first-child { border-top: 0; }
+    &.is-selected .p-queue-name { text-decoration: underline; text-underline-offset: 3px; }
+}
+.p-queue-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.p-queue-name { font-weight: 600; }
+.p-queue-detail { font-size: $ilri-fs-small; color: $ilri-grey; }

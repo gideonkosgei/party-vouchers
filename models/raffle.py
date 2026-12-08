@@ -162,7 +162,7 @@ class EventRaffle(models.Model):
         if not prize:
             raise UserError(_("Every prize of %s has a winner.", self.name))
         draw = self._ilri_draw_for(prize)
-        self.event_id._ilri_screen_bump(self)
+        self.event_id._ilri_screen_raffle_drawn(self, draw)
         return draw
 
     def action_redraw(self, note=None):
@@ -176,7 +176,7 @@ class EventRaffle(models.Model):
         current.sudo().write({'state': 'absent', 'note': note or _("Not present")})
         draw = self._ilri_draw_for(current.prize_id)
         draw.sudo().redraw_of_id = current
-        self.event_id._ilri_screen_bump(self)
+        self.event_id._ilri_screen_raffle_drawn(self, draw)
         return draw
 
     def action_reset(self, confirmation):

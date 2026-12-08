@@ -2,6 +2,7 @@
 
 /vote/<token>             attendees vote with the admission QR of their ticket (no sign-in, no names typed)
 /event/<slug>/screen      the big screen (projector), protected by the display key in its URL
+/event/<slug>/present     the presenter (event managers): steps through what the big screen reveals
 """
 import io
 import json
@@ -68,7 +69,13 @@ class IlriVote(http.Controller):
         return record, record.registration_id.sudo()
 
     def _categories(self, event):
-        return event.sudo().ilri_vote_category_ids.filtered(lambda c: c.state != 'draft')
+        """Categories attendees see: open or done ones, and drafts with an opening time ("Voting opens 20:00")."""
+        return event.sudo().ilri_vote_category_ids.filtered(lambda c: c.state != 'draft' or c.opens_at)
+
+    @staticmethod
+    def _phone_phase(category, now=None):
+        phase = category._ilri_phase(now)
+        return 'scheduled' if phase == 'draft' else phase
 
     @http.route('/vote/<string:token>', type='http', auth='public', methods=['GET'], sitemap=False)
     def vote_page(self, token, c=None, q=None, done=None, error=None, **kwargs):
@@ -87,14 +94,14 @@ class IlriVote(http.Controller):
             [('voter_registration_id', '=', voter.id), ('category_id', 'in', categories.ids)])
         voted = {v.category_id.id: v for v in votes}
         now = fields.Datetime.now()
-        phases = {cat.id: cat._ilri_phase(now) for cat in categories}
+        phases = {cat.id: self._phone_phase(cat, now) for cat in categories}
         current = categories.filtered(lambda cat: str(cat.id) == str(c))[:1] or \
             categories.filtered(lambda cat: phases[cat.id] == 'open' and cat.id not in voted)[:1] or \
             categories.filtered(lambda cat: phases[cat.id] in ('open', 'scheduled'))[:1] or categories[:1]
         values = {
             'event': event, 'voter_name': public_name(voter.name),
             'pills': [{'id': cat.id, 'name': cat.name, 'current': cat == current, 'done': cat.id in voted,
-                       'closed': phases[cat.id] in ('closed', 'published')} for cat in categories],
+                       'closed': phases[cat.id] in ('closed', 'presented')} for cat in categories],
             'error': REFUSALS.get(error) and _(REFUSALS[error]),
         }
         if not current:
@@ -112,10 +119,11 @@ class IlriVote(http.Controller):
             'my_vote': voted.get(current.id) and voted[current.id].nominee_registration_id.name,
             'next_url': upcoming and '/vote/%s?c=%s' % (token, upcoming[0].id),
             'done': done and current.id in voted,
+            'status_url': '/vote/%s/status?c=%s' % (token, current.id),
         })
         if refusal:
             return dict(values, state=refusal, next_url=False)
-        if phase == 'published' and current.results_visible_to == 'attendees_after_close':
+        if phase == 'presented' and current.results_visible_to == 'attendees_after_close':
             values['results'] = current._ilri_results()
         if phase != 'open' or current.id in voted:
             return dict(values, state=phase if current.id not in voted else 'voted')
@@ -132,6 +140,15 @@ class IlriVote(http.Controller):
                           'ticket': '%04d' % r.id} for r in nominees],
         })
         return values
+
+    @http.route('/vote/<string:token>/status', type='http', auth='public', methods=['GET'], sitemap=False)
+    def vote_status(self, token, c=None, **kwargs):
+        """The phase of a category, polled every 5 s by the phone: it reloads when voting opens or closes."""
+        _record, voter = self._voter(token)
+        if not voter or voter.state not in ('open', 'done'):
+            return _no_store(request.make_json_response({'phase': 'invalid'}, status=403))
+        category = self._categories(voter.event_id).filtered(lambda cat: str(cat.id) == str(c))
+        return _no_store(request.make_json_response({'phase': self._phone_phase(category) if category else 'gone'}))
 
     @http.route('/vote/<string:token>', type='http', auth='public', methods=['POST'], sitemap=False)
     def vote_cast(self, token, category_id=None, nominee_id=None, **kwargs):
@@ -167,23 +184,67 @@ class IlriVote(http.Controller):
         return event
 
     @http.route('/event/<string:slug>/screen', type='http', auth='public', methods=['GET'], sitemap=False)
-    def screen(self, slug, key=None, **kwargs):
+    def screen(self, slug, key=None, preview=None, **kwargs):
+        """The big screen. preview=1: the presenter's mini preview (not counted as a display, no cursor
+        hiding, no sound of its own)."""
         event = self._screen_event(slug, key)
         if not event:
             response = request.render('ilri_event_voucher.screen_refused', {}, status=403)
             return _no_store(response)
         first = event._ilri_screen_payload()
+        state_url = '/event/%s/screen/state?key=%s' % (slug, key) + ('&preview=1' if preview else '')
         response = request.render('ilri_event_voucher.screen_page', {
-            'event': event, 'state_url': '/event/%s/screen/state?key=%s' % (slug, key),
+            'event': event, 'state_url': state_url, 'preview': bool(preview),
             'first': first, 'first_json': json.dumps(first)})
+        if preview:
+            response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         return _no_store(response)
 
     @http.route('/event/<string:slug>/screen/state', type='http', auth='public', methods=['GET'], sitemap=False)
-    def screen_state(self, slug, key=None, **kwargs):
+    def screen_state(self, slug, key=None, client=None, preview=None, **kwargs):
         event = self._screen_event(slug, key)
         if not event:
             return _no_store(request.make_json_response({'error': 'bad_key'}, status=403))
+        if client and not preview:
+            request.env['ilri.screen.display'].sudo()._ilri_seen(event, re.sub(r'[^\w-]', '', client))
         return _no_store(request.make_json_response(event._ilri_screen_payload()))
+
+    # ------------------------------------------------------------ presenter
+
+    def _presenter_event(self, slug):
+        if not request.env.user.has_group('event.group_event_manager'):
+            raise AccessError(_("Only event managers can present."))
+        match = re.search(r'(\d+)$', slug or '')
+        return request.env['event.event'].browse(int(match.group(1)) if match else 0).exists()
+
+    @http.route('/event/<string:slug>/present', type='http', auth='user', methods=['GET'], sitemap=False)
+    def present(self, slug, kind=None, id=None, **kwargs):
+        """The presenter, on a phone or laptop. ?kind=vote&id=<category> opens it at that item."""
+        event = self._presenter_event(slug)
+        if not event:
+            return request.not_found()
+        config = {
+            'event_id': event.id, 'name': event.name,
+            'kind': kind if kind in ('vote', 'raffle') else '', 'id': int(id) if (id or '').isdigit() else 0,
+            'preview_url': '%s&preview=1' % event._ilri_screen_url(),
+            'back_url': '/odoo/action-ilri_event_voucher.action_ilri_raffles',
+        }
+        return _no_store(request.render('ilri_event_voucher.presenter_page', {
+            'event': event, 'config_json': json.dumps(config)}))
+
+    @http.route('/event/<string:slug>/present/state', type='json', auth='user', methods=['POST'], sitemap=False)
+    def present_state(self, slug, kind=None, id=None, **kwargs):
+        event = self._presenter_event(slug)
+        if not event:
+            return {'error': 'not_found'}
+        return event.ilri_present_state(kind, id)
+
+    @http.route('/event/<string:slug>/present/action', type='json', auth='user', methods=['POST'], sitemap=False)
+    def present_action(self, slug, action=None, kind=None, id=None, **kwargs):
+        event = self._presenter_event(slug)
+        if not event:
+            return {'error': 'not_found'}
+        return event.ilri_present_action(action, kind, id)
 
     # ------------------------------------------------------------ exports
 

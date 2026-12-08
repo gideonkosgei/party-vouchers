@@ -2,6 +2,7 @@
 
 Everyone with Events access reads the page; only event managers change anything.
 """
+import re
 import secrets
 from datetime import datetime
 
@@ -14,7 +15,8 @@ from odoo.tools import format_datetime
 from .raffle import POOL_MODES
 
 POOL_FIELDS = ('pool_mode', 'pool_domain', 'must_be_checked_in', 'exclude_previous_winners', 'include_comps')
-VOTE_FIELDS = ('name', 'description', 'nominee_mode', 'allow_self_vote', 'show_live_results', 'results_visible_to')
+VOTE_FIELDS = ('name', 'description', 'results_visible_to')
+NOMINEE_OPTIONS = ('nominees_checked_in', 'allow_self_vote', 'show_photos', 'finalist_count')
 
 
 class EventEvent(models.Model):
@@ -24,8 +26,8 @@ class EventEvent(models.Model):
     ilri_vote_category_ids = fields.One2many('event.vote.category', 'event_id', 'Vote Categories')
     ilri_vote_require_checkin = fields.Boolean('Must be checked in to vote', default=True)
     ilri_vote_allow_comps = fields.Boolean('Comps can vote', default=True)
-    # big screen: what it shows (idle | raffle:<id> | vote:<id>), a counter bumped on every change so the
-    # screen replays the reveal, and the secret in its URL (no sign-in on the venue PC)
+    # big screen: what it shows (see presenter.py), a counter bumped on every change, and the secret in
+    # its URL (no sign-in on the venue PC)
     ilri_screen_state = fields.Char('Big Screen', default='idle', copy=False)
     ilri_screen_seq = fields.Integer('Big Screen Change', default=0, copy=False)
     ilri_screen_token = fields.Char('Big Screen Key', copy=False, groups='event.group_event_user')
@@ -43,11 +45,15 @@ class EventEvent(models.Model):
         return '/event/%s/screen?key=%s' % (self.env['ir.http']._slug(self), self._ilri_screen_key())
 
     def _ilri_screen_bump(self, record=None):
-        """A raffle drew, redrew or reset: the screen replays when it shows that raffle."""
+        """Something the screen shows changed (a category opened or closed, a raffle reset): it redraws."""
         for event in self.sudo():
-            if record is None or event.ilri_screen_state == '%s:%s' % (
-                    'raffle' if record._name == 'event.raffle' else 'vote', record.id):
-                event.ilri_screen_seq += 1
+            screen = event._ilri_screen_parse()
+            kind = record and ('raffle' if record._name == 'event.raffle' else 'vote')
+            if record is None or (screen['kind'] == kind and screen['id'] == record.id):
+                if kind == 'raffle' and screen['step'] != 'title':
+                    event._ilri_screen_set('raffle', record.id, 'title', 0)   # a reset: back to the title card
+                else:
+                    event.ilri_screen_seq += 1
 
     def _ilri_from_local(self, value):
         """'YYYY-MM-DDTHH:MM' in the event's time zone to a UTC datetime (empty: False)."""
@@ -63,7 +69,10 @@ class EventEvent(models.Model):
     @staticmethod
     def _ilri_person(registration):
         return {'id': registration.id, 'name': registration.name or '', 'ticket': '%04d' % registration.id,
-                'checked_in': registration.state == 'done', 'comp': registration.is_comp}
+                'checked_in': registration.state == 'done', 'comp': registration.is_comp,
+                'comp_label': registration.comp_category and dict(
+                    registration._fields['comp_category']._description_selection(registration.env)).get(
+                    registration.comp_category) or ''}
 
     # ------------------------------------------------------------ load
 
@@ -85,7 +94,9 @@ class EventEvent(models.Model):
                 'checked_in': Registration.search_count([('event_id', '=', event.id), ('state', '=', 'done')]),
                 'registered': Registration.search_count([('event_id', '=', event.id), ('state', 'in', ('open', 'done'))]),
                 'screen_url': event._ilri_screen_url(),
+                'present_url': '/event/%s/present' % self.env['ir.http']._slug(event),
                 'screen_state': event.ilri_screen_state or 'idle',
+                'screen_label': event._ilri_screen_label(event._ilri_screen_parse()),
                 'vote_require_checkin': event.ilri_vote_require_checkin,
                 'vote_allow_comps': event.ilri_vote_allow_comps,
             },
@@ -118,29 +129,33 @@ class EventEvent(models.Model):
                 'ticket': '%04d' % draw.registration_id.id, 'state': draw.state, 'by': draw.drawn_by.name or '',
                 'note': draw.note or '',
             } for draw in raffle.draw_ids.sorted('id', reverse=True)],
-            'on_screen': self.ilri_screen_state == 'raffle:%s' % raffle.id,
+            'on_screen': self._ilri_screen_parse()['kind'] == 'raffle' and self._ilri_screen_parse()['id'] == raffle.id,
         }
 
     def _ilri_vote_data(self, category):
+        """A category card. No leader or percentages until it was presented (managers see them in
+        "See results (private)")."""
         category = category.sudo()
         phase = category._ilri_phase()
         eligible = category._ilri_eligible_voters()
         votes = category.vote_count
-        results = category._ilri_results()
+        screen = self._ilri_screen_parse()
         return {
             'id': category.id, 'name': category.name, 'description': category.description or '',
             'state': category.state, 'phase': phase,
             'opens_at': category._ilri_to_local_input(category.opens_at),
             'closes_at': category._ilri_to_local_input(category.closes_at),
             'opens_label': category._ilri_local(category.opens_at, 'EEE d MMM, HH:mm'),
-            'closes_label': category._ilri_local(category.closes_at, 'EEE d MMM, HH:mm'),
+            'closes_label': category._ilri_local(category.closes_at, 'HH:mm'),
             'nominee_mode': category.nominee_mode,
-            'nominees': [self._ilri_person(r) for r in category.nominee_ids],
-            'allow_self_vote': category.allow_self_vote, 'show_live_results': category.show_live_results,
+            'nominees': [self._ilri_person(r) for r in category.nominee_ids.sorted(lambda r: (r.name or '').lower())],
+            'nominees_checked_in': category.nominees_checked_in, 'allow_self_vote': category.allow_self_vote,
+            'show_photos': category.show_photos, 'finalist_count': category.finalist_count,
             'results_visible_to': category.results_visible_to,
+            'locked': bool(votes), 'can_open': category._ilri_can_open(),
             'vote_count': votes, 'eligible': eligible, 'turnout': round(100 * votes / eligible) if eligible else 0,
-            'results': results['rows'][:5],
-            'on_screen': self.ilri_screen_state == 'vote:%s' % category.id,
+            'results': category._ilri_results()['rows'][:5] if phase == 'presented' else [],
+            'on_screen': screen['kind'] == 'vote' and screen['id'] == category.id,
         }
 
     # ------------------------------------------------------------ raffles
@@ -211,14 +226,25 @@ class EventEvent(models.Model):
             raffle.write({'state': 'ready'})
         elif action == 'delete':
             raffle.unlink()
-            if self.ilri_screen_state == 'raffle:%s' % raffle_id:
-                self.sudo().ilri_screen_state = 'idle'
+            screen = self._ilri_screen_parse()
+            if screen['kind'] == 'raffle' and screen['id'] == raffle_id:
+                self._ilri_screen_set('idle')
         else:
             raise UserError(_("Unknown action."))
         return self.ilri_raffles_load(self.id)
 
+    def _ilri_ticket_id(self, text):
+        """The registration id in a ticket number: '0381', '381' or the printed code 'ILRI-SP26-0381'."""
+        text = (text or '').strip()
+        prefix = (self.ilri_ticket_prefix or '').strip()
+        if prefix and text.upper().startswith(prefix.upper()):
+            text = text[len(prefix):]
+        match = re.search(r'(\d+)$', text)
+        return int(match.group(1)) if match and (text.isdigit() or prefix or '-' in text) else 0
+
     def ilri_attendee_search(self, search='', limit=40):
-        """Attendees for the pickers (selected pool, nominees): confirmed ones of this event."""
+        """Attendees for the pickers (selected pool, nominees): confirmed ones of this event, by name,
+        email or ticket number."""
         self.ensure_one()
         if not self.env.user.has_group('event.group_event_user'):
             raise AccessError(_("Only event users can search attendees."))
@@ -226,7 +252,7 @@ class EventEvent(models.Model):
         search = (search or '').strip()
         if search:
             domain += ['|', '|', ('name', 'ilike', search), ('email', 'ilike', search),
-                       ('id', '=', int(search.lstrip('0') or 0) if search.isdigit() else 0)]
+                       ('id', '=', self._ilri_ticket_id(search))]
         Registration = self.env['event.registration'].sudo()
         return {'count': Registration.search_count(domain),
                 'rows': [self._ilri_person(r) for r in Registration.search(domain, limit=limit, order='name')]}
@@ -240,6 +266,7 @@ class EventEvent(models.Model):
         return category
 
     def ilri_vote_save(self, category_id, values):
+        """Name, description and who sees the results (nominees: ilri_vote_nominees; times: schedule)."""
         self.ensure_one()
         self._ilri_check_manager()
         vals = {key: values[key] for key in VOTE_FIELDS if key in values}
@@ -247,16 +274,6 @@ class EventEvent(models.Model):
             vals['name'] = (vals['name'] or '').strip()
             if not vals['name']:
                 raise UserError(_("Give the category a name."))
-        for key in ('opens_at', 'closes_at'):
-            if key in values:
-                vals[key] = self._ilri_from_local(values[key])
-        opens, closes = vals.get('opens_at'), vals.get('closes_at')
-        if opens and closes and closes <= opens:
-            raise UserError(_("Voting must close after it opens."))
-        if 'nominee_ids' in values:
-            ids = self.env['event.registration'].sudo().search(
-                [('id', 'in', values['nominee_ids']), ('event_id', '=', self.id)]).ids
-            vals['nominee_ids'] = [(6, 0, ids)]
         if category_id:
             self._ilri_category(category_id).write(vals)
             saved = category_id
@@ -266,7 +283,63 @@ class EventEvent(models.Model):
             saved = self.env['event.vote.category'].create(dict(vals, event_id=self.id)).id
         return dict(self.ilri_raffles_load(self.id), saved_id=saved)
 
-    def ilri_vote_action(self, category_id, action):
+    def ilri_vote_nominees(self, category_id, values):
+        """The Add nominees dialog: mode (selected | any_attendee), registrations to add, options."""
+        self.ensure_one()
+        self._ilri_check_manager()
+        category = self._ilri_category(category_id)
+        vals = {key: values[key] for key in NOMINEE_OPTIONS if key in values}
+        if 'finalist_count' in vals:
+            vals['finalist_count'] = max(0, min(int(vals['finalist_count'] or 0), 20))
+        if values.get('nominee_mode') in ('selected', 'any_attendee'):
+            vals['nominee_mode'] = values['nominee_mode']
+        if values.get('add_ids'):
+            ids = self.env['event.registration'].sudo().search(
+                [('id', 'in', values['add_ids']), ('event_id', '=', self.id), ('state', 'in', ('open', 'done'))]).ids
+            vals['nominee_ids'] = [(4, rid) for rid in ids]
+            vals.setdefault('nominee_mode', 'selected')
+        category.write(vals)
+        return self.ilri_raffles_load(self.id)
+
+    def ilri_vote_nominee_remove(self, category_id, registration_id):
+        self.ensure_one()
+        self._ilri_check_manager()
+        self._ilri_category(category_id).write({'nominee_ids': [(3, registration_id)]})
+        return self.ilri_raffles_load(self.id)
+
+    def ilri_nominee_import_preview(self, text):
+        """Import list: one ticket number or email per line -> matched attendees and unmatched lines."""
+        self.ensure_one()
+        self._ilri_check_manager()
+        Registration = self.env['event.registration'].sudo()
+        base = [('event_id', '=', self.id), ('state', 'in', ('open', 'done'))]
+        matched, unmatched, seen = [], [], set()
+        for line in (text or '').splitlines():
+            line = line.strip().strip(',;')
+            if not line:
+                continue
+            if '@' in line:
+                found = Registration.search(base + [('email', '=ilike', line)], limit=1)
+            else:
+                rid = self._ilri_ticket_id(line)
+                found = Registration.search(base + [('id', '=', rid)], limit=1) if rid else Registration
+            if found and found.id not in seen:
+                seen.add(found.id)
+                matched.append(dict(self._ilri_person(found), line=line))
+            elif not found:
+                unmatched.append(line)
+        return {'matched': matched, 'unmatched': unmatched}
+
+    def ilri_vote_results_private(self, category_id):
+        """Results for managers only, at any time after opening (the cards hide them until presented)."""
+        self.ensure_one()
+        self._ilri_check_manager()
+        category = self._ilri_category(category_id).sudo()
+        results = category._ilri_results()
+        return {'name': category.name, 'total': results['total'], 'eligible': category._ilri_eligible_voters(),
+                'rows': results['rows']}
+
+    def ilri_vote_action(self, category_id, action, values=None):
         self.ensure_one()
         self._ilri_check_manager()
         category = self._ilri_category(category_id)
@@ -274,15 +347,27 @@ class EventEvent(models.Model):
             category.action_open()
         elif action == 'close':
             category.action_close()
-        elif action == 'publish':
-            category.action_publish()
+        elif action == 'reopen':
+            category.action_reopen()
+        elif action == 'extend':
+            category.action_extend(5)
+        elif action == 'schedule':
+            values = values or {}
+            category.action_schedule(self._ilri_from_local(values.get('opens_at')),
+                                     self._ilri_from_local(values.get('closes_at')))
+        elif action == 'live':
+            if category._ilri_phase() != 'open':
+                raise UserError(_("Live results are for open voting."))
+            self._ilri_screen_set('vote', category.id, 'live')
         elif action == 'delete':
+            screen = self._ilri_screen_parse()
             category.unlink()
-            if self.ilri_screen_state == 'vote:%s' % category_id:
-                self.sudo().ilri_screen_state = 'idle'
+            if screen['kind'] == 'vote' and screen['id'] == category_id:
+                self._ilri_screen_set('idle')
         else:
             raise UserError(_("Unknown action."))
-        self._ilri_screen_bump(category if action != 'delete' else None)
+        if action != 'delete':
+            self._ilri_screen_bump(category)
         return self.ilri_raffles_load(self.id)
 
     def ilri_vote_settings(self, values):
@@ -295,18 +380,17 @@ class EventEvent(models.Model):
     # ------------------------------------------------------------ big screen
 
     def ilri_screen_show(self, state):
-        """What the big screen shows: 'idle', 'raffle:<id>' or 'vote:<id>'."""
+        """From the admin page: 'idle', 'blank', 'raffle:<id>' (title card, or its latest winner)."""
         self.ensure_one()
         self._ilri_check_manager()
-        kind, _sep, record_id = (state or 'idle').partition(':')
-        if kind == 'raffle':
-            self._ilri_raffle(int(record_id))
-        elif kind == 'vote':
-            self._ilri_category(int(record_id))
-        elif kind != 'idle':
-            raise UserError(_("Unknown screen."))
-        self.sudo().write({'ilri_screen_state': state if kind != 'idle' else 'idle',
-                           'ilri_screen_seq': self.sudo().ilri_screen_seq + 1})
+        screen = self._ilri_screen_parse(state or 'idle')
+        if screen['kind'] == 'raffle':
+            self._ilri_raffle(screen['id'])
+            self._ilri_screen_set('raffle', screen['id'], screen['step'], screen['draw'])
+        elif screen['kind'] == 'vote':
+            return self.ilri_vote_action(screen['id'], 'live')
+        else:
+            self._ilri_screen_set(screen['kind'])
         return self.ilri_raffles_load(self.id)
 
     def ilri_screen_new_key(self):
@@ -315,58 +399,3 @@ class EventEvent(models.Model):
         self._ilri_check_manager()
         self.sudo().ilri_screen_token = secrets.token_urlsafe(24)
         return self.ilri_raffles_load(self.id)
-
-    def _ilri_screen_payload(self):
-        """Everything the big screen shows, for its 2-second poll. Public (display key), so names and
-        ticket numbers only."""
-        self.ensure_one()
-        event = self.sudo()
-        home = event._ilri_home_values()
-        now = fields.Datetime.now()
-        data = {
-            'seq': event.ilri_screen_seq, 'kind': 'idle', 'live': False,
-            'motto': ' '.join(home['theme_lines']) if event.ilri_theme else _('One ILRI, Many Cultures!'),
-            'idle': {'year': home['year'], 'theme_lines': home['theme_lines'] if event.ilri_theme
-                     else [_('One ILRI,'), _('Many Cultures!')],
-                     'date': home['date'], 'time': home['time'], 'venue': home['venue']},
-        }
-        kind, _sep, record_id = (event.ilri_screen_state or 'idle').partition(':')
-        if kind == 'raffle':
-            raffle = self.env['event.raffle'].sudo().browse(int(record_id)).exists()
-            if raffle and raffle.event_id == event:
-                data.update(kind='raffle', raffle=event._ilri_screen_raffle(raffle))
-        elif kind == 'vote':
-            category = self.env['event.vote.category'].sudo().browse(int(record_id)).exists()
-            if category and category.event_id == event:
-                data.update(kind='vote', vote=event._ilri_screen_vote(category, now))
-                data['live'] = data['vote']['show'] and data['vote']['phase'] == 'open'
-        return data
-
-    def _ilri_screen_raffle(self, raffle):
-        prizes = raffle.prize_ids.sorted(lambda p: (p.sequence, p.id))
-        draw = raffle.draw_ids.filtered(lambda d: d.state == 'winner').sorted('id')[-1:]
-        prize = draw.prize_id if draw else raffle._ilri_next_prize()
-        index = list(prizes).index(prize) + 1 if prize in prizes else len(prizes)
-        pool = raffle._ilri_pool()
-        sample = secrets.SystemRandom().sample(list(pool), min(len(pool), 30)) if pool else []
-        return {
-            'id': raffle.id, 'name': raffle.name, 'prize_index': index, 'prize_count': len(prizes),
-            'prize': prize.name or '',
-            'draw': {'id': draw.id, 'name': draw.registration_id.name or '',
-                     'ticket': '%04d' % draw.registration_id.id, 'redraw': bool(draw.redraw_of_id)} if draw else False,
-            'names': [r.name for r in sample if r.name],
-        }
-
-    def _ilri_screen_vote(self, category, now):
-        phase = category._ilri_phase(now)
-        show = phase == 'published' or (category.show_live_results and phase in ('open', 'closed'))
-        results = category._ilri_results() if show else {'total': category.vote_count, 'rows': []}
-        words = (category.name or '').split(' ', 1)
-        return {
-            'id': category.id, 'title': words[0], 'accent': words[1] if len(words) > 1 else '',
-            'phase': phase, 'show': show, 'published': phase == 'published',
-            'total': results['total'] if show else category.vote_count,
-            'rows': results['rows'][:6],
-            'closes': category._ilri_local(category.closes_at),
-            'updated': format_datetime(self.env, now, tz=self.date_tz or 'UTC', dt_format='HH:mm'),
-        }

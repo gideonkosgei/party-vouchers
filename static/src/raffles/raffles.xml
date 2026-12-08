@@ -29,6 +29,135 @@
         </Dialog>
     </t>
 
+    <!-- Add nominees: black header band, three ways to nominate, options -->
+    <t t-name="ilri_event_voucher.NomineesDialog">
+        <Dialog size="'md'" contentClass="'ilri-dialog ilri-nominees-dialog'" header="false">
+            <div class="ilri-header-band">
+                <p class="ilri-header-caption" t-esc="props.category.name"/>
+                <h2 class="ilri-header-title">ADD NOMINEES</h2>
+                <button type="button" class="ilri-close" aria-label="Close" t-on-click="props.close">✕</button>
+            </div>
+            <div class="ilri-nominees-body">
+                <p t-if="locked" class="ilri-nominees-locked"><i class="fa fa-lock" aria-hidden="true"/> Nominees locked: votes are already in. Only the display options can change.</p>
+                <div class="ilri-segmented" role="tablist" aria-label="How to nominate">
+                    <t t-foreach="[['pick', 'Pick attendees'], ['any', 'Open to everyone'], ['import', 'Import list']]" t-as="m" t-key="m[0]">
+                        <button type="button" role="tab" t-att-aria-selected="state.mode === m[0] ? 'true' : 'false'"
+                                t-att-class="{'active': state.mode === m[0]}" t-att-disabled="locked"
+                                t-on-click="() => { this.state.mode = m[0]; }" t-esc="m[1]"/>
+                    </t>
+                </div>
+
+                <t t-if="state.mode === 'pick'">
+                    <input type="search" class="ilri-input" placeholder="Search by name, email or ticket number"
+                           t-att-value="state.search" t-on-input="onSearch" aria-label="Search attendees" t-att-disabled="locked"/>
+                    <ul class="ilri-nominee-list">
+                        <li t-foreach="state.rows" t-as="person" t-key="person.id">
+                            <label t-attf-class="ilri-nominee-row #{isCurrent(person) ? 'is-current' : ''}">
+                                <span t-attf-class="ilri-nominee-avatar #{person.checked_in ? 'is-in' : ''}" aria-hidden="true" t-esc="initials(person.name)"/>
+                                <span class="ilri-nominee-who">
+                                    <span class="ilri-nominee-name" t-esc="person.name"/>
+                                    <span class="ilri-nominee-meta">
+                                        <span class="ilri-mono">No. <t t-esc="person.ticket"/></span>
+                                        <span t-if="person.comp" class="ilri-badge ilri-badge-xs">COMP</span>
+                                        <span t-if="!person.checked_in" class="ilri-muted">not checked in</span>
+                                        <span t-if="isCurrent(person)" class="ilri-muted">already a nominee</span>
+                                    </span>
+                                </span>
+                                <input type="checkbox" class="ilri-check" t-att-checked="isCurrent(person) or !!state.picked[person.id]"
+                                       t-att-disabled="isCurrent(person) or locked" t-on-change="() => this.toggle(person)"
+                                       t-att-aria-label="person.name"/>
+                            </label>
+                        </li>
+                        <li t-if="!state.rows.length" class="ilri-muted ilri-nominee-none">Nobody found.</li>
+                    </ul>
+                </t>
+                <t t-elif="state.mode === 'any'">
+                    <p class="ilri-nominees-text">Attendees can vote for anyone who can attend. They search a name on their phone.</p>
+                    <label class="ilri-nominees-option">
+                        <input type="checkbox" class="ilri-check" t-model="state.options.finalists_on"/>
+                        Present the top
+                        <input type="number" min="1" max="20" class="ilri-input ilri-input-num" t-model="state.options.finalist_count"
+                               t-att-disabled="!state.options.finalists_on" aria-label="Number of finalists"/>
+                        as finalists
+                    </label>
+                </t>
+                <t t-else="">
+                    <label class="ilri-field">
+                        <span class="ilri-label">Ticket numbers or emails, one per line</span>
+                        <textarea class="ilri-input ilri-textarea" rows="6" t-model="state.importText" t-att-disabled="locked"
+                                  placeholder="0318&#10;ILRI-SP26-0412&#10;a.kamau@cgiar.org"/>
+                    </label>
+                    <button type="button" class="ilri-btn" t-att-disabled="!state.importText.trim() or locked" t-on-click="previewImport">Check the list</button>
+                    <div t-if="state.preview" class="ilri-import-preview">
+                        <p><b t-esc="state.preview.matched.length"/> matched · <b t-esc="state.preview.unmatched.length"/> not found</p>
+                        <ul class="ilri-import-list">
+                            <li t-foreach="state.preview.matched" t-as="person" t-key="person.id">
+                                <span class="ilri-mono" t-esc="person.ticket"/> <t t-esc="person.name"/>
+                                <span t-if="isCurrent(person)" class="ilri-muted"> · already a nominee</span>
+                                <span t-if="!person.checked_in" class="ilri-muted"> · not checked in</span>
+                            </li>
+                            <li t-foreach="state.preview.unmatched" t-as="line" t-key="line_index" class="is-unmatched">
+                                <span class="ilri-mono" t-esc="line"/> · not found
+                            </li>
+                        </ul>
+                    </div>
+                </t>
+
+                <div class="ilri-nominees-options">
+                    <span class="ilri-label">Options</span>
+                    <label><input type="checkbox" class="ilri-check" t-model="state.options.nominees_checked_in"/> Nominees must be checked in</label>
+                    <label><input type="checkbox" class="ilri-check" t-model="state.options.allow_self_vote"/> Allow voting for yourself</label>
+                    <label><input type="checkbox" class="ilri-check" t-model="state.options.show_photos"/> Show nominee photos</label>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <span class="ilri-nominees-count"><t t-if="state.mode !== 'any'"><b t-esc="addCount"/> selected</t></span>
+                <button type="button" class="ilri-btn" t-on-click="props.close">Cancel</button>
+                <button type="button" class="ilri-btn ilri-btn-primary" t-att-disabled="state.busy" t-on-click="save" t-esc="saveLabel"/>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="ilri_event_voucher.ScheduleDialog">
+        <Dialog title="'Schedule · ' + props.category.name" size="'md'" contentClass="'ilri-dialog'">
+            <div class="ilri-raffle-editor-grid">
+                <label class="ilri-field">
+                    <span class="ilri-label">Opens (event time)</span>
+                    <input type="datetime-local" class="ilri-input" t-model="state.opens_at"/>
+                </label>
+                <label class="ilri-field">
+                    <span class="ilri-label">Closes (event time)</span>
+                    <input type="datetime-local" class="ilri-input" t-model="state.closes_at"/>
+                </label>
+            </div>
+            <p class="ilri-muted ilri-schedule-note">Voting opens and closes by itself at these times (checked every minute). Leave a time empty to do it by hand.</p>
+            <t t-set-slot="footer">
+                <button type="button" class="ilri-btn ilri-btn-primary" t-on-click="save">Save schedule</button>
+                <button type="button" class="ilri-btn" t-on-click="props.close">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="ilri_event_voucher.PrivateResults">
+        <Dialog title="'Results (private)'" size="'md'" contentClass="'ilri-dialog'">
+            <t t-if="state.data">
+                <p class="ilri-muted">Only managers see this. <b t-esc="state.data.name"/> · <t t-esc="state.data.total"/> votes of <t t-esc="state.data.eligible"/> eligible.</p>
+                <ol class="ilri-vote-results">
+                    <li t-foreach="state.data.rows" t-as="row" t-key="row.id">
+                        <span class="ilri-mono" t-esc="row.rank"/>
+                        <span class="ilri-vote-name"><t t-esc="row.name"/> <span class="ilri-mono ilri-muted">No. <t t-esc="row.ticket"/></span></span>
+                        <span class="ilri-vote-track"><span class="ilri-vote-fill" t-att-style="width(row)"/></span>
+                        <span class="ilri-mono"><t t-esc="row.votes"/> · <t t-esc="row.pct"/>%</span>
+                    </li>
+                </ol>
+                <p t-if="!state.data.rows.length" class="ilri-muted">No votes yet.</p>
+            </t>
+            <t t-set-slot="footer">
+                <button type="button" class="ilri-btn" t-on-click="props.close">Close</button>
+            </t>
+        </Dialog>
+    </t>
+
     <t t-name="ilri_event_voucher.TypedConfirm">
         <Dialog title="props.title" size="'md'" contentClass="'ilri-dialog'">
             <p t-esc="props.body"/>
@@ -116,38 +245,11 @@
                     <span class="ilri-label">Description</span>
                     <input class="ilri-input" t-model="draft.description" placeholder="Optional, shown to voters once closed"/>
                 </label>
-                <label class="ilri-field">
-                    <span class="ilri-label">Opens (event time)</span>
-                    <input type="datetime-local" class="ilri-input" t-model="draft.opens_at"/>
-                </label>
-                <label class="ilri-field">
-                    <span class="ilri-label">Closes (event time)</span>
-                    <input type="datetime-local" class="ilri-input" t-model="draft.closes_at"/>
-                </label>
-            </div>
-            <div class="ilri-field">
-                <span class="ilri-label">Nominees</span>
-                <div class="ilri-segmented ilri-segmented-sm" role="radiogroup" aria-label="Nominees">
-                    <t t-foreach="[['selected', 'Selected nominees'], ['any_attendee', 'Any attendee']]" t-as="mode" t-key="mode[0]">
-                        <button type="button" role="radio" t-att-aria-checked="draft.nominee_mode === mode[0] ? 'true' : 'false'"
-                                t-att-class="{'active': draft.nominee_mode === mode[0]}"
-                                t-on-click="() => { draft.nominee_mode = mode[0]; }" t-esc="mode[1]"/>
-                    </t>
-                </div>
-            </div>
-            <div t-if="draft.nominee_mode === 'selected'" class="ilri-pool-selected">
-                <span t-foreach="draft.nominees" t-as="person" t-key="person.id" class="ilri-role-user" t-esc="person.name"/>
-                <button type="button" class="ilri-btn" t-on-click="pickNominees">Choose nominees… (<t t-esc="draft.nominees.length"/>)</button>
-            </div>
-            <p t-else="" class="ilri-muted">Voters search for any attendee who can vote.</p>
-            <div class="ilri-pool-checks">
-                <label><input type="checkbox" class="ilri-check" t-model="draft.allow_self_vote"/> Allow voting for yourself</label>
-                <label><input type="checkbox" class="ilri-check" t-model="draft.show_live_results"/> Live results on the big screen</label>
             </div>
             <div class="ilri-field">
                 <span class="ilri-label">Results visible to</span>
                 <div class="ilri-segmented ilri-segmented-sm" role="radiogroup" aria-label="Results visible to">
-                    <t t-foreach="[['big_screen_only', 'Big screen only'], ['attendees_after_close', 'Attendees too, once published']]" t-as="opt" t-key="opt[0]">
+                    <t t-foreach="[['big_screen_only', 'Big screen only'], ['attendees_after_close', 'Attendees too, once presented']]" t-as="opt" t-key="opt[0]">
                         <button type="button" role="radio" t-att-aria-checked="draft.results_visible_to === opt[0] ? 'true' : 'false'"
                                 t-att-class="{'active': draft.results_visible_to === opt[0]}"
                                 t-on-click="() => { draft.results_visible_to = opt[0]; }" t-esc="opt[1]"/>
@@ -155,7 +257,7 @@
                 </div>
             </div>
             <div class="ilri-raffle-editor-foot">
-                <span/>
+                <span class="ilri-muted"><t t-if="!draft.id">Next: add the nominees.</t></span>
                 <span class="ilri-raffle-editor-actions">
                     <button type="button" class="ilri-btn" t-on-click="cancelEdit">Cancel</button>
                     <button type="button" class="ilri-btn ilri-btn-primary" t-att-disabled="state.busy or !draft.name" t-on-click="saveCategory">Save</button>
@@ -188,6 +290,7 @@
                         </div>
                         <div class="ilri-page-actions">
                             <button type="button" class="ilri-btn" t-on-click="openScreen"><i class="fa fa-television" aria-hidden="true"/> Open big screen</button>
+                            <button t-if="canEdit" type="button" class="ilri-btn" t-on-click="() => this.openPresenter()"><i class="fa fa-play" aria-hidden="true"/> Present</button>
                             <t t-if="canEdit">
                                 <button t-if="state.tab === 'raffles'" type="button" class="ilri-btn ilri-btn-primary" t-on-click="newRaffle">+ New raffle</button>
                                 <button t-else="" type="button" class="ilri-btn ilri-btn-primary" t-on-click="newCategory">+ New category</button>
@@ -295,21 +398,49 @@
                             <p class="ilri-muted">e.g. Best dressed, Best dancer. One vote per attendee per category.</p>
                         </div>
                         <section t-foreach="d.votes" t-as="category" t-key="category.id" class="ilri-card ilri-raffle-card">
-                            <t t-set="badge" t-value="voteBadge(category)"/>
                             <div class="ilri-raffle-head">
                                 <h2 class="ilri-raffle-name" t-esc="category.name"/>
-                                <span t-attf-class="ilri-badge #{badge[0]}" t-esc="badge[1]"/>
                                 <span t-if="category.on_screen" class="ilri-badge ilri-badge-xs"><i class="fa fa-television" aria-hidden="true"/> ON SCREEN</span>
+                                <span t-if="category.locked and category.phase !== 'presented'" class="ilri-badge ilri-badge-xs ilri-badge-dashed"><i class="fa fa-lock" aria-hidden="true"/> NOMINEES LOCKED</span>
                             </div>
-                            <p class="ilri-raffle-meta">
-                                <span><span class="ilri-caption">Nominees</span>
-                                    <t t-if="category.nominee_mode === 'any_attendee'">Any attendee</t><b t-else="" t-esc="category.nominees.length"/></span>
-                                <span><span class="ilri-caption">Votes</span> <b t-esc="category.vote_count"/></span>
-                                <span><span class="ilri-caption">Turnout</span> <b><t t-esc="category.turnout"/>%</b> (<t t-esc="category.vote_count"/> of <t t-esc="category.eligible"/>)</span>
-                                <span t-if="category.opens_label"><span class="ilri-caption">Opens</span> <t t-esc="category.opens_label"/></span>
-                                <span t-if="category.closes_label"><span class="ilri-caption">Closes</span> <t t-esc="category.closes_label"/></span>
+                            <ol class="ilri-lifecycle" aria-label="Voting state">
+                                <li t-foreach="lifecycle(category)" t-as="step" t-key="step.key" t-attf-class="is-#{step.status}"
+                                    t-att-aria-current="step.status === 'current' ? 'step' : None">
+                                    <span t-if="step.status === 'done'" class="ilri-lifecycle-tick" aria-hidden="true">✓</span><t t-esc="step.label"/>
+                                </li>
+                            </ol>
+
+                            <!-- nominees: removable chips and a dashed add chip -->
+                            <div class="ilri-nominee-chips">
+                                <t t-if="category.nominee_mode === 'any_attendee'">
+                                    <span class="ilri-chip">Open to everyone<t t-if="category.finalist_count"> · top <t t-esc="category.finalist_count"/> presented</t></span>
+                                </t>
+                                <t t-else="">
+                                    <span t-foreach="category.nominees" t-as="person" t-key="person.id" class="ilri-chip">
+                                        <t t-esc="person.name"/>
+                                        <button t-if="canEdit and !category.locked" type="button" class="ilri-chip-x"
+                                                t-att-aria-label="'Remove ' + person.name" t-on-click="() => this.removeNominee(category, person)">✕</button>
+                                    </span>
+                                </t>
+                                <button t-if="canEdit" type="button" class="ilri-chip ilri-chip-open" t-on-click="() => this.addNominees(category)">
+                                    <t t-if="category.locked">Nominee options</t><t t-else="">+ Add nominees</t></button>
+                            </div>
+
+                            <p t-if="category.phase === 'draft' and !category.can_open" class="ilri-vote-notice">Add at least 2 nominees</p>
+                            <p t-if="category.phase === 'draft' and category.opens_label" class="ilri-raffle-meta">
+                                <span><span class="ilri-caption">Opens</span> <t t-esc="category.opens_label"/> (auto)</span>
+                                <span t-if="category.closes_label"><span class="ilri-caption">Closes</span> <t t-esc="category.closes_label"/> (auto)</span>
                             </p>
-                            <ol t-if="category.results.length and category.vote_count" class="ilri-vote-results">
+
+                            <!-- turnout: never the leader or percentages before the winner is presented -->
+                            <div t-if="category.phase !== 'draft'" class="ilri-vote-progress">
+                                <p class="ilri-raffle-meta">
+                                    <span><span class="ilri-caption">Votes</span> <b t-esc="category.vote_count"/> of <t t-esc="category.eligible"/></span>
+                                    <span t-if="category.phase === 'open' and category.closes_label"><span class="ilri-caption">Closes</span> <t t-esc="category.closes_label"/> (auto)</span>
+                                </p>
+                                <span class="ilri-vote-track ilri-vote-turnout"><span class="ilri-vote-fill" t-attf-style="width: #{category.turnout}%"/></span>
+                            </div>
+                            <ol t-if="category.phase === 'presented' and category.results.length and category.vote_count" class="ilri-vote-results">
                                 <li t-foreach="category.results" t-as="row" t-key="row.id">
                                     <span class="ilri-mono" t-esc="row.rank"/>
                                     <span class="ilri-vote-name"><t t-esc="row.name"/> <span class="ilri-mono ilri-muted">No. <t t-esc="row.ticket"/></span></span>
@@ -317,18 +448,33 @@
                                     <span class="ilri-mono"><t t-esc="row.votes"/> · <t t-esc="row.pct"/>%</span>
                                 </li>
                             </ol>
+
                             <div t-if="canEdit and !isEditing('vote', category.id)" class="ilri-raffle-actions">
-                                <button t-if="category.state === 'draft' or category.state === 'closed'" type="button" class="ilri-btn ilri-btn-primary"
-                                        t-att-disabled="state.busy" t-on-click="() => this.voteAction(category, 'open')">
-                                    <t t-if="category.state === 'closed'">Reopen</t><t t-else="">Open</t></button>
-                                <button t-if="category.state === 'open'" type="button" class="ilri-btn ilri-btn-primary"
-                                        t-att-disabled="state.busy" t-on-click="() => this.voteAction(category, 'close')">Close</button>
-                                <button t-if="category.state === 'closed' or category.phase === 'closed'" type="button" class="ilri-btn"
-                                        t-att-disabled="state.busy" t-on-click="() => this.voteAction(category, 'publish')">Publish results</button>
-                                <button type="button" class="ilri-btn" t-att-disabled="category.on_screen" t-on-click="() => this.show('vote:' + category.id)">
-                                    <t t-if="category.on_screen">On big screen</t><t t-else="">Show on big screen</t></button>
-                                <button type="button" class="ilri-btn" t-on-click="() => this.editCategory(category)">Edit</button>
-                                <button t-if="!category.vote_count" type="button" class="ilri-link ilri-raffle-reset" t-on-click="() => this.voteAction(category, 'delete')">Delete</button>
+                                <t t-if="category.phase === 'draft'">
+                                    <button type="button" class="ilri-btn ilri-btn-primary" t-att-disabled="state.busy or !category.can_open"
+                                            t-on-click="() => this.voteAction(category, 'open')">Open voting</button>
+                                    <button type="button" class="ilri-btn" t-on-click="() => this.schedule(category)">Schedule</button>
+                                    <button type="button" class="ilri-btn" t-on-click="() => this.editCategory(category)">Edit</button>
+                                    <button t-if="!category.vote_count" type="button" class="ilri-link ilri-raffle-reset" t-on-click="() => this.deleteCategory(category)">Delete</button>
+                                </t>
+                                <t t-elif="category.phase === 'open'">
+                                    <button type="button" class="ilri-btn ilri-btn-primary" t-att-disabled="state.busy"
+                                            t-on-click="() => this.voteAction(category, 'close')">Close voting now</button>
+                                    <button type="button" class="ilri-btn" t-att-disabled="state.busy or (category.on_screen and d.event.screen_state.endsWith(':live'))"
+                                            t-on-click="() => this.voteAction(category, 'live')">Show live results on screen</button>
+                                    <button t-if="category.closes_label" type="button" class="ilri-btn" t-att-disabled="state.busy"
+                                            t-on-click="() => this.voteAction(category, 'extend')">+5 min</button>
+                                    <button type="button" class="ilri-link ilri-raffle-reset" t-on-click="() => this.schedule(category)">Schedule</button>
+                                </t>
+                                <t t-elif="category.phase === 'closed'">
+                                    <button type="button" class="ilri-btn ilri-btn-primary" t-on-click="() => this.openPresenter('vote', category.id)">Present winner</button>
+                                    <button type="button" class="ilri-btn" t-on-click="() => this.privateResults(category)">See results (private)</button>
+                                    <button type="button" class="ilri-btn" t-att-disabled="state.busy" t-on-click="() => this.reopen(category)">Reopen</button>
+                                </t>
+                                <t t-else="">
+                                    <button type="button" class="ilri-btn ilri-btn-primary" t-on-click="() => this.openPresenter('vote', category.id)">Present again</button>
+                                    <a class="ilri-btn" t-att-href="exportUrl('votes')">Export results</a>
+                                </t>
                             </div>
                             <t t-if="isEditing('vote', category.id)" t-call="ilri_event_voucher.VoteEditor"/>
                         </section>

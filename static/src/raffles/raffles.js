@@ -4,6 +4,7 @@
  * Winners are drawn on the server only. */
 
 import { Component, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { Dialog } from "@web/core/dialog/dialog";
 import { DomainSelector } from "@web/core/domain_selector/domain_selector";
 import { _t } from "@web/core/l10n/translation";
@@ -50,6 +51,144 @@ export class IlriAttendeePicker extends Component {
     done() {
         this.props.onDone(this.pickedList);
         this.props.close();
+    }
+}
+
+// ------------------------------------------------------------ Add nominees (pick, open to everyone, import)
+export class IlriNomineesDialog extends Component {
+    static template = "ilri_event_voucher.NomineesDialog";
+    static components = { Dialog };
+    static props = ["eventId", "category", "onSave", "close"];
+
+    setup() {
+        this.orm = useService("orm");
+        const c = this.props.category;
+        this.current = new Set(c.nominees.map((p) => p.id));
+        this.state = useState({
+            mode: c.nominee_mode === "any_attendee" ? "any" : "pick",
+            search: "", rows: [], count: 0, picked: {},
+            importText: "", preview: null,
+            options: {
+                nominees_checked_in: c.nominees_checked_in, allow_self_vote: c.allow_self_vote,
+                show_photos: c.show_photos, finalist_count: c.finalist_count || 5,
+                finalists_on: (c.finalist_count || 0) > 0,
+            },
+            busy: false,
+        });
+        onWillStart(() => this.load());
+    }
+    get locked() {
+        return this.props.category.locked;
+    }
+    async load() {
+        const result = await this.orm.call("event.event", "ilri_attendee_search", [[this.props.eventId], this.state.search, 80]);
+        this.state.rows = result.rows;
+        this.state.count = result.count;
+    }
+    onSearch(ev) {
+        this.state.search = ev.target.value;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.load(), 250);
+    }
+    initials(name) {
+        const parts = (name || "").split(/\s+/).filter((p) => /^\p{L}/u.test(p));
+        return parts.length ? (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() : "?";
+    }
+    isCurrent(person) {
+        return this.current.has(person.id);
+    }
+    toggle(person) {
+        if (this.isCurrent(person) || this.locked) {
+            return;
+        }
+        if (this.state.picked[person.id]) {
+            delete this.state.picked[person.id];
+        } else {
+            this.state.picked[person.id] = person;
+        }
+    }
+    get pickedCount() {
+        return Object.keys(this.state.picked).length;
+    }
+    async previewImport() {
+        this.state.preview = await this.orm.call("event.event", "ilri_nominee_import_preview", [[this.props.eventId], this.state.importText]);
+    }
+    get importNew() {
+        return (this.state.preview?.matched || []).filter((p) => !this.isCurrent(p));
+    }
+    get addCount() {
+        if (this.state.mode === "pick") {
+            return this.pickedCount;
+        }
+        if (this.state.mode === "import") {
+            return this.importNew.length;
+        }
+        return 0;
+    }
+    get saveLabel() {
+        if (this.state.mode === "any") {
+            return _t("Open to everyone");
+        }
+        if (!this.addCount) {
+            return _t("Save");
+        }
+        return this.addCount === 1 ? _t("Add 1 nominee") : _t("Add %s nominees", this.addCount);
+    }
+    async save() {
+        const o = this.state.options;
+        const values = {
+            nominees_checked_in: o.nominees_checked_in, allow_self_vote: o.allow_self_vote, show_photos: o.show_photos,
+            finalist_count: o.finalists_on ? Number(o.finalist_count) || 0 : 0,
+        };
+        if (!this.locked) {
+            if (this.state.mode === "any") {
+                values.nominee_mode = "any_attendee";
+            } else {
+                values.nominee_mode = "selected";
+                values.add_ids = this.state.mode === "pick"
+                    ? Object.keys(this.state.picked).map(Number)
+                    : this.importNew.map((p) => p.id);
+            }
+        }
+        this.state.busy = true;
+        try {
+            await this.props.onSave(values);
+            this.props.close();
+        } finally {
+            this.state.busy = false;
+        }
+    }
+}
+
+// ------------------------------------------------------------ schedule (opens_at / closes_at)
+export class IlriScheduleDialog extends Component {
+    static template = "ilri_event_voucher.ScheduleDialog";
+    static components = { Dialog };
+    static props = ["category", "onSave", "close"];
+    setup() {
+        this.state = useState({ opens_at: this.props.category.opens_at, closes_at: this.props.category.closes_at });
+    }
+    async save() {
+        await this.props.onSave({ opens_at: this.state.opens_at, closes_at: this.state.closes_at });
+        this.props.close();
+    }
+}
+
+// ------------------------------------------------------------ results for managers only
+export class IlriPrivateResults extends Component {
+    static template = "ilri_event_voucher.PrivateResults";
+    static components = { Dialog };
+    static props = ["eventId", "categoryId", "close"];
+    setup() {
+        this.orm = useService("orm");
+        this.state = useState({ data: null });
+        onWillStart(async () => {
+            this.state.data = await this.orm.call("event.event", "ilri_vote_results_private", [[this.props.eventId], this.props.categoryId]);
+        });
+    }
+    width(row) {
+        const max = Math.max(1, ...this.state.data.rows.map((r) => r.votes));
+        return `width: ${Math.max(2, (100 * row.votes) / max)}%`;
     }
 }
 
@@ -136,27 +275,13 @@ export class IlriRaffles extends Component {
             done: ["ilri-badge-struck", _t("DONE")],
         }[raffle.state];
     }
-    voteBadge(category) {
-        return {
-            open: ["ilri-badge-solid", _t("OPEN")],
-            scheduled: ["ilri-badge-outline", _t("OPENS LATER")],
-            draft: ["ilri-badge-dashed", _t("DRAFT")],
-            closed: ["ilri-badge-outline", _t("CLOSED")],
-            published: ["ilri-badge-struck", _t("PUBLISHED")],
-        }[category.phase];
+    lifecycle(category) {
+        const steps = [["draft", _t("Set up")], ["open", _t("Open")], ["closed", _t("Closed")], ["presented", _t("Presented")]];
+        const index = steps.findIndex((s) => s[0] === category.phase);
+        return steps.map(([key, label], i) => ({ key, label, status: i < index ? "done" : i === index ? "current" : "todo" }));
     }
     get screenLabel() {
-        const state = this.d.event.screen_state || "idle";
-        const [kind, id] = state.split(":");
-        if (kind === "raffle") {
-            const raffle = this.d.raffles.find((r) => String(r.id) === id);
-            return raffle ? _t("Raffle · %s", raffle.name) : _t("Idle");
-        }
-        if (kind === "vote") {
-            const category = this.d.votes.find((v) => String(v.id) === id);
-            return category ? _t("Results · %s", category.name) : _t("Idle");
-        }
-        return _t("Idle (event details)");
+        return this.d.event.screen_label || _t("Event details");
     }
     nextPrize(raffle) {
         return raffle.prizes.find((p) => !p.winner);
@@ -169,6 +294,10 @@ export class IlriRaffles extends Component {
     // ------------------------------------------------------------ big screen
     openScreen() {
         window.open(this.d.event.screen_url, "ilri_big_screen");
+    }
+    openPresenter(kind, id) {
+        const query = kind ? `?kind=${kind}&id=${id}` : "";
+        window.open(this.d.event.present_url + query, "ilri_presenter");
     }
     show(state) {
         return this.call("ilri_screen_show", state);
@@ -292,34 +421,67 @@ export class IlriRaffles extends Component {
     // ------------------------------------------------------------ voting
     newCategory() {
         this.state.tab = "voting";
-        this.edit("vote", {
-            id: false, name: "", description: "", opens_at: "", closes_at: "", nominee_mode: "selected",
-            nominees: [], allow_self_vote: false, show_live_results: true, results_visible_to: "big_screen_only",
-        });
+        this.edit("vote", { id: false, name: "", description: "", results_visible_to: "big_screen_only" });
     }
     editCategory(category) {
-        this.edit("vote", { ...category, nominees: [...category.nominees] });
-    }
-    pickNominees() {
-        this.dialog.add(IlriAttendeePicker, {
-            eventId: this.d.event.id,
-            title: _t("Nominees"),
-            selected: this.state.editing.draft.nominees,
-            onDone: (people) => (this.state.editing.draft.nominees = people),
-        });
+        this.edit("vote", { id: category.id, name: category.name, description: category.description,
+                            results_visible_to: category.results_visible_to });
     }
     async saveCategory() {
         const draft = this.state.editing.draft;
-        await this.call("ilri_vote_save", this.state.editing.id || false, {
-            name: draft.name, description: draft.description, opens_at: draft.opens_at, closes_at: draft.closes_at,
-            nominee_mode: draft.nominee_mode, nominee_ids: draft.nominees.map((p) => p.id),
-            allow_self_vote: draft.allow_self_vote, show_live_results: draft.show_live_results,
-            results_visible_to: draft.results_visible_to,
+        const isNew = !this.state.editing.id;
+        const data = await this.call("ilri_vote_save", this.state.editing.id || false, {
+            name: draft.name, description: draft.description, results_visible_to: draft.results_visible_to,
         });
         this.cancelEdit();
+        const saved = isNew && data.votes.find((v) => v.id === data.saved_id);
+        if (saved) {
+            this.addNominees(saved);
+        }
     }
-    voteAction(category, action) {
-        return this.call("ilri_vote_action", category.id, action);
+    addNominees(category) {
+        this.dialog.add(IlriNomineesDialog, {
+            eventId: this.d.event.id,
+            category,
+            onSave: (values) => this.call("ilri_vote_nominees", category.id, values),
+        });
+    }
+    removeNominee(category, person) {
+        return this.call("ilri_vote_nominee_remove", category.id, person.id);
+    }
+    schedule(category) {
+        this.dialog.add(IlriScheduleDialog, {
+            category,
+            onSave: (values) => this.call("ilri_vote_action", category.id, "schedule", values),
+        });
+    }
+    privateResults(category) {
+        this.dialog.add(IlriPrivateResults, { eventId: this.d.event.id, categoryId: category.id });
+    }
+    reopen(category) {
+        this.dialog.add(ConfirmationDialog, {
+            title: _t("Reopen %s?", category.name),
+            body: _t("Voting opens again. The %s votes already cast are kept.", category.vote_count),
+            confirmLabel: _t("Reopen voting"),
+            confirm: () => this.voteAction(category, "reopen"),
+            cancel: () => {},
+        });
+    }
+    deleteCategory(category) {
+        this.dialog.add(ConfirmationDialog, {
+            title: _t("Delete %s?", category.name),
+            body: _t("The category and its nominees are removed."),
+            confirmLabel: _t("Delete"),
+            confirm: () => this.voteAction(category, "delete"),
+            cancel: () => {},
+        });
+    }
+    async voteAction(category, action) {
+        await this.call("ilri_vote_action", category.id, action);
+        if (action === "extend") {
+            const updated = this.d.votes.find((v) => v.id === category.id);
+            this.notification.add(_t("%s now closes at %s.", category.name, updated?.closes_label || ""), { type: "info" });
+        }
     }
     voteSetting(key, value) {
         return this.call("ilri_vote_settings", { [key]: value });

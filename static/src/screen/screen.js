@@ -1,10 +1,11 @@
 /** @odoo-module ignore **/
-// Big screen (/event/<slug>/screen): shows what the managers chose in Raffles & voting (idle, a raffle
-// draw or a category's results). Polls the server every 2 s. The raffle winner is already stored on the
-// server when the name shuffle starts: the shuffle is decoration only.
+// Big screen (/event/<slug>/screen): shows what the presenter put on it (idle, blank, a raffle step, a
+// vote step). Polls the server every 1.5 s; the server only sends what the current step reveals. The
+// raffle winner is already stored on the server when the name shuffle starts: the shuffle is decoration
+// only, and plays once per draw. ?preview=1 is the presenter's mini preview (not counted as a display).
 function ilriScreen() {
     "use strict";
-    const POLL_MS = 2000;
+    const POLL_MS = 1500;
     const SHUFFLE_MS = 2600;
     const stage = document.getElementById("c_screen");
     if (!stage) {
@@ -12,7 +13,18 @@ function ilriScreen() {
     }
     const body = document.getElementById("c_body");
     const motto = document.getElementById("c_motto");
-    const url = stage.dataset.stateUrl;
+    const preview = Boolean(stage.dataset.preview);
+    let client = "";
+    try {
+        client = sessionStorage.getItem("ilri_screen_client") || "";
+        if (!client) {
+            client = Math.random().toString(36).slice(2, 12);
+            sessionStorage.setItem("ilri_screen_client", client);
+        }
+    } catch {
+        client = Math.random().toString(36).slice(2, 12);
+    }
+    const url = preview ? stage.dataset.stateUrl : `${stage.dataset.stateUrl}&client=${client}`;
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const esc = (text) =>
         String(text == null ? "" : text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -32,13 +44,14 @@ function ilriScreen() {
         clearTimeout(cursorTimer);
         cursorTimer = setTimeout(() => document.body.classList.add("c-cursor-hidden"), 3000);
     }
-    window.addEventListener("mousemove", wake);
-    wake();
+    if (!preview) {
+        window.addEventListener("mousemove", wake);
+        wake();
+    }
 
     // ------------------------------------------------------------ rendering
     let shown = ""; // what the body shows: "idle", "raffle:<id>:<draw id>", "vote:<id>"
     let busy = false; // a raffle reveal is playing
-    const confettiDone = new Set();
 
     function setMotto(data) {
         if (data.live) {
@@ -63,10 +76,17 @@ function ilriScreen() {
             </section>`;
     }
 
+    function renderBlank() {
+        body.innerHTML = '<section class="c-blank"></section>';
+    }
+
+    // ------------------------------------------------------------ raffle
+    const played = new Set(); // draw ids whose shuffle already played (once per draw)
+
     function raffleSkeleton(r) {
         body.innerHTML = `
             <section class="c-raffle">
-                <p class="c-eyebrow c-fade">${esc(r.name)} · Prize ${r.prize_index} of ${r.prize_count}</p>
+                <p class="c-eyebrow c-fade">Raffle · ${esc(r.name)} · Prize ${r.prize_index} of ${r.prize_count}</p>
                 <p class="c-raffle-intro c-fade">And the winner is…</p>
                 <p class="c-raffle-name" aria-live="assertive"></p>
                 <div class="c-raffle-after" style="visibility: hidden">
@@ -82,12 +102,15 @@ function ilriScreen() {
         };
     }
 
-    function reveal(parts, draw) {
+    function reveal(parts, draw, celebrate) {
         parts.name.className = "c-raffle-name is-winner";
         parts.name.textContent = draw.name;
         parts.after.querySelector(".c-raffle-ticket").textContent = `Ticket No. ${draw.ticket}`;
         parts.after.style.visibility = "visible";
         parts.after.classList.add("c-fade");
+        if (celebrate) {
+            confetti();
+        }
     }
 
     async function playDraw(r) {
@@ -108,31 +131,42 @@ function ilriScreen() {
                 const t = (Date.now() - start) / SHUFFLE_MS;
                 await sleep(60 + 220 * t * t); // slows down towards the end
             }
-            reveal(parts, r.draw);
+            reveal(parts, r.draw, true);
         } finally {
             busy = false;
         }
     }
 
+    function renderRaffleTitle(r) {
+        body.innerHTML = `
+            <section class="c-title c-fade">
+                <p class="c-eyebrow">Raffle · Prize ${r.prize_index} of ${r.prize_count}</p>
+                <h1 class="c-title-name">${esc(r.name)}</h1>
+                ${r.prize ? `<div class="c-divider"></div><p class="c-title-sub">${esc(r.prize)}</p>` : ""}
+            </section>`;
+    }
+
     function renderRaffle(r, animate) {
-        const key = `raffle:${r.id}:${r.draw ? r.draw.id : "none"}`;
+        const key = `raffle:${r.id}:${r.step}:${r.draw ? r.draw.id : 0}`;
         if (key === shown) {
             return;
         }
-        const sameRaffle = shown.startsWith(`raffle:${r.id}:`);
         shown = key;
-        if (r.draw && animate && sameRaffle) {
+        if (r.step === "title" || !r.draw) {
+            renderRaffleTitle(r);
+        } else if (r.step === "draw" && animate && !played.has(r.draw.id)) {
+            played.add(r.draw.id);
             playDraw(r);
-        } else if (r.draw) {
-            reveal(raffleSkeleton(r), r.draw);
         } else {
-            const parts = raffleSkeleton(r);
-            parts.name.className = "c-raffle-wait";
-            parts.name.textContent = r.prize ? `${r.prize}` : "";
+            played.add(r.draw.id);
+            reveal(raffleSkeleton(r), r.draw, false);
         }
     }
 
     function confetti() {
+        if (preview) {
+            return;
+        }
         const layer = document.createElement("div");
         layer.className = "c-confetti";
         const colours = ["#79211C", "#D9C29A", "#E9D9B8", "#79211C", "#C9A877"];
@@ -149,6 +183,25 @@ function ilriScreen() {
         setTimeout(() => layer.remove(), 4200);
     }
 
+    // ------------------------------------------------------------ votes
+    function initialsOf(name) {
+        const parts = String(name || "").split(/\s+/).filter((p) => /^\p{L}/u.test(p));
+        if (!parts.length) {
+            return "?";
+        }
+        return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+    }
+
+    function avatar(person, cls) {
+        return person.photo
+            ? `<img class="${cls}" src="${esc(person.photo)}" alt=""/>`
+            : `<span class="${cls}" aria-hidden="true">${esc(initialsOf(person.name))}</span>`;
+    }
+
+    function voteTitle(v) {
+        return `${esc(v.title)}${v.accent ? `<em>${esc(v.accent)}</em>` : ""}`;
+    }
+
     function voteRows(v) {
         const max = Math.max(1, ...v.rows.map((row) => row.votes));
         return v.rows
@@ -157,7 +210,7 @@ function ilriScreen() {
                 return `<li class="c-votes-row${leader ? " is-leader" : ""}" data-id="${row.id}">
                     <span class="c-votes-rank">${row.rank}</span>
                     <span class="c-votes-who"><span class="c-votes-name">${esc(row.name)}${
-                        leader && v.published ? '<span class="c-votes-winner">Winner</span>' : ""
+                        leader && v.presented ? '<span class="c-votes-winner">Winner</span>' : ""
                     }</span><span class="c-votes-ticket">No. ${esc(row.ticket)}</span></span>
                     <span class="c-votes-track"><span class="c-votes-fill" data-width="${(100 * row.votes) / max}" style="width: 0"></span>
                         <span class="c-votes-label"><b>${row.pct}%</b> · ${row.votes}</span></span>
@@ -170,12 +223,11 @@ function ilriScreen() {
         const left =
             v.phase === "open"
                 ? `Vote with your ticket QR${v.closes ? ` · closes ${esc(v.closes)}` : ""}`
-                : v.published ? "Final results" : "Voting closed";
+                : v.presented ? "Final results" : "Voting closed";
         return `<span>${left}</span><span>Updated ${esc(v.updated)}</span>`;
     }
 
-    function renderVote(v) {
-        const key = `vote:${v.id}:${v.show ? 1 : 0}:${v.published ? 1 : 0}:${v.rows.map((r) => r.id).join(",")}`;
+    function renderVoteTable(v, key) {
         const count = `<b>${v.total}</b> ${v.total === 1 ? "vote" : "votes"}${v.phase === "open" ? " so far" : ""}`;
         if (key === shown) {
             // same rows in the same order: move the bars and update the figures
@@ -193,13 +245,14 @@ function ilriScreen() {
             return;
         }
         shown = key;
-        const title = `${esc(v.title)}${v.accent ? `<em>${esc(v.accent)}</em>` : ""}`;
         body.innerHTML = `
             <section class="c-votes c-fade">
-                <header class="c-votes-head"><h1 class="c-votes-title">${title}</h1><span class="c-votes-count">${count}</span></header>
-                ${v.show
+                <header class="c-votes-head"><h1 class="c-votes-title">${voteTitle(v)}</h1><span class="c-votes-count">${count}</span></header>
+                ${v.rows.length
                     ? `<ol class="c-votes-rows">${voteRows(v)}</ol>`
-                    : `<div class="c-votes-soon"><p>Results coming soon</p><p>Vote with the QR code on your ticket</p></div>`}
+                    : v.phase === "open"
+                      ? `<div class="c-votes-soon"><p>Voting is open</p><p>Vote with the QR code on your ticket</p></div>`
+                      : `<div class="c-votes-soon"><p>Voting closed</p><p>The winner is announced soon</p></div>`}
                 <footer class="c-votes-foot">${voteFoot(v)}</footer>
             </section>`;
         requestAnimationFrame(() =>
@@ -207,14 +260,57 @@ function ilriScreen() {
                 body.querySelectorAll(".c-votes-fill").forEach((fill) => (fill.style.width = `${fill.dataset.width}%`))
             )
         );
-        if (v.published && !confettiDone.has(v.id)) {
-            confettiDone.add(v.id);
-            confetti();
+    }
+
+    function renderVote(v) {
+        const step = v.step;
+        if (step === "live" || step === "results") {
+            renderVoteTable(v, `vote:${v.id}:${step}:${v.phase}:${v.rows.map((r) => r.id).join(",")}`);
+            return;
+        }
+        const key = `vote:${v.id}:${step}:${v.place ? v.place.id : ""}:${v.finalists.map((f) => f.id).join(",")}`;
+        if (key === shown) {
+            return;
+        }
+        shown = key;
+        if (step === "finalists") {
+            const few = v.finalists.length <= 4;
+            body.innerHTML = `
+                <section class="c-finalists c-fade">
+                    <p class="c-eyebrow">Voting · ${esc(v.name)} · The finalists</p>
+                    <ul class="c-finalists-grid${few ? " is-few" : ""}">${v.finalists
+                        .map((f, i) => `<li class="c-finalist" style="animation-delay: ${0.12 * i}s">
+                            ${avatar(f, "c-finalist-avatar")}<span class="c-finalist-name">${esc(f.name)}</span></li>`)
+                        .join("")}</ul>
+                </section>`;
+        } else if (step === "third" || step === "second" || step === "winner") {
+            const p = v.place;
+            const winner = step === "winner";
+            body.innerHTML = `
+                <section class="c-place${winner ? " is-winner" : ""}">
+                    <p class="c-eyebrow c-fade">Voting · ${esc(v.name)}</p>
+                    <p class="c-place-label c-fade">${winner ? "And the winner is…" : step === "third" ? "3rd place" : "2nd place"}</p>
+                    ${p ? `${p.photo ? avatar(p, "c-place-photo") : ""}
+                    <h1 class="c-place-name">${esc(p.name)}</h1>
+                    <p class="c-eyebrow c-place-meta c-fade">Ticket No.&nbsp;${esc(p.ticket)}${
+                        winner && p.pct !== false ? ` · ${p.pct}% of votes` : ""
+                    }</p>` : ""}
+                </section>`;
+            if (winner && p) {
+                confetti();
+            }
+        } else {
+            body.innerHTML = `
+                <section class="c-title c-fade">
+                    <p class="c-eyebrow">Voting · ${esc(v.name)}</p>
+                    <h1 class="c-title-name">${voteTitle(v)}</h1>
+                </section>`;
         }
     }
 
     function render(data, animate) {
         setMotto(data);
+        stage.classList.toggle("is-blank", data.kind === "blank");
         if (busy) {
             return; // the reveal finishes first; the next poll catches up
         }
@@ -222,6 +318,11 @@ function ilriScreen() {
             renderRaffle(data.raffle, animate);
         } else if (data.kind === "vote") {
             renderVote(data.vote);
+        } else if (data.kind === "blank") {
+            if (shown !== "blank") {
+                shown = "blank";
+                renderBlank();
+            }
         } else if (shown !== "idle") {
             shown = "idle";
             renderIdle(data.idle);
@@ -246,7 +347,11 @@ function ilriScreen() {
         setTimeout(poll, POLL_MS);
     }
 
-    render(JSON.parse(stage.dataset.first), false);
+    const first = JSON.parse(stage.dataset.first);
+    if (first.kind === "raffle" && first.raffle.draw) {
+        played.add(first.raffle.draw.id); // reloading the page does not replay a draw
+    }
+    render(first, false);
     setTimeout(poll, POLL_MS);
 }
 // the bundle is loaded in <head>: start once the stage exists

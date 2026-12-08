@@ -90,3 +90,72 @@
     .ilri-raffle-editor-grid { grid-template-columns: 1fr; }
     .ilri-vote-results li { grid-template-columns: 24px 1fr 70px; .ilri-vote-track { display: none; } }
 }
+
+// ------------------------------------------------------------ vote lifecycle, nominee chips
+.ilri-lifecycle {
+    display: flex;
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    border: 1px solid $ilri-line-strong;
+    border-radius: $ilri-radius;
+    overflow: hidden;
+    max-width: 560px;
+    li {
+        flex: 1 1 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 32px;
+        font-size: $ilri-fs-small;
+        font-weight: 500;
+        color: $ilri-grey-2;
+        background: $ilri-white;
+        white-space: nowrap;
+    }
+    li + li { border-left: 1px solid $ilri-line-strong; }
+    li.is-done { background: $ilri-page; color: $ilri-grey; }
+    li.is-current { background: $ilri-ink; color: $ilri-white; font-weight: 700; }
+}
+.ilri-nominee-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+.ilri-chip-x { margin-left: 6px; padding: 0; border: 0; background: none; color: $ilri-grey; font-size: 11px; line-height: 1; cursor: pointer; &:hover { color: $ilri-ink; } }
+button.ilri-chip { cursor: pointer; }
+.ilri-vote-notice { margin: 12px 0 0; padding: 8px 12px; border: 1px dashed $ilri-ink; border-radius: $ilri-radius; font-weight: 600; font-size: $ilri-fs-small; display: inline-block; }
+.ilri-vote-progress { margin-top: 4px; }
+.ilri-vote-turnout { display: block; height: 4px; margin-top: 8px; max-width: 560px; }
+
+// ------------------------------------------------------------ Add nominees dialog
+.modal-content.ilri-nominees-dialog > .modal-body { padding: 0 !important; }
+.ilri-nominees-body { display: flex; flex-direction: column; gap: 14px; padding: 20px $ilri-dialog-pad 8px; }
+.ilri-nominees-locked { margin: 0; padding: 10px 12px; border: 1px dashed $ilri-ink; border-radius: $ilri-radius; font-size: $ilri-fs-small; font-weight: 600; }
+.ilri-nominees-text { margin: 0; color: $ilri-grey; }
+.ilri-nominees-option { display: flex; align-items: center; gap: 8px; margin: 0; }
+.ilri-input-num { display: inline-block; width: 70px; }
+.ilri-textarea { height: auto; padding: 10px 12px; font-family: $ilri-mono; font-size: $ilri-fs-small; }
+.ilri-nominee-list { list-style: none; margin: 0; padding: 0; max-height: 42vh; overflow-y: auto; border-top: 1px solid $ilri-line; }
+.ilri-nominee-row { display: flex; align-items: center; gap: 12px; margin: 0; padding: 9px 4px; border-bottom: 1px solid $ilri-line; cursor: pointer; &:hover { background: $ilri-page-2; } &.is-current { cursor: default; } }
+.ilri-nominee-avatar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid $ilri-ink;
+    background: $ilri-white;
+    color: $ilri-ink;
+    font-size: 12px;
+    font-weight: 700;
+    &.is-in { background: $ilri-ink; color: $ilri-white; }
+}
+.ilri-nominee-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ilri-nominee-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilri-nominee-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+.ilri-nominee-none { padding: 12px 4px; }
+.ilri-import-preview { font-size: $ilri-fs-small; p { margin: 0 0 6px; } }
+.ilri-import-list { list-style: none; margin: 0; padding: 0; max-height: 26vh; overflow-y: auto; li { padding: 4px 0; border-bottom: 1px solid $ilri-line; } .is-unmatched { color: $ilri-grey; text-decoration: line-through; } }
+.ilri-nominees-options { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px dashed $ilri-line-strong; label { display: inline-flex; align-items: center; gap: 8px; margin: 0; } }
+.ilri-nominees-count { margin-right: auto; font-size: $ilri-fs-small; }
+.ilri-schedule-note { margin: 12px 0 0; font-size: $ilri-fs-small; }
+.ilri-lifecycle-tick { margin-right: 5px; }
