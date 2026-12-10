@@ -93,9 +93,12 @@ class IlriQrLink(http.Controller):
         scans = reg.ilri_redemption_ids.filtered(lambda r: r.state == 'valid')
         checkin = scans.filtered(lambda r: r.kind == 'checkin').sorted('redeemed_at')[:1]
         checked_at = checkin.redeemed_at or reg.checkin_datetime if reg.state == 'done' else False
-        meals = scans.filtered(lambda r: r.kind == 'meal').sorted('redeemed_at')
+        meals = scans.filtered(lambda r: r._ilri_is('plate')).sorted('redeemed_at')
         drinks_used = sum(r.quantity or 1 for r in scans.filtered(lambda r: r.kind == 'drinks'))
+        desserts = scans.filtered(lambda r: r._ilri_is('dessert')).sorted('redeemed_at')
+        mode = reg.event_id.ilri_dessert_mode or 'none'
         meal_allowance, drink_allowance = reg.meal_allowance, reg.drinks_allowance
+        dessert_allowance = reg.dessert_allowance
         if not meal_allowance:
             meal = _("Not included")
         elif len(meals) >= meal_allowance:
@@ -107,7 +110,23 @@ class IlriQrLink(http.Controller):
         values['rows'] = [
             {'label': _("Entry"), 'value': (_("Checked in %s", when(checked_at)) if checked_at else _("Checked in"))
              if reg.state == 'done' else _("Not yet"), 'done': reg.state == 'done'},
-            {'label': _("Meal"), 'value': meal, 'done': bool(meal_allowance) and len(meals) >= meal_allowance},
+            {'label': {'separate': _("Plate"), 'with_plate': _("Meal & dessert")}.get(mode, _("Meal")),
+             'value': meal, 'done': bool(meal_allowance) and len(meals) >= meal_allowance},
+        ]
+        if dessert_allowance and mode == 'separate':
+            opens = reg.event_id.ilri_dessert_opens_at
+            if len(desserts) >= dessert_allowance:
+                dessert = _("Served %s", when(desserts[-1:].redeemed_at))
+            elif opens and fields.Datetime.now() < opens:
+                dessert = _("From %s", when(opens))
+            elif dessert_allowance == 1:
+                dessert = _("Available")
+            else:
+                dessert = _("%(left)s of %(total)s available", left=dessert_allowance - len(desserts),
+                            total=dessert_allowance)
+            values['rows'].append({'label': _("Dessert"), 'value': dessert,
+                                   'done': len(desserts) >= dessert_allowance})
+        values['rows'] += [
             {'label': _("Drinks"), 'value': _("Up to %(total)s · %(used)s served", total=drink_allowance,
                                                 used=drinks_used) if drink_allowance else _("Not included"),
              'done': bool(drink_allowance) and drinks_used >= drink_allowance},
@@ -192,7 +211,7 @@ class IlriQrLink(http.Controller):
 
         def left_of(kind):
             allowance = reg[f'{kind}_allowance']
-            used = scans.filtered(lambda r: r.kind == kind)
+            used = scans.filtered(lambda r: r._ilri_is('plate' if kind == 'meal' else kind))
             return allowance, used
 
         if record.kind == 'drinks' and record.number:
@@ -204,13 +223,20 @@ class IlriQrLink(http.Controller):
             return values
         parts = []
         last = None
-        for kind in (('meal', 'drinks') if record.kind == 'all' else (record.kind,)):
+        # meal and combined vouchers also cover the dessert when it is scanned apart from the plate
+        dessert = ('dessert',) if reg.event_id.ilri_dessert_mode == 'separate' else ()
+        kinds = {'all': ('meal',) + dessert + ('drinks',), 'meal': ('meal',) + dessert}.get(record.kind, (record.kind,))
+        for kind in kinds:
             allowance, used = left_of(kind)
             left = max(0, allowance - (sum(r.quantity or 1 for r in used) if kind == 'drinks' else len(used)))
             last = last or used[:1]
             if left:
-                parts.append((_("1 meal left") if left == 1 else _("%s meals left", left)) if kind == 'meal'
-                             else (_("1 drink left") if left == 1 else _("%s drinks left", left)))
+                if kind == 'meal':
+                    parts.append(_("1 meal left") if left == 1 else _("%s meals left", left))
+                elif kind == 'dessert':
+                    parts.append(_("1 dessert left") if left == 1 else _("%s desserts left", left))
+                else:
+                    parts.append(_("1 drink left") if left == 1 else _("%s drinks left", left))
         if parts:
             values.update(valid=True, status=_("Valid · %s", ', '.join(parts)))
         elif record.kind == 'meal' and last:

@@ -23,6 +23,7 @@ const INK = {
 };
 const SERIES = {
     meal: { label: _t("Meals"), color: INK.text },
+    dessert: { label: _t("Desserts"), color: INK.faint, dash: [2, 3] },
     drinks: { label: _t("Drinks"), color: INK.muted, dash: [6, 4] },
 };
 
@@ -93,6 +94,10 @@ export class IlriVoucherDashboard extends Component {
         return n < 10 ? `0${n}` : `${n}`;
     }
 
+    get separateDessert() {
+        return this.kpi.dessert_mode === "separate" && !!this.kpi.desserts_allowed;
+    }
+
     get kpiCards() {
         const k = this.kpi;
         const active = ["state", "in", ["open", "done"]];
@@ -128,6 +133,13 @@ export class IlriVoucherDashboard extends Component {
                 pct: this.pct(k.meals_served, k.meals_allowed),
                 sub: k.meals_comp ? _t("allowance incl. %s comp meals", k.meals_comp) : _t("of the meal allowance"),
                 domain: [active, ["meal_redeemed", "=", true]],
+                // plate and dessert scanned separately: two figures
+                split: this.separateDessert
+                    ? [
+                          { label: _t("Plates"), value: k.meals_served, target: k.meals_allowed },
+                          { label: _t("Desserts"), value: k.desserts_served, target: k.desserts_allowed },
+                      ]
+                    : null,
             },
             {
                 key: "drinks",
@@ -138,13 +150,14 @@ export class IlriVoucherDashboard extends Component {
                 sub: k.drinks_comp ? _t("allowance incl. %s comp drinks", k.drinks_comp) : _t("of the drink allowance"),
                 domain: [active, ["drinks_redeemed", "=", true]],
             },
-        ];
+        ].filter(Boolean);
     }
 
     get redemptionSeries() {
         const s = this.state.data.redemption_series;
-        const keys = this.state.chartFilter === "both" ? ["meal", "drinks"] : [this.state.chartFilter];
-        return keys.map((key) => ({ ...SERIES[key], data: s[key] }));
+        const all = this.separateDessert ? ["meal", "dessert", "drinks"] : ["meal", "drinks"];
+        const keys = this.state.chartFilter === "both" ? all : [this.state.chartFilter];
+        return keys.map((key) => ({ ...SERIES[key], data: s[key] || [] }));
     }
 
     get staffRows() {

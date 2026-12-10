@@ -130,7 +130,7 @@ class TestIlriRedeemPage(HttpCase):
         self.assertIn('Redeem Vouchers', page.text)
 
         response = self._post(self.registration.barcode + '-MEAL')
-        self.assertIn('Meal voucher redeemed for Brian Otieno', response.text)
+        self.assertIn('Plate served to Brian Otieno', response.text)
         self.assertTrue(self.registration.meal_redeemed)
 
         response = self._post(self.registration.barcode + '-MEAL')

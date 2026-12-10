@@ -3,6 +3,9 @@
 
     <t t-name="ilri_event_voucher.Scanner">
         <div class="o_ilri_voucher ilri-scanner o_action">
+            <div t-if="state.scanner and state.scanner.test_mode" class="ilri-test-stripe" role="status">
+                <span t-esc="state.scanner.test_mode.top"/>
+            </div>
             <header class="ilri-scanner-bar">
                 <div class="ilri-scanner-who ilri-mono">
                     <select class="ilri-scanner-station" aria-label="Station" t-on-change="changeStation">
@@ -66,6 +69,9 @@
                     </div>
                 </t>
             </IlriCameraScanner>
+            <div t-if="state.scanner and state.scanner.test_mode" class="ilri-test-stripe">
+                <span t-esc="state.scanner.test_mode.bottom"/>
+            </div>
         </div>
     </t>
 </templates>

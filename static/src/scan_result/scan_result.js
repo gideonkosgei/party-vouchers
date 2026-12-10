@@ -41,7 +41,7 @@ export class IlriScanResult extends Component {
     };
 
     setup() {
-        this.state = useState({ reason: "", askReason: false, beverage: false, quantity: 1 });
+        this.state = useState({ reason: "", askReason: false, beverage: false, quantity: 1, part: "plate" });
         this.resetServe(this.props.result);
         onWillUpdateProps((next) => {
             if (next.result !== this.props.result) {
@@ -58,6 +58,7 @@ export class IlriScanResult extends Component {
         }
         this.state.beverage = beverage;
         this.state.quantity = (serve && serve.default) || 1;
+        this.state.part = (result && result.part_choice && result.part_choice.default) || "plate";
     }
     get serve() {
         return this.r.serve || false;
@@ -129,7 +130,12 @@ export class IlriScanResult extends Component {
             segments: Array.from({ length: Math.min(total, 12) }, (_, i) => i < total - left),
             current: this.r.voucher_type === key,
         });
-        return [tile("meal", _t("Meal"), a.meal_left, a.meal_total), tile("drinks", _t("Drinks"), a.drink_left, a.drink_total)];
+        const tiles = [tile("meal", _t("Meal"), a.meal_left, a.meal_total)];
+        if (a.dessert_total && this.r.dessert_mode === "separate") {
+            tiles.push(tile("dessert", _t("Dessert"), a.dessert_left, a.dessert_total));
+        }
+        tiles.push(tile("drinks", _t("Drinks"), a.drink_left, a.drink_total));
+        return tiles;
     }
     get secondary() {
         const labels = {
@@ -140,6 +146,7 @@ export class IlriScanResult extends Component {
             override: _t("Redeem anyway"),
             retry: _t("Retry"),
             meal: _t("Serve meal"),
+            dessert: _t("Serve dessert"),
             drinks: _t("Serve drink"),
             enter_code: _t("Enter code"),
         };

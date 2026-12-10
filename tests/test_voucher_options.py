@@ -44,6 +44,7 @@ class TestVoucherOptions(TransactionCase):
         self.assertEqual(self.juice.drinks_allowance, 1)
 
     def test_single_drinks_voucher_scanned_per_drink(self):
+        self.event.ilri_dessert_mode = 'none'   # meal and drinks only (dessert: test_dessert)
         self._redeem(self.juice, 'MEAL')
         self._redeem(self.juice, 'DRINKS')
         self.assertEqual((self.juice.drinks_progress, self.juice.redemption_status), ('1 / 2', 'partial'))

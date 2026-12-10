@@ -103,6 +103,7 @@
                 <field name="attendee_status" string="Status" widget="ilri_status_badge"/>
                 <field name="checkin_datetime" string="Checked in" widget="ilri_time"/>
                 <field name="meal_count" string="Meal" widget="ilri_meal_dot"/>
+                <field name="desserts_progress" string="Dessert" optional="show"/>
                 <field name="drinks_count" string="Drinks" widget="ilri_drink_segments"/>
                 <field name="last_activity_label" string="Last activity" widget="ilri_activity"/>
                 <widget name="ilri_row_menu" width="44px"/>

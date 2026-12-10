@@ -825,7 +825,22 @@ class EventEventRundown(models.Model):
             'scenes': [{'key': k, 'name': event._ilri_scene_label(k)} for k in SCENE_KEYS],
             'intervals': [k for k, _label in INTERVALS],
             'presenters': [{'id': u.id, 'name': u.name} for u in managers],
+            'suggestions': event._ilri_rundown_suggestions(),
         }
+
+    def _ilri_rundown_suggestions(self):
+        """Optional segments the Add segment dialog offers: 'Dessert is served' (an announcement at the
+        event's dessert time) while the rundown has none."""
+        event = self.sudo()
+        opens = event.ilri_dessert_opens_at
+        if event.ilri_dessert_mode != 'separate' or not opens:
+            return []
+        title = _("Dessert is served")
+        if any((s.title or '').strip().lower() == title.lower() for s in event.ilri_rundown_ids):
+            return []
+        local = event._ilri_local_now(opens)
+        return [{'title': title, 'type': 'announcement', 'line': _("Collect yours at the dessert table"),
+                 'planned_time': local.hour + local.minute / 60.0}]
 
     def _ilri_context_card(self):
         """The right column's card for the live segment: the voting timer, the raffle's prize, the honoree."""

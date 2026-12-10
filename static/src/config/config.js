@@ -42,10 +42,30 @@ export const SECTIONS = [
             { id: "emails", label: _t("Emails & reminders") },
         ],
     },
-    { group: _t("Data"), items: [{ id: "data", label: _t("Data & export") }] },
+    {
+        group: _t("Data"),
+        items: [
+            { id: "test_runs", label: _t("Test runs") },
+            { id: "data", label: _t("Data & export") },
+        ],
+    },
 ];
 
 const ALLOWANCE_KEYS = ["ilri_meal_allowance", "ilri_drinks_allowance", "beverages"];
+const STATION_SERVES = [
+    ["plate", _t("Plate")],
+    ["dessert", _t("Dessert")],
+    ["plate_and_dessert", _t("Plate + dessert (asks)")],
+];
+const DESSERT_MODES = [
+    { key: "none", title: _t("No dessert"), text: _t("Meal voucher covers the plate only.") },
+    { key: "with_plate", title: _t("With the plate"), text: _t("One scan serves plate and dessert together.") },
+    {
+        key: "separate",
+        title: _t("Scanned separately"),
+        text: _t("Plate and dessert are each scanned once. The station decides which; counters serving both ask."),
+    },
+];
 const STATION_TYPES = [
     ["gate", _t("Gate")],
     ["bar", _t("Bar")],
@@ -73,6 +93,7 @@ export class IlriConfigDialog extends Component {
         body: String,
         ctx: Object,
         confirmLabel: { type: String, optional: true },
+        canConfirm: { type: Function, optional: true },
         onConfirm: Function,
         close: Function,
     };
@@ -116,6 +137,7 @@ export class IlriConfiguration extends Component {
         this.root = useRef("root");
         this.sections = SECTIONS;
         this.stationTypes = STATION_TYPES;
+        this.dessertModes = DESSERT_MODES;
         this.hours = hours;
         this.state = useState({
             data: null,
@@ -130,6 +152,15 @@ export class IlriConfiguration extends Component {
             roleKey: "service",
             invite: { name: "", email: "", role: "service" },
             invited: "",
+            testRun: {
+                name: "",
+                count: 20,
+                hours: 2,
+                stations: [],
+                allowReal: true,
+                override: false,
+                reason: "",
+            },
         });
         onWillStart(async () => {
             const eventId = this.props.action.context?.default_event_id || this.props.action.params?.event_id;
@@ -383,7 +414,7 @@ export class IlriConfiguration extends Component {
     // ------------------------------------------------------------ stations
 
     editStation(station) {
-        const s = station || { id: false, name: "", type: "bar", service_start: 0, service_end: 0, staff: [] };
+        const s = station || { id: false, name: "", type: "bar", serves: "plate", service_start: 0, service_end: 0, staff: [] };
         this.dialog.add(IlriConfigDialog, {
             title: station ? _t("Edit station") : _t("Add station"),
             caption: this.d.event.caption,
@@ -397,6 +428,7 @@ export class IlriConfiguration extends Component {
                 },
                 users: this.d.users,
                 types: STATION_TYPES,
+                serves: STATION_SERVES,
                 toggleUser: (values, id) => {
                     const i = values.staff.indexOf(id);
                     i >= 0 ? values.staff.splice(i, 1) : values.staff.push(id);
@@ -409,6 +441,7 @@ export class IlriConfiguration extends Component {
                     name: v.name,
                     type: v.type,
                     staff: v.staff,
+                    serves: v.serves || "plate",
                     service_start: parseHours(v.from),
                     service_end: parseHours(v.until),
                     ...(v.id ? { active: v.active } : {}),
@@ -420,6 +453,7 @@ export class IlriConfiguration extends Component {
         await this.call("ilri_config_station_save", station.id, {
             name: station.name,
             type: station.type,
+            serves: station.serves,
             staff: station.staff.map((u) => u.id),
             service_start: station.service_start,
             service_end: station.service_end,
@@ -650,6 +684,90 @@ export class IlriConfiguration extends Component {
             },
         });
     }
+    // ------------------------------------------------------------ test runs
+
+    toggleTestStation(id) {
+        const list = this.state.testRun.stations;
+        const index = list.indexOf(id);
+        if (index >= 0) {
+            list.splice(index, 1);
+        } else {
+            list.push(id);
+        }
+    }
+    async startTestRun() {
+        const t = this.state.testRun;
+        try {
+            await this.call("ilri_config_test_run_start", {
+                name: t.name,
+                test_ticket_count: Number(t.count) || 0,
+                duration_hours: Number(t.hours) || 2,
+                station_ids: t.stations,
+                allow_real_tickets: t.allowReal,
+                override: t.override,
+                override_reason: t.reason,
+            });
+        } catch (error) {
+            this.notification.add(error.data?.message || error.message, { type: "danger" });
+            return;
+        }
+        Object.assign(t, { name: "", override: false, reason: "" });
+        this.notification.add(_t("Test run started: scanners at its stations are in training mode"), {
+            type: "success",
+        });
+    }
+    async printTestTickets(run) {
+        const action = await this.orm.call("event.event", "ilri_config_test_run_print", [
+            [this.d.event.id],
+            run.id,
+        ]);
+        await this.action.doAction(action);
+    }
+    resetTestRun(run) {
+        this.dialog.add(ConfirmationDialog, {
+            title: _t("Reset scans"),
+            body: _t(
+                "Deletes this run's practice scans, votes, answers, posts and draws. The test tickets are kept and can be scanned again."
+            ),
+            confirmLabel: _t("Reset scans"),
+            confirm: async () => {
+                const data = await this.call("ilri_config_test_run_reset", run.id);
+                this.notification.add(_t("%s practice scans removed", data?.reset_count ?? 0), {
+                    type: "success",
+                });
+            },
+            cancel: () => {},
+        });
+    }
+    async endTestRun(run) {
+        const card = await this.orm.call("event.event", "ilri_config_test_run_counts", [
+            [this.d.event.id],
+            run.id,
+        ]);
+        this.dialog.add(IlriConfigDialog, {
+            title: _t("End test run & clear data"),
+            caption: card.name,
+            body: "ilri_event_voucher.ConfigTestRunEndBody",
+            ctx: { typed: "", counts: card.counts, tickets: card.tickets },
+            confirmLabel: _t("End & clear"),
+            canConfirm: (ctx) => ctx.typed.trim() === "CLEAR",
+            onConfirm: async (ctx) => {
+                const data = await this.call("ilri_config_test_run_end", run.id, ctx.typed.trim());
+                this.notification.add(_t("Test run ended: %s", data?.ended || ""), { type: "success" });
+            },
+        });
+    }
+    testRunScanLines(counts) {
+        const labels = {
+            checkin: _t("check-ins"),
+            plate: _t("plates"),
+            dessert: _t("desserts"),
+            drinks: _t("drinks"),
+            other: _t("other"),
+        };
+        return Object.entries(counts?.scans_by_type || {}).map(([key, n]) => `${n} ${labels[key] || key}`);
+    }
+
     deleteData() {
         this.dialog.add(IlriConfigDialog, {
             title: _t("Delete event data"),

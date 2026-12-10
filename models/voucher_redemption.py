@@ -15,13 +15,20 @@ from .voucher_token import TOKEN_KINDS, parse_token
 #   <barcode>-ALL      combined meal-and-drinks voucher: the voucher type or the station says which
 DRINK_SUFFIX = re.compile(r'^D(\d+)$')
 VOUCHER_TYPES = [('meal', 'Meal'), ('drinks', 'Drink'), ('checkin', 'Check-in')]
-VOUCHER_LABELS = dict(VOUCHER_TYPES)
-PLURALS = {'meal': 'meals', 'drinks': 'drinks'}
+# 'dessert' is not a voucher of its own: it is the dessert part of the meal voucher (kind meal, part dessert).
+# Inside redeem() it travels as the item 'dessert' and is stored as kind 'meal', part 'dessert'.
+VOUCHER_LABELS = dict(VOUCHER_TYPES, dessert='Dessert')
+PARTS = [('plate', 'Plate'), ('dessert', 'Dessert'), ('plate_and_dessert', 'Plate + dessert')]
+PART_LABELS = dict(PARTS)
+PLURALS = {'meal': 'meals', 'dessert': 'desserts', 'drinks': 'drinks'}
+# counted like meals: one scan, one item (drinks can serve several in one scan)
+SINGLE_ITEMS = ('meal', 'dessert')
 
 # The scan result catalogue: status -> (severity, label). Every scan row stores its status.
 STATUSES = [
     ('checked_in', 'Checked in'),
     ('meal_redeemed', 'Meal redeemed'),
+    ('dessert_redeemed', 'Dessert served'),
     ('drink_redeemed', 'Drink served'),
     ('drink_final', 'Last drink served'),
     ('already_redeemed', 'Already redeemed'),
@@ -36,14 +43,15 @@ STATUSES = [
     ('wrong_station', 'Wrong station'),
     ('duplicate_scan', 'Just scanned'),
     ('outside_hours', 'Service not open'),
+    ('dessert_not_open', 'Dessert not open yet'),
     ('undone', 'Undone'),
 ]
 STATUS_LABELS = dict(STATUSES)
-SUCCESS = {'checked_in', 'meal_redeemed', 'drink_redeemed', 'drink_final'}
+SUCCESS = {'checked_in', 'meal_redeemed', 'dessert_redeemed', 'drink_redeemed', 'drink_final'}
 REJECTED = {'already_redeemed', 'allowance_exhausted', 'already_checked_in', 'invalid_code', 'wrong_event',
             'cancelled', 'not_eligible', 'checkin_required'}
-ATTENTION = {'not_checked_in', 'wrong_station', 'duplicate_scan', 'outside_hours'}
-QUESTIONS = {'choose_drink', 'choose_quantity', 'confirm_last'}   # asked before serving; nothing is recorded
+ATTENTION = {'not_checked_in', 'wrong_station', 'duplicate_scan', 'outside_hours', 'dessert_not_open'}
+QUESTIONS = {'choose_drink', 'choose_quantity', 'confirm_last', 'choose_part'}   # asked before serving; nothing is recorded
 # kept for reports and filters made before the status catalogue
 REJECT_REASONS = [
     ('already_redeemed', 'Already redeemed'),
@@ -58,7 +66,7 @@ REJECT_REASONS = [
     ('duplicate_scan', 'Scanned twice within seconds'),
     ('outside_hours', 'Outside service hours'),
 ]
-STATUS_REASON = {'already_checked_in': 'already_redeemed'}
+STATUS_REASON = {'already_checked_in': 'already_redeemed', 'dessert_not_open': 'outside_hours'}
 SCAN_SOURCES = [
     ('camera', 'In-app camera'),
     ('phone_link', 'Phone camera (link)'),
@@ -67,7 +75,7 @@ SCAN_SOURCES = [
     ('backoffice', 'Back office'),
 ]
 STATION_VOUCHER = {'bar': 'drinks', 'food': 'meal', 'gate': 'checkin'}   # roaming: any
-STATION_WORDS = {'meal': 'food counter', 'drinks': 'bar', 'checkin': 'gate'}
+STATION_WORDS = {'meal': 'food counter', 'dessert': 'dessert table', 'drinks': 'bar', 'checkin': 'gate'}
 SCAN_CONTEXT = 'ilri_voucher_scan'
 DUPLICATE_WINDOW = 5      # seconds: the same code at the same station is a double read, not a second drink
 UNDO_WINDOW = 10          # seconds the scanning staff member has to undo a redemption
@@ -111,6 +119,8 @@ class IlriVoucherRedemption(models.Model):
     event_id = fields.Many2one('event.event', 'Event', index=True, readonly=True, ondelete='cascade')
     department = fields.Char(related='registration_id.department')
     kind = fields.Selection(VOUCHER_TYPES, 'Voucher Type', readonly=True)
+    part = fields.Selection(PARTS, 'Part', readonly=True, index='btree_not_null',
+                            help="Meal scans: the plate, the dessert, or both in one scan (dessert with the plate).")
     sequence = fields.Integer('No.', readonly=True, help="1 for the first drink, 2 for the second, ...")
     quantity = fields.Integer('Quantity', default=1, readonly=True,
                               help="Drinks served in this one scan. Undo reverses all of them.")
@@ -153,6 +163,21 @@ class IlriVoucherRedemption(models.Model):
     undo_of_id = fields.Many2one('ilri.voucher.redemption', 'Undo Of', readonly=True, index='btree_not_null',
                                  ondelete='set null')
 
+    def _ilri_is(self, item):
+        """plate: a meal scan that served the plate (plate, plate + dessert, or a meal before parts existed);
+        dessert: one that served the dessert; else the voucher kind."""
+        self.ensure_one()
+        if item == 'plate':
+            return self.kind == 'meal' and self.part != 'dessert'
+        if item == 'dessert':
+            return self.kind == 'meal' and self.part in ('dessert', 'plate_and_dessert')
+        return self.kind == item
+
+    def _ilri_item(self):
+        """'dessert' for the dessert part, else the kind."""
+        self.ensure_one()
+        return 'dessert' if self.kind == 'meal' and self.part == 'dessert' else self.kind
+
     @api.depends('scanner_id', 'user_id')
     def _compute_staff_name(self):
         for scan in self:
@@ -194,7 +219,13 @@ class IlriVoucherRedemption(models.Model):
     def _ilri_log(self, registration, kind, code, station, reason=None, message=None, event=None,
                   sequence=0, voucher_code=None, status=None, **extra):
         if not status:
-            status = reason or {'checkin': 'checked_in', 'meal': 'meal_redeemed'}.get(kind, 'drink_redeemed')
+            status = reason or {'checkin': 'checked_in', 'meal': 'meal_redeemed',
+                                'dessert': 'dessert_redeemed'}.get(kind, 'drink_redeemed')
+        if kind == 'dessert':   # the dessert part of the meal voucher
+            kind, extra = 'meal', dict(extra, part='dessert')
+        elif kind == 'meal' and not extra.get('part'):
+            extra = dict(extra, part='plate_and_dessert' if registration.event_id.ilri_dessert_mode == 'with_plate'
+                         else 'plate')
         severity = severity_of(status)
         state = {'success': 'valid', 'attention': 'attention'}.get(severity, 'rejected')
         ctx = self.env.context
@@ -257,6 +288,8 @@ class IlriVoucherRedemption(models.Model):
         if self.kind == 'drinks' and (self.quantity or 1) > 1:
             first = self.drink_from or self.sequence or 1
             return _("Drinks %(a)s–%(b)s", a=first, b=first + self.quantity - 1)
+        if self.kind == 'meal' and self.part and self.event_id.ilri_dessert_mode != 'none':
+            return {'plate': _("Plate"), 'dessert': _("Dessert"), 'plate_and_dessert': _("Meal + dessert")}[self.part]
         return VOUCHER_LABELS.get(self.kind, _('Scan')) + (
             ' %s' % self.sequence if self.kind == 'drinks' and self.sequence else '')
 
@@ -271,7 +304,7 @@ class IlriVoucherRedemption(models.Model):
     @api.model
     def redeem(self, code, voucher_type=None, station_id=None, event_id=None, check_in=False,
                override_reason=None, device_time=None, source=None, beverage=None, quantity=None,
-               serve_more=False, confirm=False):
+               serve_more=False, confirm=False, part=None):
         """Scan one code. Every attempt is recorded, whatever the outcome.
 
         :param code: the raw QR value
@@ -291,6 +324,8 @@ class IlriVoucherRedemption(models.Model):
         :param confirm: the answer to CONFIRM LAST MEAL / DRINK: serve the guest's last item. Without it,
             and when the event's "Confirm the Last Meal or Drink" is on, a scan that would use the last
             item only asks (status confirm_last) and records nothing.
+        :param part: the answer to SERVE WHICH? at a counter serving plate and dessert ('plate' or
+            'dessert'), when the event scans them separately.
         :param source: how the code arrived: camera, link, keyboard, manual (scanners) or backoffice.
             Old plain codes are refused from scanners after the event's cut-off date.
         :return: dict with status, severity, title, message, attendee, allowance, history,
@@ -306,9 +341,12 @@ class IlriVoucherRedemption(models.Model):
         requested_quantity = quantity
         backoffice_call = beverage == 'registered'
         # a tap already said "serve": check in & serve, redeem anyway, a picked quantity
-        deliberate = bool(confirm or check_in or override_reason or backoffice_call)
+        part = part if part in ('plate', 'dessert') else None
+        deliberate = bool(confirm or check_in or override_reason or backoffice_call or part)
         if voucher_type == 'drink':
             voucher_type = 'drinks'
+        if voucher_type == 'dessert':   # the dessert part of the meal voucher
+            voucher_type, part = 'meal', 'dessert'
         voucher_type = voucher_type if voucher_type in VOUCHER_LABELS else None
         station = self.env['ilri.voucher.station'].browse(station_id or []).exists()
         Registration = self.env['event.registration']
@@ -319,6 +357,8 @@ class IlriVoucherRedemption(models.Model):
         token_value = parse_token(code)
         token = self.env['ilri.voucher.token']._ilri_find(token_value) if token_value else \
             self.env['ilri.voucher.token']._ilri_find_short_code(code)   # the 5 digits under the QR
+        if token and token.registration_id.is_test and not self.env.context.get('ilri_test_run_id'):
+            token = token.browse()   # a test ticket is not a ticket outside its test run
         if token:
             code = token.token   # one value per QR, link or not: the repeat-scan check compares it
             parse_code = token._ilri_legacy_code()
@@ -376,7 +416,7 @@ class IlriVoucherRedemption(models.Model):
         ], limit=1) if code and window and not check_in and not override_reason and not serve_more \
             else self.browse()
         if recent:
-            served = recent.kind in ('meal', 'drinks')
+            served = recent.kind in SINGLE_ITEMS + ('drinks',)
             more = recent.kind == 'drinks' and registration and \
                 registration.drinks_count < registration.drinks_allowance
             result = finish('duplicate_scan', registration, recent.kind or kind,
@@ -433,7 +473,8 @@ class IlriVoucherRedemption(models.Model):
         if not kind:
             return finish('choose', registration, None, _(
                 "%(name)s has a combined meal and drinks voucher: choose what to redeem.",
-                name=registration.name), _("MEAL OR DRINK?"), _("Choose what to serve."), log=False)
+                name=registration.name), _("MEAL OR DRINK?"), _("Choose what to serve."), log=False,
+                actions=['meal', 'drinks'])
         if wanted and code_kind and wanted != code_kind and not override_reason:
             if code_kind == 'checkin':
                 return finish('wrong_station', registration, code_kind, _(
@@ -444,7 +485,8 @@ class IlriVoucherRedemption(models.Model):
             where = STATION_WORDS[wanted] if at_station else VOUCHER_LABELS[wanted].lower()
             message = _("This is a %(voucher)s voucher, but this scanner is set to the %(station)s station.",
                         voucher=VOUCHER_LABELS[code_kind].upper(),
-                        station={'meal': _('food'), 'drinks': _('bar'), 'checkin': _('gate')}[wanted]) \
+                        station={'meal': _('food'), 'dessert': _('dessert'), 'drinks': _('bar'),
+                                 'checkin': _('gate')}[wanted]) \
                 if at_station else \
                 _("This is a %(voucher)s voucher, not %(wanted)s.",
                   voucher=VOUCHER_LABELS[code_kind].upper(), wanted=where)
@@ -515,7 +557,38 @@ class IlriVoucherRedemption(models.Model):
             self._ilri_log(registration, 'checkin', code, station, status='checked_in',
                            message=_("Checked in at the %s.", STATION_WORDS[kind]), **extra)
 
-        scans = all_scans.filtered(lambda r: r.kind == kind and r.state == 'valid')
+        # 4b. The meal voucher: plate, dessert, or both (the event's dessert mode, then the station)
+        food_part = False
+        if kind == 'meal':
+            mode = event.ilri_dessert_mode or 'none'
+            if mode == 'with_plate':
+                food_part = 'plate_and_dessert'
+            elif mode == 'none':
+                food_part = 'plate'
+            else:
+                meal_scans = all_scans.filtered(lambda r: r.kind == 'meal' and r.state == 'valid')
+                plates_left = registration.meal_allowance - len(meal_scans.filtered(lambda r: r._ilri_is('plate')))
+                desserts_left = registration.dessert_allowance \
+                    - len(meal_scans.filtered(lambda r: r._ilri_is('dessert')))
+                dessert_closed = self._ilri_dessert_closed(event)
+                # No station: the plate (as before dessert existed). A station serving both asks which part.
+                serves = part or (station._ilri_serves() if station else 'plate')
+                if serves == 'plate_and_dessert':
+                    if plates_left > 0 and desserts_left > 0 and not dessert_closed:
+                        return self._ilri_part_step(finish, registration, event)
+                    # one part left (or dessert not open yet): serve it directly; none left: MEAL FULLY USED
+                    serves = 'plate' if plates_left > 0 else 'dessert' if desserts_left > 0 else 'plate'
+                food_part = serves
+            if food_part == 'dessert':
+                kind = 'dessert'
+                allowance = registration.dessert_allowance
+                closed = self._ilri_dessert_closed(event)
+                if closed and not override_reason:
+                    return finish('dessert_not_open', registration, kind, closed, _("DESSERT NOT OPEN YET"),
+                                  closed, actions=['override'] if is_manager else [])
+
+        item = 'plate' if kind == 'meal' else kind
+        scans = all_scans.filtered(lambda r: r._ilri_is(item) and r.state == 'valid')
         used = sum(scan.quantity or 1 for scan in scans) if kind == 'drinks' else len(scans)
         if drink_match:
             number = int(drink_match.group(1))
@@ -593,17 +666,47 @@ class IlriVoucherRedemption(models.Model):
         # 6. Redeem: one record, whatever the quantity
         override = {'is_override': True, 'override_reason': override_reason} if override_reason else {}
         number = used + 1
-        if kind == 'meal':
+        if kind == 'dessert':
             if number >= allowance and event.ilri_confirm_last_item and not deliberate:
-                return self._ilri_confirm_last_step(finish, registration, 'meal', number, allowance,
-                                                    registration._ilri_meal_label() if registration.meal_preference
-                                                    else '')
+                return self._ilri_confirm_last_step(finish, registration, 'dessert', number, allowance)
+            title = _("DESSERT SERVED") if allowance == 1 else \
+                _("DESSERT %(n)s OF %(total)s SERVED", n=number, total=allowance)
+            plate = all_scans.filtered(lambda r: r._ilri_is('plate') and r.state == 'valid')[:1]   # newest first
+            subtitle = _("Enjoy! Plate was served at %s", self._ilri_when(plate.redeemed_at, event)) if plate \
+                else _("Plate not collected yet")
+            return finish('dessert_redeemed', registration, kind,
+                          registration._ilri_redemption_message(kind, number), title, subtitle, sequence=number,
+                          suffix=suffix, **override)
+        if kind == 'meal':
+            pref = registration._ilri_meal_label() if registration.meal_preference else ''
+            if food_part == 'plate_and_dessert':   # dessert with the plate: one scan serves both
+                if number >= allowance and event.ilri_confirm_last_item and not deliberate:
+                    return self._ilri_confirm_last_step(finish, registration, 'meal', number, allowance, pref)
+                title = _("MEAL SERVED") if allowance == 1 else \
+                    _("MEAL %(n)s OF %(total)s SERVED", n=number, total=allowance)
+                subtitle = _("Serve %s plate + dessert", pref) if pref else _("Serve plate + dessert")
+                return finish('meal_redeemed', registration, kind,
+                              registration._ilri_redemption_message(kind, number), title, subtitle,
+                              sequence=number, suffix=suffix, part='plate_and_dessert', **override)
+            if event.ilri_dessert_mode == 'separate':
+                if number >= allowance and event.ilri_confirm_last_item and not deliberate:
+                    return self._ilri_confirm_last_step(finish, registration, 'plate', number, allowance, pref)
+                title = _("PLATE SERVED") if allowance == 1 else \
+                    _("PLATE %(n)s OF %(total)s SERVED", n=number, total=allowance)
+                desserts_left = registration.dessert_count < registration.dessert_allowance
+                subtitle = (_("Serve %s plate", pref) if pref else _("Serve plate")) \
+                    + (' · ' + _("dessert later") if desserts_left else '')
+                return finish('meal_redeemed', registration, kind,
+                              registration._ilri_redemption_message('plate', number), title, subtitle,
+                              sequence=number, suffix=suffix, part='plate', **override)
+            if number >= allowance and event.ilri_confirm_last_item and not deliberate:
+                return self._ilri_confirm_last_step(finish, registration, 'meal', number, allowance, pref)
             status = 'meal_redeemed'
             title = _("MEAL SERVED") if allowance == 1 else _("MEAL %(n)s OF %(total)s SERVED", n=number, total=allowance)
             subtitle = _("Serve: %s", registration._ilri_meal_label() + ' ' + _('plate')) \
                 if registration.meal_preference else _("Serve: preference not specified")
             return finish(status, registration, kind, registration._ilri_redemption_message(kind, number), title,
-                          subtitle, sequence=number, suffix=suffix, **override)
+                          subtitle, sequence=number, suffix=suffix, part='plate', **override)
 
         last_number = used + quantity
         remaining = allowance - last_number
@@ -643,15 +746,52 @@ class IlriVoucherRedemption(models.Model):
             title = _("CONFIRM LAST MEAL") if allowance > 1 else _("CONFIRM MEAL")
             what = _("Meal %(n)s of %(total)s", n=number, total=allowance) if allowance > 1 else _("Their only meal")
             button = _("Confirm & serve meal")
+        elif kind == 'plate':
+            title = _("CONFIRM LAST PLATE") if allowance > 1 else _("CONFIRM PLATE")
+            what = _("Plate %(n)s of %(total)s", n=number, total=allowance) if allowance > 1 \
+                else _("Their only plate")
+            button = _("Confirm & serve plate")
+        elif kind == 'dessert':
+            title = _("CONFIRM LAST DESSERT") if allowance > 1 else _("CONFIRM DESSERT")
+            what = _("Dessert %(n)s of %(total)s", n=number, total=allowance) if allowance > 1 \
+                else _("Their only dessert")
+            button = _("Confirm & serve dessert")
         else:
             title = _("CONFIRM LAST DRINK") if allowance > 1 else _("CONFIRM DRINK")
             what = _("Drink %(n)s of %(total)s", n=number, total=allowance) if allowance > 1 else _("Their only drink")
             button = _("Confirm & serve drink")
         subtitle = _("%(what)s%(label)s · nothing left after this. Confirm to record it, or cancel.",
                      what=what, label=(' · %s' % label) if label else '')
-        result = finish('confirm_last', registration, kind, subtitle, title, subtitle, log=False,
-                        actions=['confirm_redeem'])
+        result = finish('confirm_last', registration, 'meal' if kind == 'plate' else kind, subtitle, title,
+                        subtitle, log=False, actions=['confirm_redeem'])
+        if kind in ('plate', 'dessert'):
+            result['part'] = kind
         result['confirm_label'] = button
+        return result
+
+    def _ilri_dessert_closed(self, event):
+        """'Opens at 21:30.' before the event's dessert time, else ''."""
+        opens = event.ilri_dessert_opens_at
+        if opens and fields.Datetime.now() < opens:
+            return _("Opens at %s.", format_datetime(self.env, opens, tz=event._ilri_tz(), dt_format='HH:mm'))
+        return ''
+
+    def _ilri_part_step(self, finish, registration, event):
+        """SERVE WHICH? at a counter serving plate and dessert while both are left. Redeems nothing; the
+        answer comes back as redeem(..., part='plate' or 'dessert'). Cancel redeems nothing."""
+        pref = registration._ilri_meal_label() if registration.meal_preference else ''
+        subtitle = _("Plate and dessert are both available. Pick one: one scan never serves both.")
+        result = finish('choose_part', registration, 'meal', subtitle, _("SERVE WHICH?"), subtitle, log=False,
+                        actions=['serve_part'])
+        result['part_choice'] = {
+            'default': 'plate',
+            'options': [
+                {'key': 'plate', 'label': _("Plate"), 'detail': pref or _("Preference not specified"),
+                 'button': _("Serve plate")},
+                {'key': 'dessert', 'label': _("Dessert"), 'detail': _("Then the plate is still to come"),
+                 'button': _("Serve dessert")},
+            ],
+        }
         return result
 
     def _ilri_serve_step(self, finish, registration, allowance, used, most, options, ask_beverage, beverage,
@@ -707,12 +847,25 @@ class IlriVoucherRedemption(models.Model):
     def _ilri_fully_used(self, finish, registration, kind, allowance, scans, last, event, is_manager):
         """Every meal (or every drink) is served: the message names the item; TICKET FULLY USED only when
         entry, meal and all drinks are used. The history lists the records of the item."""
-        status = 'already_redeemed' if allowance == 1 or kind == 'meal' else 'allowance_exhausted'
+        status = 'already_redeemed' if allowance == 1 or kind in SINGLE_ITEMS else 'allowance_exhausted'
         when = self._ilri_when(last.redeemed_at, event)
-        if kind == 'meal':
+        separate = event.ilri_dessert_mode == 'separate'
+        if kind in ('meal', 'dessert') and separate and registration.meal_count >= registration.meal_allowance \
+                and registration.dessert_count >= registration.dessert_allowance:
+            title = _("MEAL FULLY USED")
+            subtitle = _("Plate and dessert both served. Don't serve anything.")
+        elif kind == 'meal' and separate:
+            title = _("PLATE ALREADY SERVED") if allowance == 1 else _("ALL %s PLATES ALREADY SERVED", allowance)
+            where = ' · '.join(p for p in (when, last.station_id.name) if p)
+            subtitle = _("Served %s. Don't serve another plate.", where) if where else _("Don't serve another plate.")
+        elif kind == 'meal':
             title = _("MEAL ALREADY SERVED") if allowance == 1 else _("ALL %s MEALS ALREADY SERVED", allowance)
             where = ' · '.join(p for p in (when, last.station_id.name) if p)
             subtitle = _("Served at %s. Don't serve another meal.", where) if where else _("Don't serve another meal.")
+        elif kind == 'dessert':
+            title = _("DESSERT ALREADY SERVED") if allowance == 1 else _("ALL %s DESSERTS ALREADY SERVED", allowance)
+            subtitle = _("Collected at %s. Don't serve another dessert.", when) if when \
+                else _("Don't serve another dessert.")
         else:
             label = dict(registration._fields['drink_choice']._description_selection(self.env)).get(
                 registration.drink_choice, '')
@@ -722,7 +875,9 @@ class IlriVoucherRedemption(models.Model):
                 if allowance > 1 else _("1 %s already served. Don't serve a drink.", one)
         if registration._ilri_everything_used():
             title = _("TICKET FULLY USED")
-            subtitle = _("Entry, meal and all drinks have been used. Don't serve anything.")
+            subtitle = _("Entry, meal, dessert and all drinks have been used. Don't serve anything.") \
+                if registration.dessert_allowance else \
+                _("Entry, meal and all drinks have been used. Don't serve anything.")
         message = _("All %(count)s %(voucher)s for %(name)s are used (last at %(time)s).", count=allowance,
                     voucher=PLURALS[kind], name=registration.name, time=when) if allowance > 1 else \
             _("The %(voucher)s for %(name)s was already redeemed at %(time)s.",
@@ -743,7 +898,9 @@ class IlriVoucherRedemption(models.Model):
             qty = self.quantity or 1
             what = _("%(n)s %(drinks)s served", n=qty, drinks=one if qty == 1 else many)
         elif self.kind == 'meal':
-            what = _("Meal served")
+            what = {'plate': _("Plate served"), 'dessert': _("Dessert served"),
+                    'plate_and_dessert': _("Meal served")}.get(self.part if self.event_id.ilri_dessert_mode != 'none'
+                                                               else False, _("Meal served"))
         else:
             what = _("Checked in")
         mine = (scanner_id and self.scanner_id.id == scanner_id) or (not scanner_id and self.user_id == self.env.user)
@@ -761,7 +918,7 @@ class IlriVoucherRedemption(models.Model):
             what = ('%s %s–%s' % (many.capitalize(), first, first + qty - 1)) if qty > 1 \
                 else ('%s %s' % (one.capitalize(), first))
         elif self.kind == 'meal':
-            what = _("Meal")
+            what = self._ilri_voucher_label()
         else:
             what = _("Checked in")
         where = ' · '.join(p for p in (self._ilri_when(self.redeemed_at, event), self.station_id.name,
@@ -809,7 +966,8 @@ class IlriVoucherRedemption(models.Model):
     def _ilri_vouchers_left_line(self, registration):
         parts = []
         if registration.meal_allowance:
-            parts.append(_("1 meal") if registration.meal_allowance == 1 else _("%s meals", registration.meal_allowance))
+            meals = _("1 meal") if registration.meal_allowance == 1 else _("%s meals", registration.meal_allowance)
+            parts.append(meals + (' ' + _("& dessert") if registration.dessert_allowance else ''))
         if registration.drinks_allowance:
             parts.append(_("1 drink") if registration.drinks_allowance == 1 else _("%s drinks", registration.drinks_allowance))
         return _("Vouchers: %s", ' · '.join(parts)) if parts else _("No meal or drink vouchers")
@@ -821,17 +979,18 @@ class IlriVoucherRedemption(models.Model):
             else severity_of(status)
         invalid = status in ('invalid_code', 'wrong_event')
         used = allowance = 0
-        if registration and kind in ('meal', 'drinks'):
+        if registration and kind in SINGLE_ITEMS + ('drinks',):
             used, allowance = registration[f'{kind}_count'], registration[f'{kind}_allowance']
         history_scans = registration.sudo().ilri_redemption_ids.filtered(
             lambda r: r.state in ('valid', 'reversed', 'undo'))[:5] if registration else self.browse()
         event = registration.event_id
         all_used = bool(registration) and severity == 'success' and kind != 'checkin' \
             and registration.meal_count >= registration.meal_allowance \
+            and registration.dessert_count >= registration.dessert_allowance \
             and registration.drinks_count >= registration.drinks_allowance
         if not info and severity == 'success' and kind == 'drinks' and registration.drink_preference:
             info = _("Serve: %s", registration._ilri_drink_label())
-        elif not info and severity == 'success' and kind == 'meal':
+        elif not info and severity == 'success' and kind in SINGLE_ITEMS:
             info = registration.meal_preference and _("Dietary: %s", registration._ilri_meal_label()) or ''
         elif not info and previous and severity != 'success':
             info = self._ilri_previous_line(previous, registration)
@@ -870,6 +1029,8 @@ class IlriVoucherRedemption(models.Model):
             'allowance': registration and {
                 'meal_total': registration.meal_allowance,
                 'meal_left': max(0, registration.meal_allowance - registration.meal_count),
+                'dessert_total': registration.dessert_allowance,
+                'dessert_left': max(0, registration.dessert_allowance - registration.dessert_count),
                 'drink_total': registration.drinks_allowance,
                 'drink_left': registration.drinks_remaining,
                 'checked_in': registration.state == 'done',
@@ -890,7 +1051,12 @@ class IlriVoucherRedemption(models.Model):
             'remaining': max(0, allowance - used),
             'reason': False if severity in ('success', 'question') or status in ('choose', 'only_left') else STATUS_REASON.get(status, status),
             'reason_label': '' if severity == 'success' else STATUS_LABELS.get(status, ''),
+            'part': 'dessert' if kind == 'dessert' else ('plate_and_dessert' if kind == 'meal' and event
+                                                          and event.ilri_dessert_mode == 'with_plate'
+                                                          else 'plate' if kind == 'meal' else False),
+            'dessert_mode': event.ilri_dessert_mode if event else 'none',
             'meals': registration.meals_progress or '',
+            'desserts': registration.desserts_progress or '',
             'drinks': registration.drinks_progress or '',
             'station': station.name or '',
         }
@@ -921,7 +1087,7 @@ class IlriVoucherRedemption(models.Model):
         if not scan or not owner:
             raise AccessError(_("Only the staff member who scanned this voucher can undo it."))
         if scan.state != 'valid' or scan.kind not in ('meal', 'drinks'):
-            raise UserError(_("Only a served meal or drink can be undone."))
+            raise UserError(_("Only a served meal, dessert or drink can be undone."))
         window = scan.event_id._ilri_undo_seconds()
         if not window or fields.Datetime.now() - scan.redeemed_at > timedelta(seconds=window + 5):
             raise UserError(_("Too late to undo: ask an event manager."))
@@ -930,7 +1096,8 @@ class IlriVoucherRedemption(models.Model):
         undo = self._ilri_log(scan.registration_id, scan.kind, scan.scanned_code, scan.station_id, status='undone',
                               message=_("Undid %s", scan._ilri_scan_line()['type_label']),
                               sequence=scan.sequence, voucher_code=scan.voucher_code, undo_of_id=scan.id,
-                              quantity=scan.quantity or 1, drink_from=scan.drink_from, drink_to=scan.drink_to)
+                              quantity=scan.quantity or 1, drink_from=scan.drink_from, drink_to=scan.drink_to,
+                              part=scan.part or False)
         self.env.cr.execute("UPDATE ilri_voucher_redemption SET state = 'undo' WHERE id = %s", [undo.id])
         undo.invalidate_recordset(['state'])
         registration = scan.registration_id
@@ -951,6 +1118,8 @@ class IlriVoucherRedemption(models.Model):
             'allowance': {
                 'meal_total': registration.meal_allowance,
                 'meal_left': max(0, registration.meal_allowance - registration.meal_count),
+                'dessert_total': registration.dessert_allowance,
+                'dessert_left': max(0, registration.dessert_allowance - registration.dessert_count),
                 'drink_total': registration.drinks_allowance,
                 'drink_left': registration.drinks_remaining,
             },
@@ -988,13 +1157,15 @@ class IlriVoucherRedemption(models.Model):
         return True
 
     @api.model
-    def _ilri_recent(self, limit=10, scanner=None):
+    def _ilri_recent(self, limit=10, scanner=None, test_run=None):
         domain = [('scanner_id', '=', scanner.id)] if scanner else [('user_id', '=', self.env.uid), ('scanner_id', '=', False)]
+        if test_run:   # training mode: this run's practice scans, as on the day
+            domain += [('test_run_id', '=', test_run.id), ('is_test', '=', True)]
         scans = self.sudo().search(domain, limit=limit)
         return [{
             'time': format_datetime(self.env, scan.redeemed_at, dt_format='HH:mm:ss',
                                     tz=scan.event_id._ilri_tz()),
-            'attendee': scan.registration_id.name or scan.scanned_code or '',
+            'attendee': (scan.registration_id or scan.test_registration_id).name or scan.scanned_code or '',
             'voucher': scan._ilri_voucher_label(),
             'state': scan.state,
             'reason': STATUS_LABELS.get(scan.status, '') if scan.state != 'valid' else '',

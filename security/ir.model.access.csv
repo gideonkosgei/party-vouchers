@@ -66,3 +66,5 @@ access_event_rundown_segment_manager,event.rundown.segment manager,model_event_r
 access_event_rundown_segment_user,event.rundown.segment user,model_event_rundown_segment,event.group_event_user,1,0,0,0
 access_ilri_presenter_session_manager,ilri.presenter.session manager,model_ilri_presenter_session,event.group_event_manager,1,0,0,0
 access_ilri_presenter_log_manager,ilri.presenter.log manager,model_ilri_presenter_log,event.group_event_manager,1,0,0,0
+access_event_test_run_manager,event.test.run.manager,model_event_test_run,event.group_event_manager,1,1,1,1
+access_event_test_run_user,event.test.run.user,model_event_test_run,event.group_event_registration_desk,1,0,0,0

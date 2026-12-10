@@ -46,6 +46,7 @@ class TestScanStatuses(TransactionCase):
                                                             station.id if station else None, **kw)
 
     def test_success_statuses(self):
+        self.event.ilri_dessert_mode = 'none'   # meal and drinks only (dessert: test_dessert)
         r = self.scan('', self.gate)
         self.assertEqual((r['status'], r['severity'], r['title']), ('checked_in', 'success', 'WELCOME, AMINA'))
         r = self.scan('-MEAL', self.food)
@@ -58,12 +59,14 @@ class TestScanStatuses(TransactionCase):
         self.assertEqual((r['status'], r['title'], r['subtitle']), ('drink_final', 'LAST DRINK SERVED',
                                                                      'Serve: Juice / Soda · drinks allowance fully used'))
         self.assertTrue(r['all_used'])
-        self.assertEqual(r['allowance'], {'meal_total': 1, 'meal_left': 0, 'drink_total': 2, 'drink_left': 0,
+        self.assertEqual(r['allowance'], {'meal_total': 1, 'meal_left': 0, 'dessert_total': 0, 'dessert_left': 0,
+                                          'drink_total': 2, 'drink_left': 0,
                                           'checked_in': True})
         self.assertIn('undo', r['actions'])
         self.assertEqual(self.reg.attendee_status, 'all_used')
 
     def test_already_redeemed_and_exhausted(self):
+        self.event.ilri_dessert_mode = 'none'   # meal wording without the plate/dessert parts (test_dessert)
         self.scan('-MEAL', self.food)
         r = self.scan('-MEAL', self.food)
         self.assertEqual((r['status'], r['severity'], r['title'], r['subtitle']),
@@ -217,7 +220,7 @@ class TestFourFieldRegistration(TransactionCase):
                                'meal_preference': 'non_veg', 'drink_preference': 'beer'})
         self.assertEqual((reg.state, reg.ilri_source, bool(reg.barcode)), ('open', 'dialog', True))
         self.assertEqual(reg.drinks_allowance, 4)
-        self.assertEqual(reg.ilri_register_note, 'Gets 1 meal and 4 drinks vouchers.')
+        self.assertEqual(reg.ilri_register_note, 'Gets 1 meal & dessert and 4 drinks vouchers.')
         action = reg.action_ilri_register_another()
         self.assertEqual(action['params']['message'], 'Jane Doe registered')
         self.assertEqual(action['params']['next']['res_model'], 'event.registration')

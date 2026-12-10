@@ -32,7 +32,7 @@
                                 <div class="result_msg" t-out="result['message']"/>
                                 <div class="result_sub" t-if="result['attendee']">
                                     <t t-out="result['attendee']"/>
-                                    <t t-if="result['meals']"> · Meals <t t-out="result['meals']"/> · Drinks <t t-out="result['drinks']"/></t>
+                                    <t t-if="result['meals']"> · Meals <t t-out="result['meals']"/><t t-if="result.get('desserts')"> · Desserts <t t-out="result['desserts']"/></t> · Drinks <t t-out="result['drinks']"/></t>
                                 </div>
                             </t>
                             <t t-else="">

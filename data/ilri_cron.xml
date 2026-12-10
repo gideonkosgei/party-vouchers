@@ -24,4 +24,12 @@
         <field name="interval_number">1</field>
         <field name="interval_type">minutes</field>
     </record>
+    <record id="cron_ilri_test_run_auto_end" model="ir.cron">
+        <field name="name">Events: end test runs at their end time and clear their data</field>
+        <field name="model_id" ref="model_event_test_run"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_auto_end()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+    </record>
 </odoo>

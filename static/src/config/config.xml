@@ -143,6 +143,44 @@
                                 <t t-set="hint" t-value="'Every regular ticket gets this many meal vouchers.'"/>
                                 <t t-call="ilri_event_voucher.ConfigStepper"><t t-set="max" t-value="10"/></t>
                             </t>
+                            <div class="ilri-config-sub ilri-config-dessert">
+                                <div class="ilri-config-row-label">Dessert</div>
+                                <div class="ilri-mode-cards" role="radiogroup" aria-label="Dessert">
+                                    <t t-foreach="dessertModes" t-as="opt" t-key="opt.key">
+                                        <button type="button" role="radio" t-att-data-key="opt.key"
+                                                t-att-aria-checked="value('ilri_dessert_mode') === opt.key ? 'true' : 'false'"
+                                                t-att-class="{'ilri-mode-card': true, 'active': value('ilri_dessert_mode') === opt.key}"
+                                                t-att-disabled="!canEdit or (d.dessert_locked and value('ilri_dessert_mode') !== opt.key)"
+                                                t-on-click="() => this.set('ilri_dessert_mode', opt.key)">
+                                            <span class="ilri-mode-card-title" t-esc="opt.title"/>
+                                            <span class="ilri-mode-card-text" t-esc="opt.text"/>
+                                        </button>
+                                    </t>
+                                </div>
+                                <div t-if="d.dessert_locked" class="ilri-config-row-hint">
+                                    Meals have already been served. Change the dessert mode before the event.
+                                </div>
+                                <t t-if="value('ilri_dessert_mode') === 'separate'">
+                                    <t t-call="ilri_event_voucher.ConfigRow">
+                                        <t t-set="name" t-value="'ilri_dessert_opens_at'"/>
+                                        <t t-set="title" t-value="'Dessert opens at (optional)'"/>
+                                        <t t-set="hint" t-value="'Dessert can\'t be served before this time.'"/>
+                                        <input type="datetime-local" class="ilri-input ilri-input-inline" t-att-disabled="!canEdit"
+                                               aria-label="Dessert opens at"
+                                               t-att-value="datetimeLocal('ilri_dessert_opens_at')"
+                                               t-on-change="(ev) => this.setDatetime('ilri_dessert_opens_at', ev.target.value)"/>
+                                    </t>
+                                </t>
+                                <t t-if="value('ilri_dessert_mode') !== 'none'" t-call="ilri_event_voucher.ConfigRow">
+                                    <t t-set="name" t-value="'ilri_dessert_buffer'"/>
+                                    <t t-set="title" t-value="'Dessert buffer %'"/>
+                                    <t t-set="hint" t-value="'Extra desserts in the caterer export.'"/>
+                                    <input type="number" min="0" max="100" class="ilri-input ilri-input-inline ilri-input-num"
+                                           t-att-disabled="!canEdit" aria-label="Dessert buffer %"
+                                           t-att-value="value('ilri_dessert_buffer')"
+                                           t-on-input="(ev) => this.set('ilri_dessert_buffer', Math.max(0, parseInt(ev.target.value) || 0))"/>
+                                </t>
+                            </div>
                             <t t-call="ilri_event_voucher.ConfigRow">
                                 <t t-set="name" t-value="'ilri_drinks_allowance'"/>
                                 <t t-set="title" t-value="'Drinks per attendee (default)'"/>
@@ -325,7 +363,7 @@
                                     <t t-foreach="d.stations" t-as="st" t-key="st.id">
                                         <div t-att-class="{'ilri-station-card': true, 'ilri-off': !st.active}">
                                             <div class="ilri-station-card-head">
-                                                <span t-att-class="{'ilri-station-name': true, 'ilri-struck': !st.active}" t-esc="st.name"/>
+                                                <span t-att-class="{'ilri-station-name': true, 'ilri-struck': !st.active}" t-esc="st.label or st.name"/>
                                                 <span class="ilri-badge ilri-badge-outline ilri-badge-xs" t-esc="st.type.toUpperCase()"/>
                                             </div>
                                             <div class="ilri-mono ilri-muted">
@@ -673,6 +711,104 @@
                         </section>
 
                         <!-- 11. Data & export -->
+                        <section id="ilri_cfg_test_runs" data-section="test_runs" class="ilri-config-section ilri-card ilri-testruns">
+                            <t t-set="tr" t-value="d.test_runs or {}"/>
+                            <h2 class="ilri-card-title">TEST RUNS</h2>
+                            <p class="ilri-hint">Training for scanning staff. While a run is on, scanners at its stations show
+                                TRAINING MODE: nothing is really served, and ending the run deletes everything it made.
+                                Existing tickets are never changed or reissued.</p>
+
+                            <div t-if="tr.running" class="ilri-testrun-card ilri-testrun-running">
+                                <div class="ilri-testrun-head">
+                                    <span class="ilri-badge ilri-badge-solid">RUNNING</span>
+                                    <span class="ilri-testrun-name" t-esc="tr.running.name"/>
+                                </div>
+                                <div class="ilri-testrun-meta ilri-mono">
+                                    Started <t t-esc="tr.running.started"/> by <t t-esc="tr.running.started_by"/>
+                                    · Ends <t t-esc="tr.running.ends"/> (auto)
+                                    · Scans <t t-esc="tr.running.scans"/>
+                                    · Test tickets <t t-esc="tr.running.tickets"/>
+                                </div>
+                                <div class="ilri-testrun-meta">
+                                    Stations: <t t-if="tr.running.stations.length" t-esc="tr.running.stations.join(', ')"/><t t-else="">all</t>
+                                </div>
+                                <div class="ilri-testrun-meta">
+                                    <t t-if="tr.running.allow_real_tickets">Real tickets: scanned on a test overlay. Nothing real is used up.</t>
+                                    <t t-else="">Real tickets: refused. Only test tickets scan.</t>
+                                </div>
+                                <div t-if="tr.running.override_reason" class="ilri-testrun-meta">
+                                    Started during the event: <t t-esc="tr.running.override_reason"/>
+                                </div>
+                                <div t-if="canEdit" class="ilri-config-buttons">
+                                    <button type="button" class="ilri-btn" t-att-disabled="!tr.running.tickets"
+                                            t-on-click="() => this.printTestTickets(tr.running)">Print test tickets</button>
+                                    <button type="button" class="ilri-btn" t-on-click="() => this.resetTestRun(tr.running)">Reset scans (keep running)</button>
+                                    <button type="button" class="ilri-btn ilri-btn-primary" t-on-click="() => this.endTestRun(tr.running)">End test run &amp; clear data</button>
+                                </div>
+                            </div>
+
+                            <div t-elif="canEdit" class="ilri-testrun-card ilri-testrun-new">
+                                <div class="ilri-testrun-head"><span class="ilri-testrun-name">New test run</span></div>
+                                <div class="ilri-grid-2">
+                                    <div class="ilri-field-block">
+                                        <label class="ilri-label" for="cfg_tr_name">Name</label>
+                                        <input id="cfg_tr_name" class="ilri-input" t-model="state.testRun.name" placeholder="e.g. Bar staff training"/>
+                                    </div>
+                                    <div class="ilri-grid-2">
+                                        <div class="ilri-field-block">
+                                            <label class="ilri-label" for="cfg_tr_count">Test tickets</label>
+                                            <input id="cfg_tr_count" type="number" min="0" max="200" class="ilri-input ilri-mono" t-model.number="state.testRun.count"/>
+                                        </div>
+                                        <div class="ilri-field-block">
+                                            <label class="ilri-label" for="cfg_tr_hours">Duration (hours)</label>
+                                            <input id="cfg_tr_hours" type="number" min="0.25" max="24" step="0.25" class="ilri-input ilri-mono" t-model.number="state.testRun.hours"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="ilri-field-block">
+                                    <span class="ilri-label">Stations (none ticked: all)</span>
+                                    <div class="ilri-testrun-stations">
+                                        <t t-foreach="tr.stations or []" t-as="st" t-key="st.id">
+                                            <label class="ilri-tr-option">
+                                                <input type="checkbox" class="ilri-check" t-att-checked="state.testRun.stations.includes(st.id)"
+                                                       t-on-change="() => this.toggleTestStation(st.id)"/>
+                                                <span t-esc="st.name"/>
+                                            </label>
+                                        </t>
+                                    </div>
+                                </div>
+                                <label class="ilri-tr-option">
+                                    <input type="checkbox" class="ilri-check" t-model="state.testRun.allowReal"/>
+                                    <span>Allow real tickets (scanned on a test overlay: nothing real is used up)</span>
+                                </label>
+                                <t t-if="tr.window_blocked">
+                                    <p class="ilri-hint ilri-testrun-warn" t-esc="tr.window_note"/>
+                                    <label class="ilri-tr-option">
+                                        <input type="checkbox" class="ilri-check" t-model="state.testRun.override"/>
+                                        <span>Override: start during the event</span>
+                                    </label>
+                                    <div t-if="state.testRun.override" class="ilri-field-block">
+                                        <label class="ilri-label ilri-req" for="cfg_tr_reason">Reason (logged)</label>
+                                        <input id="cfg_tr_reason" class="ilri-input" t-model="state.testRun.reason"/>
+                                    </div>
+                                </t>
+                                <div class="ilri-config-buttons">
+                                    <button type="button" class="ilri-btn ilri-btn-primary"
+                                            t-att-disabled="tr.window_blocked and (!state.testRun.override or !state.testRun.reason.trim())"
+                                            t-on-click="startTestRun">Start test run</button>
+                                </div>
+                            </div>
+
+                            <div t-if="tr.history and tr.history.length" class="ilri-testrun-history">
+                                <div class="ilri-label">History</div>
+                                <t t-foreach="tr.history" t-as="run" t-key="run.id">
+                                    <div class="ilri-testrun-line ilri-mono">
+                                        <span t-esc="run.date"/> <span t-esc="run.span"/> · <b t-esc="run.name"/> · <span t-esc="run.summary"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </section>
+
                         <section id="ilri_cfg_data" data-section="data" class="ilri-config-section ilri-card">
                             <h2 class="ilri-card-title">DATA &amp; EXPORT</h2>
                             <div class="ilri-config-buttons">
@@ -734,7 +870,8 @@
                     <span class="ilri-footer-note"/>
                     <div class="ilri-footer-actions">
                         <button type="button" class="ilri-btn" t-on-click="props.close">Cancel</button>
-                        <button type="button" class="ilri-btn ilri-btn-primary" t-att-disabled="state.busy" t-on-click="confirm"
+                        <button type="button" class="ilri-btn ilri-btn-primary"
+                                t-att-disabled="state.busy or (props.canConfirm and !props.canConfirm(ctx))" t-on-click="confirm"
                                 t-esc="props.confirmLabel or 'Save'"/>
                     </div>
                 </div>
@@ -763,6 +900,15 @@
                     <t t-foreach="ctx.types" t-as="t" t-key="t[0]">
                         <button type="button" role="radio" t-att-aria-checked="ctx.values.type === t[0] ? 'true' : 'false'"
                                 t-att-class="{'active': ctx.values.type === t[0]}" t-on-click="() => (ctx.values.type = t[0])" t-esc="t[1]"/>
+                    </t>
+                </div>
+            </div>
+            <div t-if="ctx.values.type === 'food'" class="ilri-field-block">
+                <span class="ilri-label">Serves</span>
+                <div class="ilri-segmented ilri-segmented-sm" role="radiogroup" aria-label="Serves">
+                    <t t-foreach="ctx.serves" t-as="t" t-key="t[0]">
+                        <button type="button" role="radio" t-att-aria-checked="ctx.values.serves === t[0] ? 'true' : 'false'"
+                                t-att-class="{'active': ctx.values.serves === t[0]}" t-on-click="() => (ctx.values.serves = t[0])" t-esc="t[1]"/>
                     </t>
                 </div>
             </div>
@@ -843,6 +989,28 @@
             <label class="ilri-label ilri-req" for="cfg_del_typed">Type DELETE to confirm</label>
             <input id="cfg_del_typed" class="ilri-input ilri-mono" t-model="ctx.typed" autocomplete="off"/>
         </div>
+    </t>
+
+    <t t-name="ilri_event_voucher.ConfigTestRunEndBody">
+        <div class="ilri-testrun-counts">
+            <div class="ilri-label">This deletes</div>
+            <ul class="ilri-mono">
+                <li>Scans: <t t-esc="ctx.counts.scans or 0"/>
+                    <t t-set="lines" t-value="Object.entries(ctx.counts.scans_by_type or {})"/>
+                    <t t-if="lines.length"> (<t t-foreach="lines" t-as="line" t-key="line[0]"><t t-if="!line_first">, </t><t t-esc="line[1]"/> <t t-esc="line[0]"/></t>)</t>
+                </li>
+                <li>Test tickets: <t t-esc="ctx.counts.tickets or 0"/></li>
+                <li>Votes: <t t-esc="ctx.counts.votes or 0"/></li>
+                <li>Poll answers: <t t-esc="ctx.counts.poll_answers or 0"/></li>
+                <li>Photos: <t t-esc="ctx.counts.photos or 0"/></li>
+                <li>Messages: <t t-esc="ctx.counts.messages or 0"/></li>
+                <li>Cultures: <t t-esc="ctx.counts.cultures or 0"/></li>
+                <li>Draws: <t t-esc="ctx.counts.draws or 0"/></li>
+            </ul>
+        </div>
+        <p>Real attendees, PINs, stations and settings are not touched. A one-line summary stays in History.</p>
+        <label class="ilri-label" for="cfg_tr_clear">Type CLEAR to confirm</label>
+        <input id="cfg_tr_clear" class="ilri-input ilri-mono" t-model="ctx.typed" autocomplete="off"/>
     </t>
 
     <t t-name="ilri_event_voucher.ConfigResetBody">

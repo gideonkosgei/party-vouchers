@@ -200,6 +200,7 @@ class TestDrinkServing(TransactionCase):
         self.assertRegex(r['voucher_history'][1], r'^Beers 2–5 — \d\d:\d\d · Bar 1 · Faith M\.$')
 
     def test_fully_used_meal_and_gate(self):
+        self.event.ilri_dessert_mode = 'none'   # meal wording without the plate/dessert parts (test_dessert)
         self.scan(suffix='-MEAL', station=self.food)
         r = self.scan(suffix='-MEAL', station=self.food)
         self.assertEqual(r['title'], 'MEAL ALREADY SERVED')
@@ -300,6 +301,7 @@ class TestScanWording(TestDrinkServing):
     """Messages name the item; the per-item status the scanner shows; singular and plural."""
 
     def test_items_and_messages(self):
+        self.event.ilri_dessert_mode = 'none'   # meal and drinks only (dessert: test_dessert)
         r = self.scan(beverage='beer', quantity=1)
         items = r['items']
         self.assertEqual(items['current'], 'drinks')
@@ -325,7 +327,7 @@ class TestScanWording(TestDrinkServing):
 
     def test_before_a_type_is_chosen(self):
         r = self.scan(self.plain, suffix='-MEAL', station=self.food)
-        self.assertEqual(r['title'], 'MEAL SERVED')
+        self.assertEqual(r['title'], 'PLATE SERVED')
         drinks = r['items']['drinks']
         self.assertEqual((drinks['chosen'], drinks['used'], drinks['max']), (False, 0, 5))
 

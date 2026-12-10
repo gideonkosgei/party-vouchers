@@ -6,20 +6,21 @@ import re
 import pytz
 
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import format_date, format_datetime
 
 MAX_BUCKETS = 96   # at most one day of 15-minute steps on the redemption chart
 STAFF_BUCKET = timedelta(minutes=30)
 STAFF_BUCKETS = 16      # the staff mini charts show the last 8 hours in 30-minute steps
 RECENT = timedelta(minutes=5)
-ALLOWANCE_FIELDS = {'ilri_meal_allowance', 'ilri_drinks_allowance', 'ilri_drink_allowance_ids',
+ALLOWANCE_FIELDS = {'ilri_meal_allowance', 'ilri_drinks_allowance', 'ilri_dessert_mode', 'ilri_dessert_opens_at', 'ilri_drink_allowance_ids',
                     'ilri_voucher_layout', 'ilri_drinks_voucher_mode', 'ilri_before_checkin'}
 # Everything the Configuration page edits: copied by "Copy settings from another event",
 # editable by event managers only, and every change is logged on the event's chatter.
 ILRI_SETTINGS = [
-    'ilri_meal_allowance', 'ilri_drinks_allowance', 'ilri_voucher_layout', 'ilri_drinks_voucher_mode',
-    'ilri_before_checkin', 'ilri_dress_code', 'ilri_meal_limit', 'ilri_drink_limit',
+    'ilri_meal_allowance', 'ilri_dessert_mode', 'ilri_dessert_opens_at', 'ilri_dessert_buffer',
+    'ilri_drinks_allowance', 'ilri_voucher_layout',
+    'ilri_drinks_voucher_mode', 'ilri_before_checkin', 'ilri_dress_code', 'ilri_meal_limit', 'ilri_drink_limit',
     'ilri_enforce_hours', 'ilri_doors_open_minutes', 'ilri_duplicate_window', 'ilri_undo_window',
     'ilri_manager_wrong_station', 'ilri_scan_cues', 'ilri_accept_other_events', 'ilri_auto_return',
     'ilri_require_name', 'ilri_require_email', 'ilri_require_meal', 'ilri_require_drink',
@@ -70,6 +71,18 @@ class EventEvent(models.Model):
     ilri_meal_allowance = fields.Integer(
         'Meals per Attendee', default=1,
         help="How many times each attendee's MEAL voucher can be scanned.")
+    ilri_dessert_mode = fields.Selection([
+        ('none', 'No dessert'),
+        ('with_plate', 'Dessert with the plate'),
+        ('separate', 'Plate and dessert scanned separately'),
+    ], 'Dessert', default='separate', required=True,
+        help="No dessert: the meal voucher covers the plate only. With the plate: one scan serves plate and "
+             "dessert together. Separately: plate and dessert are each scanned once; the station decides "
+             "which, and counters serving both ask. The meal voucher keeps one QR in every mode.")
+    ilri_dessert_opens_at = fields.Datetime(
+        'Dessert Opens At', help="Dessert can't be served before this time (empty: whenever food is served).")
+    ilri_dessert_buffer = fields.Integer(
+        'Dessert Buffer %', default=10, help="Extra desserts to plan for, as a percentage, in the caterer export.")
     ilri_drinks_allowance = fields.Integer(
         'Default Drinks', default=1,
         help="Drinks for attendees whose beverage preference matches no line of the drinks per beverage table.")
@@ -205,7 +218,8 @@ class EventEvent(models.Model):
     ], 'Drinks Vouchers', default='single', required=True)
 
     _sql_constraints = [
-        ('ilri_allowances_positive', 'CHECK(ilri_meal_allowance >= 0 AND ilri_drinks_allowance >= 0)',
+        ('ilri_allowances_positive', 'CHECK(ilri_meal_allowance >= 0 AND ilri_drinks_allowance >= 0 '
+                                     'AND COALESCE(ilri_dessert_buffer, 0) >= 0)',
          'Meal and drink allowances cannot be negative.'),
     ]
 
@@ -213,7 +227,28 @@ class EventEvent(models.Model):
     def create(self, vals_list):
         events = super().create(vals_list)
         events._ilri_ensure_options()
+        events._ilri_ensure_dessert_station()
         return events
+
+    def _ilri_ensure_dessert_station(self):
+        """Plate and dessert scanned separately: make sure some food station serves dessert (a shared
+        'Dessert table' by default)."""
+        events = self.filtered(lambda e: e.ilri_dessert_mode == 'separate')
+        if not events:
+            return
+        Station = self.env['ilri.voucher.station'].sudo()
+        for event in events:
+            if not Station.search_count([('station_type', 'in', ('food', 'roaming')), ('active', '=', True),
+                                         ('serves', 'in', ('dessert', 'plate_and_dessert')),
+                                         ('event_id', 'in', [False, event.id])]):
+                Station.create({'name': _("Dessert table"), 'station_type': 'food', 'serves': 'dessert',
+                                'sequence': 4})
+                return   # shared by every event
+
+    def _ilri_meals_served(self):
+        self.ensure_one()
+        return bool(self.env['ilri.voucher.redemption'].sudo().search_count(
+            [('event_id', '=', self.id), ('kind', '=', 'meal'), ('state', '=', 'valid')], limit=1))
 
     def _ilri_ensure_options(self):
         """Every event offers at least the built-in dietary and beverage options."""
@@ -435,6 +470,10 @@ class EventEvent(models.Model):
         if ALLOWANCE_FIELDS & set(vals) and not self.env.su \
                 and not self.env.user.has_group('event.group_event_manager'):
             raise AccessError(_("Only event managers can change meal and drink allowances and voucher settings."))
+        if 'ilri_dessert_mode' in vals:
+            for event in self:
+                if event.ilri_dessert_mode != vals['ilri_dessert_mode'] and event._ilri_meals_served():
+                    raise UserError(_("Meals have already been served. Change the dessert mode before the event."))
         # ticket types that still follow the event's allowance keep following it
         follow = {}
         for name, ticket_field in (('ilri_meal_allowance', 'ilri_meal_allowance'),
@@ -456,6 +495,8 @@ class EventEvent(models.Model):
         for ticket_field, tickets in follow.items():
             new = vals['ilri_meal_allowance' if ticket_field == 'ilri_meal_allowance' else 'ilri_drinks_allowance']
             tickets.sudo().write({ticket_field: new})
+        if vals.get('ilri_dessert_mode') == 'separate':
+            self._ilri_ensure_dessert_station()
         return result
 
     # ------------------------------------------------------------
@@ -532,6 +573,9 @@ class EventEvent(models.Model):
             'meals_served': sum(attendees.mapped('meal_count')),
             'meals_allowed': sum(attendees.mapped('meal_allowance')),
             'meals_comp': sum(attendees.mapped('comp_extra_meals')),
+            'dessert_mode': self.ilri_dessert_mode or 'none',
+            'desserts_served': sum(attendees.mapped('dessert_count')),
+            'desserts_allowed': sum(attendees.mapped('dessert_allowance')),
             'drinks_served': sum(attendees.mapped('drinks_count')),
             'drinks_allowed': sum(attendees.mapped('drinks_allowance')),
             'drinks_comp': sum(attendees.mapped('comp_extra_drinks')),
@@ -539,16 +583,17 @@ class EventEvent(models.Model):
         }
 
         # redemption chart: valid meal and drink scans
-        redemptions = [(local(scan.redeemed_at), 'Meal' if scan.kind == 'meal' else 'Drinks', scan.registration_id.name,
-                        scan.quantity or 1) for scan in valid if scan.kind in ('meal', 'drinks')]
+        redemptions = [(local(scan.redeemed_at), {'meal': 'Meal', 'dessert': 'Dessert'}.get(scan._ilri_item(), 'Drinks'),
+                        scan.registration_id.name, scan.quantity or 1)
+                       for scan in valid if scan.kind in ('meal', 'drinks')]
 
         # latest scans, all results
         latest = [{
             'id': scan.id,
             'time': clock(scan.redeemed_at, 'HH:mm:ss'),
             'attendee': scan.registration_id.name or scan.scanned_code or '-',
-            'kind': scan.kind or '',
-            'kind_label': dict(scan._fields['kind'].selection).get(scan.kind, '?'),
+            'kind': scan._ilri_item() or '',
+            'kind_label': scan._ilri_voucher_label() if scan.kind else '?',
             'station': scan.station_id.name or '',
             'user': scan.staff_name,
             'state': scan.state,
@@ -595,7 +640,7 @@ class EventEvent(models.Model):
                 'initials': ''.join(part[0] for part in name.split()[:2]).upper(),
                 'station': scan.station_id.name or _('No station'),
                 'station_type': scan.station_id.station_type or 'roaming',
-                'meals': 0, 'drinks': 0, 'drink_scans': 0, 'checkins': 0, 'rejected': 0, 'last': None, 'times': [],
+                'meals': 0, 'desserts': 0, 'drinks': 0, 'drink_scans': 0, 'checkins': 0, 'rejected': 0, 'last': None, 'times': [],
                 'source_counts': {},
             })
             if scan.scan_source:
@@ -604,7 +649,8 @@ class EventEvent(models.Model):
                 row['rejected'] += 1
             else:
                 units = (scan.quantity or 1) if scan.kind == 'drinks' else 1
-                row[{'meal': 'meals', 'drinks': 'drinks', 'checkin': 'checkins'}.get(scan.kind, 'meals')] += units
+                row[{'meal': 'meals', 'dessert': 'desserts', 'drinks': 'drinks',
+                     'checkin': 'checkins'}.get(scan._ilri_item(), 'meals')] += units
                 row['drink_scans'] += scan.kind == 'drinks'
                 row['times'].extend([scan.redeemed_at] * units)
             row['last'] = max(row['last'] or scan.redeemed_at, scan.redeemed_at)
@@ -627,7 +673,7 @@ class EventEvent(models.Model):
             row.update({
                 'sources': ' · '.join('%s %s' % (SOURCE_SHORT.get(key, key), count) for key, count in
                                       sorted(source_counts.items(), key=lambda item: -item[1])),
-                'total': row['meals'] + row['drinks'] + row['checkins'],
+                'total': row['meals'] + row['desserts'] + row['drinks'] + row['checkins'],
                 'drinks_per_scan': round(row['drinks'] / row['drink_scans'], 1) if row['drink_scans'] else 0,
                 'spark': counts,
                 'last_time': clock(row['last']),
@@ -638,7 +684,7 @@ class EventEvent(models.Model):
         result.sort(key=lambda r: (order.get(r['station_type'], 9), r['station'], -r['total'], r['user']))
         return {
             'rows': result,
-            'max': max([r['meals'] + r['drinks'] for r in result] + [1]),
+            'max': max([r['meals'] + r['desserts'] + r['drinks'] for r in result] + [1]),
             'buckets': [(start + STAFF_BUCKET * i).strftime('%H:%M') for i in range(STAFF_BUCKETS)],
         }
 
@@ -679,6 +725,23 @@ class EventEvent(models.Model):
             'drink_locked': len(attendees.filtered('drink_choice_locked')),
             'missing': len(missing),
             'missing_with_email': len(missing.filtered('email')),
+            'food': self._ilri_food_plan(attendees),
+        }
+
+    def _ilri_food_plan(self, attendees):
+        """Plates and desserts to plan (desserts plus the event's buffer %) and served so far."""
+        self.ensure_one()
+        plates = sum(attendees.mapped('meal_allowance'))
+        desserts = sum(attendees.mapped('dessert_allowance'))
+        buffer = max(0, self.ilri_dessert_buffer or 0)
+        return {
+            'mode': self.ilri_dessert_mode or 'none',
+            'plates_planned': plates,
+            'plates_served': sum(attendees.mapped('meal_count')),
+            'desserts_needed': desserts,
+            'dessert_buffer': buffer if desserts else 0,
+            'desserts_planned': desserts + (-(-desserts * buffer // 100) if desserts else 0),   # rounded up
+            'desserts_served': sum(attendees.mapped('dessert_count')),
         }
 
     def _ilri_registrations_per_day(self, attendees, local):
@@ -720,7 +783,7 @@ class EventEvent(models.Model):
     def _ilri_redemption_series(self, redemptions):
         """Cumulative meal/drinks redemptions in 15-minute steps (hourly if the span is long)."""
         if not redemptions:
-            return {'labels': [], 'meal': [], 'drinks': []}
+            return {'labels': [], 'meal': [], 'dessert': [], 'drinks': []}
         first, last = redemptions[0][0], redemptions[-1][0]
         step = timedelta(minutes=15)
         if (last - first) / step > MAX_BUCKETS:
@@ -728,19 +791,21 @@ class EventEvent(models.Model):
         start = first.replace(minute=first.minute - first.minute % 15 if step.seconds == 900 else 0,
                               second=0, microsecond=0)
         multi_day = first.date() != last.date()
-        labels, meal_series, drinks_series = [], [], []
-        index, meal, drinks = 0, 0, 0
+        labels, meal_series, dessert_series, drinks_series = [], [], [], []
+        index, meal, dessert, drinks = 0, 0, 0, 0
         bucket_end = start + step
         while True:
             while index < len(redemptions) and redemptions[index][0] < bucket_end:
                 count = redemptions[index][3] if len(redemptions[index]) > 3 else 1
                 meal += count if redemptions[index][1] == 'Meal' else 0
+                dessert += count if redemptions[index][1] == 'Dessert' else 0
                 drinks += count if redemptions[index][1] == 'Drinks' else 0
                 index += 1
             labels.append(bucket_end.strftime('%a %H:%M' if multi_day else '%H:%M'))
             meal_series.append(meal)
+            dessert_series.append(dessert)
             drinks_series.append(drinks)
             if index >= len(redemptions):
                 break
             bucket_end += step
-        return {'labels': labels, 'meal': meal_series, 'drinks': drinks_series}
+        return {'labels': labels, 'meal': meal_series, 'dessert': dessert_series, 'drinks': drinks_series}

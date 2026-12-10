@@ -3,6 +3,8 @@
 
     <t t-name="ilri_event_voucher.PinScanner">
         <div class="o_ilri_voucher ilri-pin-app">
+            <t t-set="training" t-value="state.info.test_mode and state.phase !== 'lock' and state.phase !== 'closed'"/>
+            <div t-if="training" class="ilri-test-stripe" role="status"><span t-esc="state.info.test_mode.top"/></div>
             <!-- closed: outside the scanning window or after PINs expire -->
             <div t-if="state.phase === 'closed'" class="ilri-pin-lock">
                 <div class="ilri-pin-top ilri-mono">
@@ -169,6 +171,7 @@
                     </footer>
                 </div>
             </div>
+            <div t-if="training" class="ilri-test-stripe"><span t-esc="state.info.test_mode.bottom"/></div>
             <MainComponentsContainer/>
         </div>
     </t>

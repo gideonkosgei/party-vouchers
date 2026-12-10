@@ -998,6 +998,8 @@ $pt-stub-w: $pt-w - $pt-left-w;
         font-size: 17pt; line-height: 1.1;
         color: $pt-ink;
     }
+    // 'Entry, dinner, dessert & drinks': two lines at most, so the strip stays on one A4 page
+    .o_ilri_pt_inc_title_long { font-size: 14pt; max-width: 52mm; }
     .o_ilri_pt_inc { border-left: 0.25mm solid $pt-line; }
     .o_ilri_pt_inc_num { font-family: 'ILRI Cormorant Bold', Georgia, serif; font-size: 30pt; line-height: 1; color: $pt-maroon-text; }
     .o_ilri_pt_inc_label {
@@ -1014,4 +1016,13 @@ $pt-stub-w: $pt-w - $pt-left-w;
         td { padding: 0; font-size: 6.6pt; color: $pt-muted; }
     }
     .o_ilri_pt_mono { font-family: 'ILRI Mono', 'DejaVu Sans Mono', monospace; letter-spacing: 0.04em; }
+}
+
+// a test run's ticket: a diagonal TEST across the page (wkhtmltopdf: -webkit-transform, no variables)
+.o_ilri_pt_test_mark {
+    position: absolute; z-index: 50; left: 0; top: 40%; width: 100%;
+    text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: 150pt; font-weight: 900;
+    letter-spacing: 12pt; line-height: 1; color: rgba(0, 0, 0, 0.16);
+    -webkit-transform: rotate(-30deg); transform: rotate(-30deg);
+    pointer-events: none;
 }

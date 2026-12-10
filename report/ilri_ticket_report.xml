@@ -50,6 +50,7 @@
         <t t-if="v['premium']" t-call="ilri_event_voucher.ilri_ticket_premium"/>
         <t t-else="">
             <div class="o_ilri_page">
+                <div t-if="attendee.is_test" class="o_ilri_pt_test_mark">TEST</div>
 
                 <!-- 1. MAIN TICKET -->
                 <div class="o_ilri_main">
@@ -194,6 +195,7 @@
          positions and tables only; no flex, grid, CSS variables or box-shadow. -->
     <template id="ilri_ticket_premium">
         <div class="o_ilri_page o_ilri_premium">
+                <div t-if="attendee.is_test" class="o_ilri_pt_test_mark">TEST</div>
             <div class="o_ilri_pt">
                 <!-- a) left panel -->
                 <div class="o_ilri_pt_left">
@@ -283,7 +285,8 @@
                     <tr>
                         <td class="o_ilri_pt_inc_head">
                             <div class="o_ilri_pt_label">YOUR TICKET INCLUDES</div>
-                            <div class="o_ilri_pt_inc_title">Entry, dinner &amp; drinks</div>
+                            <div t-attf-class="o_ilri_pt_inc_title #{'o_ilri_pt_inc_title_long' if v.get('includes_long') else ''}"
+                                 t-out="v.get('includes_title') or 'Entry, dinner &amp; drinks'"/>
                         </td>
                         <td t-foreach="v['includes']" t-as="item" class="o_ilri_pt_inc">
                             <div><span class="o_ilri_pt_inc_num" t-out="item['number']"/> <span class="o_ilri_pt_inc_label" t-out="item['label']"/></div>

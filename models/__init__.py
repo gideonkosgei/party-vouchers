@@ -26,3 +26,4 @@ from . import screen_sample
 from . import show
 from . import rundown
 from . import presenter_control
+from . import test_run

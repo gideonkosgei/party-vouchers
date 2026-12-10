@@ -16,6 +16,7 @@
                 <field name="comp_category" string="Comp" widget="badge" invisible="not is_comp" optional="show"/>
                 <field name="meals_progress" string="Meals Used"/>
                 <field name="meal_redeemed_at" string="Meal At"/>
+                <field name="desserts_progress" string="Desserts Used" optional="show"/>
                 <field name="drinks_progress" string="Drinks Used"/>
                 <field name="drinks_remaining" string="Drinks Left" sum="Drinks left"/>
                 <field name="drinks_count" string="Drinks #" optional="hide" sum="Drinks served"/>
@@ -59,6 +60,7 @@
                 <field name="redeemed_at"/>
                 <field name="registration_id"/>
                 <field name="kind" widget="badge"/>
+                <field name="part" optional="show"/>
                 <field name="sequence" optional="hide"/>
                 <field name="state" widget="badge" decoration-success="state == 'valid'" decoration-danger="state == 'rejected'"/>
                 <field name="status" optional="show"/>
@@ -88,6 +90,7 @@
                             <field name="registration_id"/>
                             <field name="event_id"/>
                             <field name="kind"/>
+                            <field name="part" invisible="kind != 'meal'"/>
                             <field name="sequence" invisible="kind != 'drinks'"/>
                             <field name="scanned_code"/>
                             <field name="scan_source"/>
@@ -199,6 +202,7 @@
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="station_type"/>
+                <field name="serves" invisible="station_type != 'food'"/>
                 <field name="event_id" placeholder="All events"/>
                 <field name="user_ids" widget="many2many_avatar_user" placeholder="Any registration desk user"/>
                 <field name="active" widget="boolean_toggle"/>
@@ -228,7 +232,7 @@
         <field name="view_mode">list</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Add a scanning station</p>
-            <p>Gate checks people in, Bar redeems drinks, Food redeems meals, Roaming does all three.</p>
+            <p>Gate checks people in, Bar redeems drinks, Food redeems meals (plate, dessert or both, see Serves), Roaming does everything.</p>
         </field>
     </record>
 
@@ -286,6 +290,7 @@
                             <field name="name"/>
                             <field name="email"/>
                             <field name="meals_progress"/>
+                            <field name="desserts_progress"/>
                             <field name="drinks_progress"/>
                             <field name="state" widget="badge"/>
                         </list>

@@ -171,9 +171,11 @@ export class IlriScanner extends Component {
                 quantity: extra.quantity || null,
                 serve_more: Boolean(extra.serveMore),
                 confirm: Boolean(extra.confirm),
+                part: extra.part || null,
             });
             if (result.status === "choose") {
-                result.actions = ["meal", "drinks"];
+                // MEAL (, DESSERT) OR DRINK?: just the choices
+                result.actions = (result.actions || []).filter((a) => a !== "view_history");
             }
             this.show(result);
         } catch (error) {
@@ -201,6 +203,9 @@ export class IlriScanner extends Component {
 
     show(result) {
         this.state.result = result;
+        if (this.state.scanner) {
+            this.state.scanner.test_mode = result.test_mode || false;   // a test run: joined or left on this scan
+        }
         if (result.severity === "success" && (result.actions || []).includes("undo") && result.redemption_id) {
             this.state.undo = { id: result.redemption_id, until: Date.now() + 1000 * (result.undo_seconds || 10) };
             this.tick();
@@ -246,6 +251,7 @@ export class IlriScanner extends Component {
             case "override":
                 return this.scan(result.code, { type: result.voucher_type, override: reason, source: last.source });
             case "meal":
+            case "dessert":
             case "drinks":
                 return this.scan(result.code, { type: key, source: last.source });
             case "serve":
@@ -262,7 +268,11 @@ export class IlriScanner extends Component {
                     type: last.type || result.voucher_type,
                     source: last.source,
                     confirm: true,
+                    part: result.part || null,
                 });
+            case "serve_part":
+                // SERVE WHICH?: the plate or the dessert (one scan never serves both)
+                return this.scan(result.code || last.code, { type: "meal", source: last.source, part: value });
             case "serve_more":
                 // ALREADY SERVED JUST NOW: open the quantity step again (the repeat-scan check is skipped)
                 return this.scan(result.code || last.code, { type: "drinks", source: last.source, serveMore: true });

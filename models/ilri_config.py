@@ -125,6 +125,7 @@ class EventEvent(models.Model):
                           for line in event.ilri_drink_allowance_ids],
             'totals': event.sudo()._ilri_config_totals(),
             'stations': event._ilri_config_stations(),
+            'dessert_locked': event._ilri_meals_served(),
             'scanners': event._ilri_config_scanners(),
             'sessions': event._ilri_config_sessions(),
             'roles': self._ilri_config_roles(),
@@ -135,6 +136,7 @@ class EventEvent(models.Model):
                 [('share', '=', False)], order='name')],
             'ticket_preview': event._ilri_config_ticket_preview(),
             'qr': event._ilri_config_qr(),
+            'test_runs': event._ilri_config_test_runs(),
         })
         if data['is_admin']:
             data['registration_count'] = self.env['event.registration'].sudo().with_context(
@@ -190,6 +192,7 @@ class EventEvent(models.Model):
             [('event_id', 'in', [False, self.id])], order='active desc, sequence, id')
         return [{
             'id': s.id, 'name': s.name, 'type': s.station_type, 'active': s.active, 'shared': not s.event_id,
+            'serves': s.serves or 'plate', 'label': s._ilri_card_label(),
             'service_start': s.service_start, 'service_end': s.service_end,
             'staff': [{'id': u.id, 'name': u.name} for u in s.user_ids],
             'scanners': len(self.ilri_scanner_ids.filtered(lambda sc, s=s: s in sc.station_ids)),
@@ -398,6 +401,8 @@ class EventEvent(models.Model):
         vals = {
             'name': (values.get('name') or '').strip(),
             'station_type': values.get('type') or 'bar',
+            'serves': values.get('serves') if values.get('serves') in ('plate', 'dessert', 'plate_and_dessert')
+            else 'plate',
             'service_start': values.get('service_start') or 0.0,
             'service_end': values.get('service_end') or 0.0,
             'user_ids': [(6, 0, [u['id'] if isinstance(u, dict) else u for u in values.get('staff') or []])],

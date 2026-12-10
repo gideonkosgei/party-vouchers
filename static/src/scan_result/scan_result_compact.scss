@@ -232,6 +232,8 @@ $m-pad: 14px;
     display: flex; align-items: center; gap: 10px; padding: 7px 10px; min-height: 40px; box-sizing: border-box;
     & + & { border-top: 1px solid $ilri-line-strong; }
 }
+// three or more rows (ENTRY / PLATE / DESSERT / DRINKS): a little tighter, so the screen still fits without scrolling
+.ilri-m-items:has(> .ilri-m-item:nth-child(3)) .ilri-m-item { padding-top: 5px; padding-bottom: 5px; min-height: 34px; }
 .ilri-m-item-current { background: $ilri-page-2; box-shadow: inset 4px 0 0 $ilri-ink; }
 .ilri-m-item-label {
     flex: 0 0 52px; font-family: $ilri-mono; font-size: 10px; font-weight: 700; letter-spacing: 0.1em;

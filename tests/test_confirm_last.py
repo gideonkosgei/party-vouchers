@@ -36,9 +36,9 @@ class TestConfirmLastItem(TransactionCase):
 
     def test_last_meal_asks_then_serves_on_confirm(self):
         r = self.scan('-MEAL', self.food)
-        self.assertEqual((r['status'], r['severity'], r['title']), ('confirm_last', 'question', 'CONFIRM MEAL'))
+        self.assertEqual((r['status'], r['severity'], r['title']), ('confirm_last', 'question', 'CONFIRM PLATE'))
         self.assertEqual(r['actions'][:1], ['confirm_redeem'])
-        self.assertEqual(r['confirm_label'], 'Confirm & serve meal')
+        self.assertEqual(r['confirm_label'], 'Confirm & serve plate')
         self.assertFalse(r['redemption_id'])
         self.assertFalse(self.reg.ilri_redemption_ids, "Cancel = nothing recorded")
         self.assertEqual(self.reg.meal_count, 0)
@@ -51,8 +51,8 @@ class TestConfirmLastItem(TransactionCase):
         self.event.ilri_meal_allowance = 2
         self.assertEqual(self.scan('-MEAL', self.food)['status'], 'meal_redeemed')
         r = self.scan('-MEAL', self.food)
-        self.assertEqual((r['status'], r['title']), ('confirm_last', 'CONFIRM LAST MEAL'))
-        self.assertIn('Meal 2 of 2', r['subtitle'])
+        self.assertEqual((r['status'], r['title']), ('confirm_last', 'CONFIRM LAST PLATE'))
+        self.assertIn('Plate 2 of 2', r['subtitle'])
         self.assertEqual(self.reg.meal_count, 1)
 
     def test_last_drink_asks_then_serves_on_confirm(self):

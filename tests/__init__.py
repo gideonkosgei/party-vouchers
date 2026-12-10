@@ -27,3 +27,5 @@ from . import test_sample_content
 from . import test_show
 from . import test_presenter_drivers
 from . import test_presenter_ui
+from . import test_dessert
+from . import test_test_run

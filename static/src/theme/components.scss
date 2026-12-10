@@ -865,3 +865,39 @@ label.ilri-label, .ilri-label, .ilri-dialog .o_form_label.ilri-label {
 .ilri-kv-locked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ilri-kv-locked .ilri-kv-sub { flex-basis: 100%; font-size: 12.5px; }
 .ilri-pref-locked { font-weight: 700; }
+
+// Test runs: the striped black TRAINING MODE / TEST RUN ACTIVE band (scanners, dashboard, presenter)
+.ilri-test-stripe {
+    display: block;
+    flex: 0 0 auto;
+    padding: 5px 8px;
+    background: repeating-linear-gradient(-45deg, #111 0, #111 10px, #444 10px, #444 20px);
+    color: #fff;
+    text-align: center;
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    > span { background: #111; padding: 1px 10px; }
+}
+.ilri-test-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 6px;
+    border: 1.5px solid currentColor;
+    border-radius: 4px;
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    vertical-align: middle;
+}
+.ilri-test-notice {
+    padding: 8px 12px;
+    background: #111;
+    color: #fff;
+    font-weight: 600;
+    text-align: center;
+}

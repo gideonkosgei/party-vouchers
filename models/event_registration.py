@@ -182,7 +182,16 @@ class EventRegistration(models.Model):
         'Drinks Allowed', compute='_compute_allowances', store=True,
         help="From the event's drinks per beverage table, matched on the beverage preference "
              "(none for comp guests), plus complimentary drinks.")
-    meal_count = fields.Integer('Meals Used', compute='_compute_redemptions', store=True)
+    dessert_allowance = fields.Integer(
+        'Desserts Allowed', compute='_compute_allowances', store=True,
+        help="One dessert with each meal, unless the event's dessert mode is 'No dessert'.")
+    meal_count = fields.Integer('Meals Used', compute='_compute_redemptions', store=True,
+                                help="Plates served (a meal served with its dessert counts once).")
+    dessert_count = fields.Integer('Desserts Used', compute='_compute_redemptions', store=True)
+    plate_used = fields.Boolean('Plate Served', compute='_compute_redemptions', store=True)
+    plate_used_at = fields.Datetime('Plate Served At', compute='_compute_redemptions', store=True)
+    dessert_used = fields.Boolean('Dessert Served', compute='_compute_redemptions', store=True)
+    dessert_used_at = fields.Datetime('Dessert Served At', compute='_compute_redemptions', store=True)
     drinks_count = fields.Integer('Drinks Used', compute='_compute_redemptions', store=True)
     drinks_remaining = fields.Integer('Drinks Left', compute='_compute_redemptions', store=True)
     meal_redeemed = fields.Boolean('Meal Redeemed', compute='_compute_redemptions', store=True)
@@ -192,6 +201,7 @@ class EventRegistration(models.Model):
     drinks_redeemed_at = fields.Datetime('Last Drink At', compute='_compute_redemptions', store=True)
     meals_progress = fields.Char('Meals', compute='_compute_progress')
     drinks_progress = fields.Char('Drinks', compute='_compute_progress')
+    desserts_progress = fields.Char('Desserts', compute='_compute_progress')
     redemption_status = fields.Selection([
         ('none', 'Nothing redeemed'),
         ('partial', 'Partly redeemed'),
@@ -225,7 +235,7 @@ class EventRegistration(models.Model):
         """Entry, meal and every drink used: TICKET FULLY USED."""
         self.ensure_one()
         return self.state == 'done' and self.meal_count >= self.meal_allowance \
-            and self.drinks_count >= self.drinks_allowance
+            and self.dessert_count >= self.dessert_allowance and self.drinks_count >= self.drinks_allowance
 
     def _ilri_scan_items(self, event, current=None):
         """The per-item status the scanner shows: entry, meal and drinks in plain words."""
@@ -235,7 +245,7 @@ class EventRegistration(models.Model):
         valid = self.sudo().ilri_redemption_ids.filtered(lambda r: r.state == 'valid')
 
         def last(kind):
-            scan = valid.filtered(lambda r: r.kind == kind)[:1]   # newest first
+            scan = valid.filtered(lambda r: r._ilri_is(kind))[:1]   # newest first
             return {'time': Redemption._ilri_when(scan.redeemed_at, event), 'station': scan.station_id.name or ''} \
                 if scan else {'time': '', 'station': ''}
 
@@ -248,7 +258,10 @@ class EventRegistration(models.Model):
         return {
             'current': current or False,
             'entry': dict(last('checkin'), done=self.state == 'done'),
-            'meal': dict(last('meal'), total=self.meal_allowance, used=self.meal_count),
+            'mode': event.ilri_dessert_mode or 'none',
+            'meal': dict(last('plate'), total=self.meal_allowance, used=self.meal_count),
+            'dessert': dict(last('dessert'), total=self.dessert_allowance, used=self.dessert_count,
+                            where=self._ilri_dessert_where(event)),
             'drinks': {
                 'total': self.drinks_allowance, 'used': self.drinks_count,
                 'left': max(0, self.drinks_allowance - self.drinks_count),
@@ -317,10 +330,16 @@ class EventRegistration(models.Model):
             '<a href="/odoo/action-ilri_event_voucher.action_ilri_attendees/{id}">{link}</a></span>'
         ).format(text=_("Already registered on %s.", date), id=duplicate.id, link=_("Open registration?"))
 
-    @api.depends('meal_allowance', 'drinks_allowance')
+    @api.depends('meal_allowance', 'drinks_allowance', 'dessert_allowance')
     def _compute_ilri_register_note(self):
         for registration in self:
             meals, drinks = registration.meal_allowance, registration.drinks_allowance
+            if registration.dessert_allowance:
+                registration.ilri_register_note = _(
+                    "Gets %(meals)s %(meal_word)s & dessert and %(drinks)s %(drink_word)s vouchers.",
+                    meals=meals, meal_word=_('meal') if meals == 1 else _('meals'),
+                    drinks=drinks, drink_word=_('drink') if drinks == 1 else _('drinks'))
+                continue
             registration.ilri_register_note = _(
                 "Gets %(meals)s %(meal_word)s and %(drinks)s %(drink_word)s vouchers.",
                 meals=meals, meal_word=_('meal') if meals == 1 else _('meals'),
@@ -497,7 +516,7 @@ class EventRegistration(models.Model):
 
     @api.depends('is_comp', 'comp_extra_meals', 'comp_extra_drinks', 'drink_preference',
                  'drink_choice', 'drink_choice_locked', 'ilri_allowance_fixed', 'ilri_fixed_meals', 'ilri_fixed_drinks',
-                 'event_id.ilri_meal_allowance', 'event_id.ilri_drinks_allowance',
+                 'event_id.ilri_meal_allowance', 'event_id.ilri_drinks_allowance', 'event_id.ilri_dessert_mode',
                  'event_id.ilri_drink_allowance_ids.beverage', 'event_id.ilri_drink_allowance_ids.drinks',
                  'event_id.ilri_drink_allowance_ids.sequence',
                  'event_ticket_id.ilri_meal_allowance', 'event_ticket_id.ilri_drink_allowance')
@@ -506,6 +525,7 @@ class EventRegistration(models.Model):
             if registration.ilri_allowance_fixed:   # manual override: kept whatever the event says
                 registration.meal_allowance = registration.ilri_fixed_meals
                 registration.drinks_allowance = registration.ilri_fixed_drinks
+                registration._ilri_set_dessert_allowance()
                 continue
             event = registration.event_id
             ticket = registration.event_ticket_id
@@ -518,6 +538,7 @@ class EventRegistration(models.Model):
             # the drink chosen at the bar counts once locked: "Wine: 1" holds for a guest registered for beer
             registration.drinks_allowance = registration._ilri_drinks_allowance_for(
                 registration.drink_choice if registration.drink_choice_locked else registration.drink_preference)
+            registration._ilri_set_dessert_allowance()
 
     def _ilri_drinks_allowance_for(self, beverage):
         """Drinks this attendee may have when drinking `beverage` (the event's per-beverage lines)."""
@@ -530,9 +551,23 @@ class EventRegistration(models.Model):
             base = ticket.ilri_drink_allowance
         return base + self.comp_extra_drinks
 
-    @api.depends('ilri_redemption_ids.kind', 'ilri_redemption_ids.state', 'ilri_redemption_ids.redeemed_at',
+    def _ilri_set_dessert_allowance(self):
+        """One dessert with each meal (comps and manual overrides too), none in the 'No dessert' mode."""
+        for registration in self:
+            registration.dessert_allowance = registration.meal_allowance \
+                if registration.event_id.ilri_dessert_mode in ('separate', 'with_plate') else 0
+
+    def _ilri_dessert_where(self, event):
+        """'the dessert table' when a station serves dessert only, else 'the food counter'."""
+        stations = self.env['ilri.voucher.station'].sudo().search(
+            [('station_type', '=', 'food'), ('serves', '=', 'dessert'), ('active', '=', True),
+             ('event_id', 'in', [False, event.id])], limit=1)
+        return _("the dessert table") if stations else _("the food counter")
+
+    @api.depends('ilri_redemption_ids.kind', 'ilri_redemption_ids.part', 'ilri_redemption_ids.state',
+                 'ilri_redemption_ids.redeemed_at',
                  'ilri_redemption_ids.quantity',
-                 'meal_allowance', 'drinks_allowance', 'state', 'date_closed', 'ticket_sent_at',
+                 'meal_allowance', 'drinks_allowance', 'dessert_allowance', 'state', 'date_closed', 'ticket_sent_at',
                  'ilri_cancelled_at', 'create_date')
     def _compute_redemptions(self):
         for registration in self:
@@ -543,8 +578,14 @@ class EventRegistration(models.Model):
                 registration.date_closed if registration.state == 'done' else False)
             registration.checkin_station_id = first.station_id
             registration.checkin_by = first.user_id
-            meals = valid.filtered(lambda r: r.kind == 'meal')
+            meals = valid.filtered(lambda r: r._ilri_is('plate'))      # plates (and plate + dessert)
+            desserts = valid.filtered(lambda r: r._ilri_is('dessert'))  # desserts (and plate + dessert)
             drinks = valid.filtered(lambda r: r.kind == 'drinks')
+            registration.dessert_count = len(desserts)
+            registration.plate_used = bool(meals) and len(meals) >= registration.meal_allowance
+            registration.plate_used_at = max(meals.mapped('redeemed_at')) if meals else False
+            registration.dessert_used = bool(desserts) and len(desserts) >= registration.dessert_allowance
+            registration.dessert_used_at = max(desserts.mapped('redeemed_at')) if desserts else False
             served = sum(scan.quantity or 1 for scan in drinks)   # one scan can serve several drinks
             registration.meal_count = len(meals)
             registration.drinks_count = served
@@ -554,8 +595,9 @@ class EventRegistration(models.Model):
             registration.drinks_redeemed = bool(drinks)
             registration.drinks_redeemed_at = max(drinks.mapped('redeemed_at')) if drinks else False
             registration.meals_left = max(0, registration.meal_allowance - len(meals))
-            used_up = len(meals) >= registration.meal_allowance and len(drinks) >= registration.drinks_allowance
-            if not meals and not drinks:
+            used_up = len(meals) >= registration.meal_allowance and len(drinks) >= registration.drinks_allowance \
+                and len(desserts) >= registration.dessert_allowance
+            if not meals and not drinks and not desserts:
                 registration.redemption_status = 'none'
             elif used_up:
                 registration.redemption_status = 'done'
@@ -564,9 +606,9 @@ class EventRegistration(models.Model):
 
             if registration.state == 'cancel':
                 status = 'cancelled'
-            elif (meals or drinks) and used_up:
+            elif (meals or drinks or desserts) and used_up:
                 status = 'all_used'
-            elif meals or drinks:
+            elif meals or drinks or desserts:
                 status = 'partly_used'
             elif registration.state == 'done' or checkins:
                 status = 'checked_in'
@@ -595,9 +637,11 @@ class EventRegistration(models.Model):
             'scan': _("Scanned %s", format_datetime(self.env, when, tz=tz, dt_format='d MMM, HH:mm')),
         }[what]
 
-    @api.depends('meal_count', 'meal_allowance', 'drinks_count', 'drinks_allowance')
+    @api.depends('meal_count', 'meal_allowance', 'drinks_count', 'drinks_allowance', 'dessert_count',
+                 'dessert_allowance')
     def _compute_progress(self):
         for registration in self:
+            registration.desserts_progress = '%s / %s' % (registration.dessert_count, registration.dessert_allowance)
             registration.meals_progress = '%s / %s' % (registration.meal_count, registration.meal_allowance)
             registration.drinks_progress = '%s / %s' % (registration.drinks_count, registration.drinks_allowance)
 
@@ -719,7 +763,20 @@ class EventRegistration(models.Model):
         else:
             drink_lines = [_('Preference: %s', drink_label or ask), _('Confirm at your first drink.')]
         name = (self.name or '').strip()
+        mode = event.ilri_dessert_mode or 'none'
+        meal_lines = [_('Serve: %s', meal_label or ask)]
+        if mode == 'separate':
+            meal_word = _('MEAL & DESSERT') if meals == 1 else _('MEALS & DESSERTS')
+            meal_lines.append(_('Plate at the food counter, dessert at the dessert table'))
+        elif mode == 'with_plate':
+            meal_word = _('MEAL & DESSERT') if meals == 1 else _('MEALS & DESSERTS')
+            meal_lines.append(_('Dessert included'))
+        else:
+            meal_word = _('MEAL') if meals == 1 else _('MEALS')
         return {
+            'includes_title': _('Entry, dinner, dessert & drinks') if mode != 'none' and meals
+            else _('Entry, dinner & drinks'),
+            'includes_long': mode != 'none' and bool(meals),
             'date_short': format_datetime(self.env, begin, tz=tz, dt_format='EEE, d MMM') if begin else '',
             'time_short': format_datetime(self.env, begin, tz=tz, dt_format='h:mm a') if begin else '',
             'venue_text': venue,
@@ -729,8 +786,7 @@ class EventRegistration(models.Model):
             'barcode_ink': self._ilri_barcode_data_uri(self._ilri_token('admit').short_code, ink='#211B18'),
             'includes': [
                 {'number': 1, 'label': _('ENTRY'), 'lines': [_('Scan at the gate on arrival.')]},
-                {'number': meals, 'label': _('MEAL') if meals == 1 else _('MEALS'),
-                 'lines': [_('Serve: %s', meal_label or ask)] if meals else [_('Not included')]},
+                {'number': meals, 'label': meal_word, 'lines': meal_lines if meals else [_('Not included')]},
                 {'number': drinks, 'label': _('DRINK') if drinks == 1 else _('DRINKS'),
                  'lines': drink_lines if drinks else [_('Not included')]},
             ],
@@ -910,6 +966,16 @@ class EventRegistration(models.Model):
                 return _("Meal %(n)s of %(total)s redeemed for %(name)s.",
                          n=self.meal_count, total=self.meal_allowance, name=self.name)
             return _("Meal voucher redeemed for %(name)s.", name=self.name)
+        if voucher == 'dessert':
+            if self.dessert_allowance > 1 and number:
+                return _("Dessert %(n)s of %(total)s redeemed for %(name)s.",
+                         n=number, total=self.dessert_allowance, name=self.name)
+            return _("Dessert redeemed for %(name)s.", name=self.name)
+        if voucher == 'plate':
+            if self.meal_allowance > 1 and number:
+                return _("Plate %(n)s of %(total)s served to %(name)s.",
+                         n=number, total=self.meal_allowance, name=self.name)
+            return _("Plate served to %(name)s.", name=self.name)
         if self.drinks_allowance > 1:
             return _("Drink %(n)s of %(total)s redeemed for %(name)s.",
                      n=self.drinks_count, total=self.drinks_allowance, name=self.name)
@@ -1042,7 +1108,8 @@ class EventRegistration(models.Model):
 
         scans = reg.ilri_redemption_ids.sorted(lambda r: (r.redeemed_at, r.id))
         valid = scans.filtered(lambda r: r.state == 'valid')
-        meals = valid.filtered(lambda r: r.kind == 'meal')
+        meals = valid.filtered(lambda r: r._ilri_is('plate'))
+        desserts = valid.filtered(lambda r: r._ilri_is('dessert'))
         drinks = valid.filtered(lambda r: r.kind == 'drinks')
         checkin = valid.filtered(lambda r: r.kind == 'checkin')[:1]
 
@@ -1050,12 +1117,15 @@ class EventRegistration(models.Model):
             return ' · '.join(part for part in (when(scan.redeemed_at), scan.station_id.name, scan.staff_name)
                               if part) if scan else ''
 
-        latest = max([(s.redeemed_at, s.kind) for s in valid] or [(False, '')], key=lambda x: x[0] or reg.create_date)
+        latest = max([(s.redeemed_at, 'dessert' if s.part == 'dessert' else s.kind) for s in valid] or [(False, '')], key=lambda x: x[0] or reg.create_date)
         base_meals = event.ilri_meal_allowance
         base_drinks = reg.drinks_allowance - reg.comp_extra_drinks
         allowance = _("%(m)s %(mw)s · %(d)s %(dw)s", m=reg.meal_allowance,
                       mw=_('meal') if reg.meal_allowance == 1 else _('meals'), d=reg.drinks_allowance,
                       dw=_('drink') if reg.drinks_allowance == 1 else _('drinks'))
+        if reg.dessert_allowance:
+            allowance += ' · ' + _("%(n)s %(w)s", n=reg.dessert_allowance,
+                                   w=_('dessert') if reg.dessert_allowance == 1 else _('desserts'))
         extras = []
         if reg.comp_extra_meals and not reg.is_comp:
             extras.append(_("+%s meal comp", reg.comp_extra_meals))
@@ -1094,7 +1164,8 @@ class EventRegistration(models.Model):
                 if scan.kind == 'checkin':
                     title = _("Checked in")
                 elif scan.kind == 'meal':
-                    title = _("Meal redeemed")
+                    title = {'plate': _("Plate served"), 'dessert': _("Dessert served"),
+                             'plate_and_dessert': _("Meal served (plate + dessert)")}.get(scan.part, _("Meal redeemed"))
                 else:
                     qty = scan.quantity or 1
                     first = scan.drink_from or scan.sequence or drink_no + 1
@@ -1148,11 +1219,14 @@ class EventRegistration(models.Model):
             'is_comp': reg.is_comp,
             'qr': reg._ilri_qr_data_uri(reg._ilri_token('admit')._ilri_url(), 240),
             'qr_token': reg._ilri_token('admit').short_code,
-            'latest_tile': {'checkin': 'checkin', 'meal': 'meal', 'drinks': 'drinks'}.get(latest[1], ''),
+            'dessert_mode': event.ilri_dessert_mode or 'none',
+            'latest_tile': {'checkin': 'checkin', 'meal': 'meal', 'dessert': 'dessert', 'drinks': 'drinks'}.get(latest[1], ''),
             'checkin': {'done': bool(reg.checkin_datetime),
                         'detail': where(checkin) or when(reg.checkin_datetime)},
             'meal': {'total': reg.meal_allowance, 'used': reg.meal_count,
                      'left': max(0, reg.meal_allowance - reg.meal_count), 'detail': where(meals[-1:])},
+            'dessert': {'total': reg.dessert_allowance, 'used': reg.dessert_count,
+                        'left': max(0, reg.dessert_allowance - reg.dessert_count), 'detail': where(desserts[-1:])},
             'drinks': {'total': reg.drinks_allowance, 'used': reg.drinks_count, 'left': reg.drinks_remaining,
                        'detail': where(drinks[-1:])},
             'rows': [

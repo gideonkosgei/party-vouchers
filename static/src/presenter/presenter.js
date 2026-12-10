@@ -213,6 +213,9 @@ function ilriPresenter() {
         const c = state.control;
         const parts = [];
         const h = state.handover;
+        if (state.test_banner) {
+            parts.push('<div class="ilri-test-stripe" role="status"><span>' + esc(state.test_banner.label) + "</span></div>");
+        }
         if (state.notice) {
             parts.push(
                 '<div class="p-banner"><p>' + esc(state.notice) + '</p><button type="button" class="ilri-btn" data-cmd="notice_ok">OK</button></div>'
@@ -787,15 +790,18 @@ function ilriPresenter() {
         );
     }
 
-    function segmentDialog(id) {
+    function segmentDialog(id, preset) {
         const o = state.options;
         const r = id === "new" ? null : state.rundown.find((x) => x.id === Number(id));
-        const v = r || { title: "", type: "title_card", line: "", notes: "", scenes: ["idle", "programme", "photos"], interval: "20", planned_time: 0 };
+        const v = r || { title: "", type: "title_card", line: "", notes: "", scenes: ["idle", "programme", "photos"], interval: "20", planned_time: 0, ...(preset || {}) };
+        const suggestions = !r && !preset ? o.suggestions || [] : [];
         const time = v.planned_time ? String(Math.floor(v.planned_time)).padStart(2, "0") + ":" + String(Math.round((v.planned_time % 1) * 60)).padStart(2, "0") : "";
         const opt = (list, current, key, label) =>
             list.map((x) => '<option value="' + esc(x[key]) + '"' + (String(x[key]) === String(current) ? " selected" : "") + ">" + esc(x[label]) + "</option>").join("");
         openDialog(
             '<p class="p-caption">Rundown</p><h2 class="p-dialog-title">' + (r ? "Edit segment" : "Add segment") + "</h2>" +
+                suggestions.map((s, i) => '<p class="p-suggest">Suggested: <b>' + esc(s.title) + "</b> · " + esc(String(Math.floor(s.planned_time)).padStart(2, "0") + ":" + String(Math.round((s.planned_time % 1) * 60)).padStart(2, "0")) +
+                    ' <button type="button" class="ilri-link" data-suggest="' + i + '">Use</button></p>').join("") +
                 '<div class="p-field-row"><label class="p-field">Time<input class="ilri-input" name="time" type="time" value="' + esc(time) + '"/></label>' +
                 '<label class="p-field">Type<select class="ilri-input" name="type">' + opt(o.types, v.type, "key", "name") + "</select></label></div>" +
                 '<label class="p-field">Title<input class="ilri-input" name="title" maxlength="80" required value="' + esc(v.title) + '"/></label>' +
@@ -826,6 +832,9 @@ function ilriPresenter() {
         const sync = () => form.querySelectorAll("[data-for]").forEach((x) => (x.hidden = !x.dataset.for.split(" ").includes(form.type.value)));
         form.type.addEventListener("change", sync);
         sync();
+        form.querySelectorAll("[data-suggest]").forEach((b) =>
+            b.addEventListener("click", () => segmentDialog("new", suggestions[Number(b.dataset.suggest)]))
+        );
         const del = form.querySelector("[data-delete]");
         if (del) {
             del.addEventListener("click", async () => {

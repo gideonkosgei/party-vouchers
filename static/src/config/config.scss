@@ -223,3 +223,65 @@
     &.ilri-notice-strong { border: 2px solid $ilri-ink; display: block; strong { display: block; margin-bottom: 2px; } }
 }
 .ilri-pin-camera-note { margin: -6px 0 12px; font-size: $ilri-fs-small; color: $ilri-grey; }
+
+// Dessert: three option cards, the selected one solid black, one explanation line each
+.ilri-mode-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 8px 0 4px;
+}
+.ilri-mode-card {
+    display: block;   // a flex <button> is sized before its text wraps (Chrome): block keeps both lines inside
+    width: 100%;
+    padding: 12px 14px;
+    text-align: left;
+    background: #fff;
+    color: #111;
+    border: 1.5px solid #111;
+    border-radius: 10px;
+    cursor: pointer;
+    height: auto;
+    min-height: 0;
+    white-space: normal;
+    &.active { background: #111; color: #fff; }
+    &:disabled { cursor: not-allowed; opacity: 0.45; }
+    &.active:disabled { opacity: 1; }
+}
+.ilri-mode-card-title { display: block; font-weight: 700; font-size: 14px; }
+.ilri-mode-card-text { display: block; margin-top: 4px; font-size: 12px; line-height: 1.35; }
+.ilri-input-num { width: 90px; }
+@media (max-width: 720px) {
+    .ilri-mode-cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+// Test runs: monochrome cards; the running one has a thick black border
+.ilri-testrun-card {
+    border: 1.5px solid #111;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 12px 0;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    .ilri-config-buttons { margin-top: 4px; }
+}
+.ilri-testrun-running { border-width: 3px; }
+.ilri-testrun-head { display: flex; align-items: center; gap: 10px; }
+.ilri-testrun-name { font-weight: 700; font-size: 15px; }
+.ilri-testrun-meta { font-size: 13px; color: #333; }
+.ilri-testrun-stations { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
+.ilri-testrun-warn { color: #111; font-weight: 600; }
+.ilri-testrun-history { margin-top: 12px; }
+.ilri-testrun-line { font-size: 12px; padding: 6px 0; border-top: 1px solid #e3e3e3; }
+.ilri-testrun-counts ul { margin: 4px 0 12px; padding-left: 18px; font-size: 13px; }
+.ilri-tr-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.3;
+    cursor: pointer;
+}
+.ilri-testrun-card > .ilri-tr-option { align-self: flex-start; }

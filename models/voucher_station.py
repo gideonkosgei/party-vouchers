@@ -16,7 +16,14 @@ class IlriVoucherStation(models.Model):
         ('food', 'Food'),
         ('roaming', 'Roaming'),
     ], 'Type', required=True, default='bar',
-        help="Gate checks attendees in, Bar redeems drinks, Food redeems meals, Roaming can do all three.")
+        help="Gate checks attendees in, Bar redeems drinks, Food redeems meals (see Serves), Roaming can do all of them.")
+    serves = fields.Selection([
+        ('plate', 'Plate'),
+        ('dessert', 'Dessert'),
+        ('plate_and_dessert', 'Plate + dessert (asks)'),
+    ], 'Serves', default='plate', required=True,
+        help="Food stations, when the event's dessert is scanned apart from the plate: what this counter "
+             "serves. A counter serving both asks which part while both are available.")
     active = fields.Boolean(default=True)
     service_start = fields.Float('Service From', help="Local time the station opens (empty: when the event opens).")
     service_end = fields.Float('Service Until', help="Local time the station closes (empty: when the event closes).")
@@ -31,6 +38,18 @@ class IlriVoucherStation(models.Model):
     def _compute_display_name(self):
         for station in self:
             station.display_name = station.name
+
+    def _ilri_serves(self):
+        """What a meal scan here serves in the 'separate' dessert mode: plate, dessert or plate_and_dessert
+        (no station or a roaming one: either part, asking while both are left)."""
+        return (self.serves or 'plate') if self.station_type == 'food' else 'plate_and_dessert'
+
+    def _ilri_card_label(self):
+        """'Food counter A · Plate', 'Dessert table · Dessert' on the station cards."""
+        self.ensure_one()
+        if self.station_type != 'food':
+            return self.name
+        return '%s · %s' % (self.name, dict(self._fields['serves']._description_selection(self.env))[self.serves or 'plate'])
 
     def _ilri_allows(self, user):
         self.ensure_one()

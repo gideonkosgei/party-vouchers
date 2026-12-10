@@ -120,6 +120,21 @@ export class IlriScanResultCompact extends IlriScanResult {
         return _t("Serve %s", this.position());
     }
 
+    // ------------------------------------------------------------ SERVE WHICH? (plate or dessert)
+
+    get partChoice() {
+        return this.r.part_choice || false;
+    }
+
+    get partLabel() {
+        const opt = (this.partChoice.options || []).find((o) => o.key === this.state.part);
+        return opt ? opt.button : _t("Serve");
+    }
+
+    servePart() {
+        this.props.onAction("serve_part", this.state.part);
+    }
+
     // ------------------------------------------------------------ per-item status
 
     /** Rows for ENTRY / MEAL / DRINKS (only: a subset). */
@@ -128,8 +143,13 @@ export class IlriScanResultCompact extends IlriScanResult {
         if (!items) {
             return [];
         }
-        const current = { checkin: "entry", meal: "meal", drinks: "drinks" }[items.current] || "";
+        const current = { checkin: "entry", meal: "meal", dessert: "dessert", drinks: "drinks" }[items.current] || "";
         const refused = ["rejected", "attention"].includes(this.r.severity);
+        // the part this scan just served: "Served now · 13:10 · Food A"
+        const servedNow = (key, item) =>
+            this.r.severity === "success" && current === key && item && item.used
+                ? { status: _t("Served now"), detail: at(item), tag: { text: _t("DONE"), cls: "tag-solid" } }
+                : null;
         const rows = [];
         const e = items.entry;
         rows.push({
@@ -139,9 +159,15 @@ export class IlriScanResultCompact extends IlriScanResult {
             detail: e.done ? at(e) : "",
             tag: e.done ? { text: _t("DONE"), cls: "tag-solid" } : { text: _t("NOT YET"), cls: "tag-dashed" },
         });
+        // the meal voucher: PLATE + DESSERT rows (scanned separately), one MEAL · plate + dessert row (served
+        // together) or MEAL (no dessert)
+        const mode = items.mode || "none";
         const m = items.meal;
-        let meal;
-        if (!m.total) {
+        const plateWord = mode === "separate" ? _t("plates") : _t("meals");
+        let meal = servedNow("meal", m);
+        if (meal) {
+            // just served
+        } else if (!m.total) {
             meal = { status: _t("No meal on this ticket"), detail: "", tag: { text: _t("NONE"), cls: "tag-dashed" } };
         } else if (m.used >= m.total) {
             meal = { status: _t("Served"), detail: at(m), tag: { text: _t("DONE"), cls: "tag-solid" } };
@@ -149,12 +175,37 @@ export class IlriScanResultCompact extends IlriScanResult {
             meal = { status: _t("Still available"), detail: _t("Send to the food counter"), tag: { text: _t("AVAILABLE"), cls: "tag-outline" } };
         } else {
             meal = {
-                status: m.used ? _t("%(used)s of %(total)s meals served", { used: m.used, total: m.total }) : _t("Not served yet"),
+                status: m.used
+                    ? _t("%(used)s of %(total)s %(what)s served", { used: m.used, total: m.total, what: plateWord })
+                    : _t("Not served yet"),
                 detail: "",
                 tag: { text: _t("AVAILABLE"), cls: "tag-outline" },
             };
         }
-        rows.push({ key: "meal", label: _t("Meal"), ...meal });
+        const mealLabel = { separate: _t("Plate"), with_plate: _t("Meal · plate + dessert") }[mode] || _t("Meal");
+        rows.push({ key: "meal", label: mealLabel, ...meal });
+        const s = items.dessert;
+        if (mode === "separate" && s && s.total) {
+            let dessert = servedNow("dessert", s);
+            if (dessert) {
+                // just served
+            } else if (s.used >= s.total) {
+                dessert = { status: _t("Served"), detail: at(s), tag: { text: _t("DONE"), cls: "tag-solid" } };
+            } else if (current !== "dessert") {
+                dessert = {
+                    status: _t("Still available"),
+                    detail: _t("Collect at %s", s.where || _t("the dessert table")),
+                    tag: { text: _t("AVAILABLE"), cls: "tag-outline" },
+                };
+            } else {
+                dessert = {
+                    status: s.used ? _t("%(used)s of %(total)s desserts served", { used: s.used, total: s.total }) : _t("Not served yet"),
+                    detail: "",
+                    tag: { text: _t("AVAILABLE"), cls: "tag-outline" },
+                };
+            }
+            rows.push({ key: "dessert", label: _t("Dessert"), ...dessert });
+        }
         const d = items.drinks;
         let drinks;
         if (!d.total && !d.max) {
@@ -203,11 +254,16 @@ export class IlriScanResultCompact extends IlriScanResult {
             override: _t("Serve anyway"),
             retry: _t("Retry"),
             meal: _t("Serve meal"),
+            dessert: _t("Serve dessert"),
             drinks: _t("Serve drink"),
             request_comp: _t("Request comp"),
             view_history: _t("History"),
         };
-        return (r.actions || []).filter((a) => labels[a]).slice(0, 2).map((a) => ({ key: a, label: labels[a] }));
+        // MEAL, DESSERT OR DRINK? offers all three; otherwise at most two beside the main button
+        return (r.actions || [])
+            .filter((a) => labels[a])
+            .slice(0, r.status === "choose" ? 3 : 2)
+            .map((a) => ({ key: a, label: labels[a] }));
     }
 
     get nextLabel() {

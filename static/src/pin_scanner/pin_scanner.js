@@ -458,6 +458,7 @@ export class IlriPinScanner extends Component {
                 quantity: extra.quantity || null,
                 serve_more: Boolean(extra.serveMore),
                 confirm: Boolean(extra.confirm),
+                part: extra.part || null,
             });
             if (result) {
                 this.show(result);
@@ -484,6 +485,11 @@ export class IlriPinScanner extends Component {
 
     show(result) {
         this.state.result = result;
+        // a test run: the phone joins or leaves it on this scan
+        this.state.info.test_mode = result.test_mode || false;
+        if (result.test_notice) {
+            this.state.message = result.test_notice;
+        }
         if (result.severity === "success" && (result.actions || []).includes("undo") && result.redemption_id) {
             this.state.undo = { id: result.redemption_id, until: Date.now() + 1000 * (result.undo_seconds || 10) };
             this.tick();
@@ -517,6 +523,9 @@ export class IlriPinScanner extends Component {
             const answer = await this.call("/state");
             if (answer && answer.signed_in) {
                 Object.assign(this.state.info, answer);
+                if (answer.test_notice) {
+                    this.state.message = answer.test_notice;
+                }
             } else if (answer) {
                 this.toLock("");
             }
@@ -536,6 +545,7 @@ export class IlriPinScanner extends Component {
             case "check_in_and_serve":
                 return this.scan(result.code, { type: last.type || result.voucher_type, checkIn: true, source: last.source });
             case "meal":
+            case "dessert":
             case "drinks":
                 return this.scan(result.code, { type: key, source: last.source });
             case "serve":
@@ -552,7 +562,11 @@ export class IlriPinScanner extends Component {
                     type: last.type || result.voucher_type,
                     source: last.source,
                     confirm: true,
+                    part: result.part || null,
                 });
+            case "serve_part":
+                // SERVE WHICH?: the plate or the dessert (one scan never serves both)
+                return this.scan(result.code || last.code, { type: "meal", source: last.source, part: value });
             case "serve_more":
                 // ALREADY SERVED JUST NOW: open the quantity step again (the repeat-scan check is skipped)
                 return this.scan(result.code || last.code, { type: "drinks", source: last.source, serveMore: true });

@@ -1,6 +1,6 @@
 {
     'name': 'ILRI Event Voucher',
-    'version': '18.0.5.4.0',
+    'version': '18.0.5.5.0',
     'summary': 'ILRI Staff Party ticket, meal and drinks vouchers, and attendee import from CSV/Excel',
     'description': """
 Replaces the Events "Full Page Ticket" PDF with the ILRI Staff Party ticket

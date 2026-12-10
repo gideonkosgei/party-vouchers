@@ -133,8 +133,10 @@ class TestPremiumTicket(HttpCase):
         self.assertEqual(v['number'], '%04d' % self.reg.id)
         self.assertFalse(v['barcode_main'], "no 1D barcode on the premium ticket")
         self.assertTrue(v['qr_ink'].startswith('data:image/png;base64,'))
-        self.assertEqual([(i['number'], i['label']) for i in v['includes']], [(1, 'ENTRY'), (1, 'MEAL'), (4, 'DRINKS')])
-        self.assertEqual(v['includes'][1]['lines'], ['Serve: Vegetarian'])
+        self.assertEqual([(i['number'], i['label']) for i in v['includes']],
+                         [(1, 'ENTRY'), (1, 'MEAL & DESSERT'), (4, 'DRINKS')])
+        self.assertEqual(v['includes'][1]['lines'],
+                         ['Serve: Vegetarian', 'Plate at the food counter, dessert at the dessert table'])
         self.assertEqual(v['includes'][2]['lines'], ['Preference: Wine', 'Confirm at your first drink.'])
         self.assertFalse(v['name_long'])
         self.assertTrue(self.long._ilri_ticket_values()['name_long'], "30 characters: the smaller name size")
@@ -145,7 +147,7 @@ class TestPremiumTicket(HttpCase):
         self.event.address_id = False
         v = self.long._ilri_ticket_values()
         self.assertEqual(v['venue_text'], '')
-        self.assertEqual(v['includes'][1]['lines'], ['Serve: Ask at the counter'])
+        self.assertEqual(v['includes'][1]['lines'], ['Serve: Ask at the counter', 'Plate at the food counter, dessert at the dessert table'])
         self.assertEqual(v['includes'][2]['lines'], ['Preference: Ask at the counter', 'Confirm at your first drink.'])
         self.event.address_id = self.env.company.partner_id
         self.assertNotIn(self.env.company.name, self.long._ilri_ticket_values()['venue_text'], "never the company name")

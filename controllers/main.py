@@ -74,16 +74,23 @@ class IlriVoucherController(http.Controller):
         sheet.write(row, 0, _('Guests who changed their drink'))
         sheet.write_number(row, 1, catering['drink_changed'])
         row += 2
-        sheet.write(row, 0, _('Meals allowed'), bold)
-        sheet.write_number(row, 1, sum(attendees.mapped('meal_allowance')))
-        sheet.write(row + 1, 0, _('Drinks allowed'), bold)
-        sheet.write_number(row + 1, 1, sum(attendees.mapped('drinks_allowance')))
+        food = catering['food']
+        food_rows = [(_('Plates planned'), food['plates_planned']), (_('Plates served'), food['plates_served'])]
+        if food['mode'] != 'none':
+            food_rows += [
+                (_('Desserts planned (+%s%% buffer)', food['dessert_buffer']), food['desserts_planned']),
+                (_('Desserts served'), food['desserts_served']),
+            ]
+        food_rows.append((_('Drinks allowed'), sum(attendees.mapped('drinks_allowance'))))
+        for offset, (label, value) in enumerate(food_rows):
+            sheet.write(row + offset, 0, label, bold)
+            sheet.write_number(row + offset, 1, value)
         sheet.set_column(0, 0, 28)
         sheet.set_column(1, 1, 10)
 
         sheet = book.add_worksheet(_('Attendees'))
         headers = [_('Name'), _('Email'), _('Dietary preference'), _('Beverage preference'), _('Meals'), _('Drinks'),
-                   _('Complimentary'), _('Drink served'), _('Drinks used')]
+                   _('Complimentary'), _('Drink served'), _('Drinks used'), _('Plate served'), _('Dessert served')]
         for col, header in enumerate(headers):
             sheet.write(0, col, header, bold)
         for row, attendee in enumerate(attendees, 1):
@@ -98,11 +105,13 @@ class IlriVoucherController(http.Controller):
             sheet.write(row, 7, dict(attendee._fields['drink_choice']._description_selection(request.env)).get(
                 attendee.drink_choice, '') if attendee.drink_choice_locked else '')
             sheet.write_number(row, 8, attendee.drinks_count)
+            sheet.write(row, 9, _('Yes') if attendee.plate_used else '')
+            sheet.write(row, 10, _('Yes') if attendee.dessert_used else '')
         sheet.autofilter(0, 0, max(1, len(attendees)), len(headers) - 1)
         sheet.freeze_panes(1, 0)
         sheet.set_column(0, 1, 32)
         sheet.set_column(2, 3, 20)
-        sheet.set_column(4, 8, 12)
+        sheet.set_column(4, 10, 12)
         book.close()
 
         filename = '%s - catering.xlsx' % event.name.replace('/', '-')
@@ -144,7 +153,7 @@ class IlriVoucherController(http.Controller):
             statuses = dict(Registration._fields['attendee_status'].selection)
             categories = dict(Registration._fields['comp_category'].selection)
             headers = [_('Name'), _('Email'), _('Dietary preference'), _('Beverage preference'), _('Status'),
-                       _('Ticket'), _('Meals'), _('Meals used'), _('Drinks'), _('Drinks used'), _('Checked in'),
+                       _('Ticket'), _('Meals'), _('Meals used'), _('Desserts'), _('Desserts used'), _('Drinks'), _('Drinks used'), _('Checked in'),
                        _('Registered')]
             if kind == 'comps':
                 headers += [_('Comp category')]
@@ -152,7 +161,7 @@ class IlriVoucherController(http.Controller):
             for a in attendees:
                 row = [a.name or '', a.email or '', a._ilri_meal_label() or _('Not specified'),
                        a._ilri_drink_label() or _('Not specified'), statuses.get(a.attendee_status, ''),
-                       a._ilri_ticket_code(), a.meal_allowance, a.meal_count, a.drinks_allowance, a.drinks_count,
+                       a._ilri_ticket_code(), a.meal_allowance, a.meal_count, a.dessert_allowance, a.dessert_count, a.drinks_allowance, a.drinks_count,
                        when(a.checkin_datetime), when(a.create_date)]
                 if kind == 'comps':
                     row.append(categories.get(a.comp_category, ''))

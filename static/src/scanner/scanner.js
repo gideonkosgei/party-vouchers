@@ -42,7 +42,11 @@
         resultBox.appendChild(el("div", "result_msg", result.message));
         if (result.attendee) {
             var sub = result.attendee;
-            if (result.meals) { sub += " · Meals " + result.meals + " · Drinks " + result.drinks; }
+            if (result.meals) {
+                sub += " · Meals " + result.meals;
+                if (result.desserts) { sub += " · Desserts " + result.desserts; }
+                sub += " · Drinks " + result.drinks;
+            }
             resultBox.appendChild(el("div", "result_sub", sub));
         }
         choices.style.display = result.state === "choose" ? "" : "none";

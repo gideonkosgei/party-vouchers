@@ -16,6 +16,9 @@
     <t t-name="ilri_event_voucher.VoucherDashboard">
         <div t-attf-class="o_ilri_voucher o_action o_ilri_dash h-100 overflow-auto #{state.data and !state.data.can_open ? 'o_ilri_readonly' : ''}">
             <div class="o_ilri_dash_inner">
+                <div t-if="state.data and state.data.test_banner" class="ilri-test-stripe mb-3" role="status">
+                    <span t-esc="state.data.test_banner.label"/>
+                </div>
                 <t t-if="!state.data or !state.data.event">
                     <div class="o_ilri_card o_ilri_empty_page">
                         <div class="o_ilri_display">NO EVENT YET</div>
@@ -106,7 +109,14 @@
                                 t-att-title="state.data.can_open ? 'Open: ' + card.label : ''">
                             <div class="o_ilri_kpi_top">
                                 <div class="o_ilri_label" t-esc="card.label"/>
-                                <div class="o_ilri_kpi_value">
+                                <div t-if="card.split" class="o_ilri_kpi_split">
+                                    <div t-foreach="card.split" t-as="part" t-key="part_index" class="o_ilri_kpi_value">
+                                        <span class="o_ilri_kpi_part" t-esc="part.label"/>
+                                        <span class="o_ilri_display" t-esc="part.value"/>
+                                        <span class="o_ilri_kpi_target">/ <t t-esc="part.target"/></span>
+                                    </div>
+                                </div>
+                                <div t-else="" class="o_ilri_kpi_value">
                                     <span class="o_ilri_display" t-esc="card.value"/>
                                     <span t-if="card.target !== null" class="o_ilri_kpi_target">/ <t t-esc="card.target"/></span>
                                 </div>
@@ -127,7 +137,7 @@
                             <div class="o_ilri_card_head">
                                 <h2>Voucher redemptions</h2>
                                 <div class="o_ilri_segmented" role="tablist" aria-label="Series">
-                                    <t t-foreach="[['both', 'Both'], ['meal', 'Meals'], ['drinks', 'Drinks']]" t-as="opt" t-key="opt[0]">
+                                    <t t-foreach="separateDessert ? [['both', 'All'], ['meal', 'Plates'], ['dessert', 'Desserts'], ['drinks', 'Drinks']] : [['both', 'Both'], ['meal', 'Meals'], ['drinks', 'Drinks']]" t-as="opt" t-key="opt[0]">
                                         <button role="tab" t-att-aria-selected="state.chartFilter === opt[0] ? 'true' : 'false'"
                                                 t-attf-class="#{state.chartFilter === opt[0] ? 'active' : ''}"
                                                 t-on-click="() => { this.state.chartFilter = opt[0]; }" t-esc="opt[1]"/>
@@ -183,7 +193,7 @@
                         <div t-else="" class="o_ilri_staff">
                             <div class="o_ilri_staff_row o_ilri_staff_head o_ilri_label">
                                 <span>Scanner</span>
-                                <span>Valid scans <i class="o_ilri_key o_ilri_key_meal"/> meals <i class="o_ilri_key o_ilri_key_drinks"/> drinks</span>
+                                <span>Valid scans <i class="o_ilri_key o_ilri_key_meal"/> meals <t t-if="separateDessert"><i class="o_ilri_key o_ilri_key_dessert"/> desserts </t><i class="o_ilri_key o_ilri_key_drinks"/> drinks</span>
                                 <span class="text-end">Total</span>
                                 <span class="text-end">Meals</span>
                                 <span class="text-end">Drinks</span>
@@ -211,12 +221,18 @@
                                         <t t-else="">
                                             <span class="o_ilri_seg o_ilri_seg_meal" t-if="row.meals" t-att-style="'width:' + barPart(row.meals)"
                                                   t-att-title="row.meals + ' meals'"/>
+                                            <span class="o_ilri_seg o_ilri_seg_dessert" t-if="row.desserts" t-att-style="'width:' + barPart(row.desserts)"
+                                                  t-att-title="row.desserts + ' desserts'"/>
                                             <span class="o_ilri_seg o_ilri_seg_drinks" t-if="row.drinks" t-att-style="'width:' + barPart(row.drinks)"
                                                   t-att-title="row.drinks + ' drinks'"/>
                                         </t>
                                     </span>
                                     <span class="o_ilri_display o_ilri_total text-end" t-esc="row.total"/>
-                                    <span class="text-end" t-esc="row.meals"/>
+                                    <span class="text-end o_ilri_drinks_cell">
+                                        <t t-esc="row.meals"/>
+                                        <small t-if="row.desserts" class="o_ilri_per_scan o_ilri_mono"
+                                               t-att-title="row.desserts + ' desserts served'">+<t t-esc="row.desserts"/> dessert</small>
+                                    </span>
                                     <span class="text-end o_ilri_drinks_cell">
                                         <t t-esc="row.drinks"/>
                                         <small t-if="row.drink_scans" class="o_ilri_per_scan o_ilri_mono"

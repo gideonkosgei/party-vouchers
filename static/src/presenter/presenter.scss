@@ -525,3 +525,12 @@ textarea.p-notes-text { min-height: 80px; height: auto; padding: 8px 10px; }
     }
     .p-sheet-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; font-size: 13px; color: $ilri-grey; }
 }
+
+// a test run is on: the striped TEST RUN ACTIVE band (same as the dashboard's)
+.ilri-test-stripe {
+    display: block; padding: 5px 8px; margin-bottom: 8px; border-radius: 6px;
+    background: repeating-linear-gradient(-45deg, #111 0, #111 10px, #444 10px, #444 20px);
+    color: #fff; text-align: center; font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.4;
+    > span { background: #111; padding: 1px 10px; }
+}

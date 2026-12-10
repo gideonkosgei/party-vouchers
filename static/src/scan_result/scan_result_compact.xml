@@ -6,11 +6,37 @@
                  ['ilri-m-screen ilri-m-result ilri-m-' + r.severity]: true,
                  'ilri-m-fullyused': !!r.fully_used,
                  'ilri-m-invalid': !!r.what_to_do,
-                 'ilri-m-serve': !!r.serve}" t-att-data-status="r.status">
+                 'ilri-m-serve': !!r.serve or !!r.part_choice}" t-att-data-status="r.status">
             <main class="ilri-m-body" role="alert" aria-live="assertive">
 
+                <!-- SERVE WHICH?: plate or dessert at a counter serving both; nothing is recorded until the button -->
+                <t t-if="r.part_choice">
+                    <div class="ilri-m-qhead">
+                        <span class="ilri-m-qicon" aria-hidden="true">?</span>
+                        <div class="ilri-m-qtext">
+                            <h2 class="ilri-m-title" t-esc="r.title"/>
+                            <div class="ilri-m-line" t-esc="r.subtitle"/>
+                        </div>
+                    </div>
+                    <t t-call="ilri_event_voucher.ScanResultCompactAttendee"/>
+                    <div class="ilri-m-drinks ilri-m-parts" role="radiogroup" aria-label="Serve which"
+                         style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+                        <t t-foreach="partChoice.options" t-as="opt" t-key="opt.key">
+                            <button type="button" role="radio" t-att-aria-checked="state.part === opt.key ? 'true' : 'false'"
+                                    t-att-class="{'ilri-m-drink': true, 'ilri-m-drink-on': state.part === opt.key}"
+                                    t-att-data-key="opt.key" t-on-click="() => { this.state.part = opt.key; }">
+                                <span class="ilri-m-drink-name" t-esc="opt.label"/>
+                                <span class="ilri-m-drink-allow" t-esc="opt.detail"/>
+                            </button>
+                        </t>
+                    </div>
+                    <div class="ilri-m-also">
+                        <t t-call="ilri_event_voucher.ScanItems"><t t-set="rows" t-value="itemRows()"/></t>
+                    </div>
+                </t>
+
                 <!-- PICK A DRINK TYPE / HOW MANY BEERS? / ONLY n LEFT: nothing is recorded until the button is tapped -->
-                <t t-if="r.serve">
+                <t t-elif="r.serve">
                     <div class="ilri-m-qhead">
                         <span class="ilri-m-qicon" aria-hidden="true">?</span>
                         <div class="ilri-m-qtext">
@@ -57,7 +83,7 @@
 
                     <div class="ilri-m-also">
                         <div class="ilri-m-caption ilri-m-caption-hide">Also on this ticket</div>
-                        <t t-call="ilri_event_voucher.ScanItems"><t t-set="rows" t-value="itemRows(['entry', 'meal'])"/></t>
+                        <t t-call="ilri_event_voucher.ScanItems"><t t-set="rows" t-value="itemRows(['entry', 'meal', 'dessert'])"/></t>
                     </div>
                 </t>
 
@@ -114,7 +140,12 @@
             </main>
 
             <footer class="ilri-m-foot">
-                <t t-if="r.serve">
+                <t t-if="r.part_choice">
+                    <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-cancel" t-on-click="() => props.onNext()">Cancel</button>
+                    <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main"
+                            t-on-click="servePart" t-esc="partLabel"/>
+                </t>
+                <t t-elif="r.serve">
                     <button type="button" class="ilri-btn ilri-m-btn ilri-m-btn-cancel" t-on-click="() => props.onNext()">Cancel</button>
                     <button type="button" class="ilri-btn ilri-btn-primary ilri-m-btn ilri-m-btn-main"
                             t-att-disabled="serveDisabled" t-on-click="confirmServe" t-esc="serveLabel"/>
@@ -163,7 +194,7 @@
         <div t-if="r.attendee" class="ilri-m-attendee">
             <span class="ilri-m-avatar" aria-hidden="true" t-esc="r.attendee.initials"/>
             <div class="ilri-m-who">
-                <span class="ilri-m-name"><t t-esc="r.attendee.name"/><span t-if="r.attendee.is_comp" class="ilri-m-comp">COMP</span></span>
+                <span class="ilri-m-name"><t t-esc="r.attendee.name"/><span t-if="r.attendee.is_comp" class="ilri-m-comp">COMP</span><span t-if="r.attendee.is_test" class="ilri-test-badge">TEST</span></span>
                 <span t-if="r.attendee.ticket_no" class="ilri-m-code" t-esc="r.attendee.ticket_no"/>
             </div>
         </div>

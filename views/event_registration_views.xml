@@ -15,6 +15,9 @@
                         </group>
                         <group string="Allowances">
                             <field name="ilri_meal_allowance" string="Meals per Attendee"/>
+                            <field name="ilri_dessert_mode" widget="radio"/>
+                            <field name="ilri_dessert_opens_at" invisible="ilri_dessert_mode != 'separate'"/>
+                            <field name="ilri_dessert_buffer" invisible="ilri_dessert_mode == 'none'"/>
                             <field name="ilri_drinks_allowance" string="Default Drinks"/>
                             <field name="ilri_before_checkin"/>
                             <field name="ilri_dress_code"/>
@@ -69,6 +72,7 @@
                 <field name="comp_category" string="Comp" widget="badge" invisible="not is_comp" optional="show"/>
                 <field name="comp_batch_id" optional="hide"/>
                 <field name="meals_progress" string="Meals" optional="show"/>
+                <field name="desserts_progress" string="Desserts" optional="show"/>
                 <field name="drinks_progress" string="Drinks" optional="show"/>
                 <field name="meal_redeemed_at" optional="hide"/>
                 <field name="drinks_redeemed_at" optional="hide"/>
@@ -136,6 +140,8 @@
                 <field name="comp_batch_id" invisible="1"/>
                 <field name="meals_progress"/>
                 <field name="meal_redeemed_at" invisible="not meal_redeemed"/>
+                <field name="desserts_progress" invisible="not dessert_allowance"/>
+                <field name="dessert_allowance" invisible="1"/>
                 <field name="drinks_progress"/>
                 <field name="drinks_redeemed_at" invisible="not drinks_redeemed"/>
             </group>

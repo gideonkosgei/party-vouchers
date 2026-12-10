@@ -263,7 +263,8 @@ class IlriManualRedeem(models.TransientModel):
     _description = 'Manual Voucher Redemption'
 
     registration_id = fields.Many2one('event.registration', 'Attendee', required=True, readonly=True)
-    kind = fields.Selection([('meal', 'Meal'), ('drinks', 'Drink'), ('checkin', 'Check-in')], 'Redeem',
+    kind = fields.Selection([('meal', 'Meal'), ('dessert', 'Dessert'), ('drinks', 'Drink'),
+                             ('checkin', 'Check-in')], 'Redeem',
                             required=True, default='drinks')
     reason = fields.Char('Reason', required=True, help="Logged with the scan and on the attendee.")
     ask_drink = fields.Boolean(compute='_compute_ask_drink')
@@ -287,7 +288,7 @@ class IlriManualRedeem(models.TransientModel):
             raise AccessError(_("Only event managers can redeem by hand."))
         reg = self.registration_id
         code = reg.barcode or ''
-        if self.kind == 'meal':
+        if self.kind in ('meal', 'dessert'):   # the dessert is part of the meal voucher
             code += '-MEAL'
         elif self.kind == 'drinks':
             code += '-D%s' % (reg.drinks_count + 1) if reg.event_id.ilri_drinks_voucher_mode == 'per_drink' \

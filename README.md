@@ -310,6 +310,18 @@ The module sets the report action's paper format; after uninstalling, reset it t
   per drink (`-D1`, `-D2`, …, each works once; at most 8 so the page fits on A4).
 - **Allowances**: meals per attendee, a default drinks allowance, and a *drinks per beverage* table matched
   against each attendee's beverage preference (case-insensitive, "Juice" matches "Juice/Soda").
+- **Dessert** (Configuration › Vouchers & allowances, three option cards). The meal voucher keeps one QR;
+  the mode says what it covers. Changing the mode is blocked once a meal has been served.
+  - *No dessert*: the meal voucher covers the plate only.
+  - *With the plate*: one scan serves plate and dessert together (one scan row, part `plate_and_dessert`).
+  - *Scanned separately* (default): plate and dessert are each scanned once, never both in one scan. A
+    food station's **Serves** (Plate / Dessert / Plate + dessert) decides which; a counter serving both
+    asks **SERVE WHICH?** (Plate preselected) while both parts are left, and serves what is left
+    otherwise. A scan with no station serves the plate. *Dessert opens at* (optional) holds desserts
+    back until then (DESSERT NOT OPEN YET). A **Dessert table** station is added when this mode is on.
+  - Registrations carry `plate_used(_at)` and `dessert_used(_at)`; scans carry `part`. The catering
+    export plans desserts with a *Dessert buffer %* (default 10). The 18.0.5.5.0 upgrade sets every event
+    to *Scanned separately*; already printed tickets keep working.
 - Every scan attempt is logged, valid or rejected with its reason (Events → Vouchers → Voucher Scans,
   with list, pivot and graph views). Scans are read-only; only a system administrator can delete one,
   which gives the voucher back. Per-person status is under Events → Vouchers → Redemptions by Attendee.
@@ -345,7 +357,8 @@ page returns 404 (see [Required settings](#required-settings)).
 ### Stations
 
 **Events → Configuration → Stations & Staff** (**+ Add station**). Types: **Gate** checks guests in, **Bar** serves drinks,
-**Food** serves meals, **Roaming** does all three. A station can belong to one event or to all of
+**Food** serves the plate, the dessert or both (its *Serves* setting; both: it asks SERVE WHICH?), **Roaming** does
+everything (a combined voucher there asks MEAL OR DRINK?). A station can belong to one event or to all of
 them, and can have service hours (*Service From* / *Service Until*). A scanner assigned to
 stations may only use those; a scanner without stations may use any station.
 
@@ -659,6 +672,29 @@ event users see the page read-only; scanners have no access. Screenshots: `docs/
   drew it and when), or the vote results (a turnout sheet, then one sheet per category).
 - **Delete event data** (Configuration → Data) also deletes raffle draws, votes and the vote log,
   and puts drawn raffles back to Ready.
+
+### Test runs (training scanning staff)
+
+**Configuration › Test runs** (event managers). A run puts the scanners at its stations (all, or the ticked
+ones) in **TRAINING MODE** until it ends (default 2 hours, then it ends itself). Only one runs per event,
+and not from 30 minutes before the event until it ends, unless *Override: start during the event* is
+ticked and a reason given (logged in the event's chatter).
+
+- **Test tickets**: *Test Guest 01…N*, codes `TEST-0001…`, a diagonal TEST on the PDF (*Print test
+  tickets*). They are hidden from every normal list, count, export, email, raffle pool, vote list and the
+  big screen, and refused outside their run.
+- **Real tickets** (if allowed) scan on a *test overlay*: the scan runs inside a database savepoint that
+  replays the run's earlier practice scans and is rolled back, so the result is real but no real field
+  changes. Only a test scan row is kept (`test_registration_id`). Existing tickets are never changed,
+  reissued or emailed: tokens, short codes, barcodes and PDFs stay identical, and a guard refuses any
+  test-run operation on a real attendee or QR code.
+- Scanners show a striped TRAINING MODE band top and bottom; results keep their titles, with
+  subtitles starting *Practice only ·*. A phone joins or leaves the run on its next scan ("Test run ended.
+  You're now scanning for real."). The dashboard and presenter show *TEST RUN ACTIVE · ends <time>*.
+- **Reset scans** deletes the practice scans and keeps the test tickets. **End test run & clear data**
+  (type CLEAR) deletes everything with this run's `test_run_id` AND `is_test`, attachments included, in
+  one transaction; a one-line summary stays in History. A cron (every minute) ends runs at their end time
+  and notifies the manager who started them.
 
 ## Staff sign-in (`/web/login`)
 

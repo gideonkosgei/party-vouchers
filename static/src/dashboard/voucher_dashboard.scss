@@ -356,6 +356,21 @@ $notch: 26px;
         gap: 8px;
         .o_ilri_display { font-size: 48px; }
     }
+    // Plates n / total · Desserts n / total in one tile
+    .o_ilri_kpi_split {
+        display: flex;
+        gap: 14px;
+        .o_ilri_kpi_value { flex-wrap: wrap; row-gap: 0; }
+        .o_ilri_kpi_value .o_ilri_display { font-size: 36px; }
+    }
+    .o_ilri_kpi_part {
+        flex-basis: 100%;
+        font-family: $ilri-mono;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: $ilri-grey;
+    }
     .o_ilri_kpi_target {
         font-family: $ilri-anton;
         font-size: 22px;
@@ -467,7 +482,7 @@ $notch: 26px;
     // ------------------------------------------------------------ f) staff
     .o_ilri_staff_row {
         display: grid;
-        grid-template-columns: minmax(170px, 1.4fr) minmax(140px, 2fr) 56px 52px 52px 70px 132px 82px;
+        grid-template-columns: minmax(170px, 1.4fr) minmax(140px, 2fr) 56px 84px 52px 70px 132px 82px;
         align-items: center;
         gap: 14px;
         width: 100%;
@@ -537,6 +552,8 @@ $notch: 26px;
         vertical-align: middle;
     }
     .o_ilri_key_meal { background: $ilri-black; }
+    .o_ilri_seg_dessert,
+    .o_ilri_key_dessert { background: $ilri-grey-2; }
     .o_ilri_checkins {
         font-size: 13px;
         color: $ilri-grey;

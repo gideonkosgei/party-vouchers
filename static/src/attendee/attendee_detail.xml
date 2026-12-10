@@ -62,7 +62,7 @@
                             <div class="ilri-tile-figure" t-esc="d.checkin.done ? '✓' : '—'"/>
                             <div class="ilri-tile-detail ilri-mono" t-esc="d.checkin.detail or 'Not arrived yet'"/>
                         </div>
-                        <t t-foreach="[['meal', 'Meal'], ['drinks', 'Drinks']]" t-as="tile" t-key="tile[0]">
+                        <t t-foreach="d.dessert_mode === 'separate' ? [['meal', 'Plate'], ['dessert', 'Dessert'], ['drinks', 'Drinks']] : [['meal', d.dessert_mode === 'with_plate' ? 'Meal &amp; dessert' : 'Meal'], ['drinks', 'Drinks']]" t-as="tile" t-key="tile[0]">
                             <t t-set="t" t-value="d[tile[0]]"/>
                             <div t-att-class="{'ilri-tile': true, 'ilri-tile-latest': d.latest_tile === tile[0]}">
                                 <div class="ilri-caption" t-esc="tile[1]"/>
