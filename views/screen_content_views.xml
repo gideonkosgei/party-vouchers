@@ -202,9 +202,10 @@
         <field name="arch" type="xml">
             <form string="Poll">
                 <header>
-                    <button name="action_open" type="object" string="Open" class="btn-primary"
+                    <button name="action_open" type="object" string="Open for answers" class="btn-primary"
                             invisible="state == 'open'" groups="event.group_event_manager"/>
-                    <button name="action_close" type="object" string="Close" invisible="state != 'open'"
+                    <button name="action_close" type="object" string="Stop answers" invisible="state != 'open'"
+                            confirm="Attendees can no longer answer this poll, and the big screen shows the final results. Continue?"
                             groups="event.group_event_manager"/>
                     <button name="action_draft" type="object" string="Back to draft" invisible="state == 'draft'"
                             groups="event.group_event_manager"/>

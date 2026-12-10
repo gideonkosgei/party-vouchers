@@ -130,7 +130,7 @@
                     <t t-elif="kind == 'message'">
                         <label class="c-share-label" for="c_text">Your thank-you <small>(up to <t t-esc="message_max"/> characters)</small></label>
                         <textarea id="c_text" class="c-share-input" name="text" rows="4" t-att-maxlength="message_max" required="required"
-                                  t-esc="values.get('text')"/>
+                                  t-esc="values.get('text') or ''"/>
                     </t>
                     <t t-elif="kind == 'culture'">
                         <t t-if="left">

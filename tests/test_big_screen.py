@@ -425,6 +425,24 @@ class TestContributions(BigScreenCase):
                 self.env['event.poll.answer'].sudo().create({'poll_id': poll.id, 'option_id': poll.option_ids[1].id,
                                                              'registration_id': self.attendee.id})
 
+    def test_opening_a_poll_shows_it_on_the_ticket_page(self):
+        self.event.sudo().ilri_share_polls = False
+        poll = self.env['event.poll'].create({'event_id': self.event.id, 'question': 'Tea or coffee?',
+                                              'option_ids': [(0, 0, {'name': 'Tea'}), (0, 0, {'name': 'Coffee'})]})
+        self.assertNotIn('Answer the poll', self.url_open('/v/%s' % self.token).text)
+        poll.action_open()
+        self.assertTrue(self.event.ilri_share_polls, "opening a poll lets attendees answer it")
+        self.assertIn('Answer the poll', self.url_open('/v/%s' % self.token).text)
+        self.assertIn('Tea or coffee?', self.url_open('/v/%s/share/poll' % self.token).text)
+
+    def test_every_form_has_its_field(self):
+        fields_by_kind = {'photo': ['name="photo"', 'name="caption"'], 'message': ['<textarea', 'name="text"'],
+                          'culture': ['name="culture"']}
+        for kind, needles in fields_by_kind.items():
+            page = self.url_open('/v/%s/share/%s' % (self.token, kind)).text
+            for needle in needles:
+                self.assertIn(needle, page, "%s page has %s" % (kind, needle))
+
     def test_get_never_posts(self):
         before = self.env['event.screen.post'].sudo().search_count([])
         for kind in ('photo', 'message', 'culture', 'poll'):

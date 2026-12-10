@@ -555,7 +555,7 @@ class EventEvent(models.Model):
                 queue.append({'kind': 'poll', 'id': poll.id, 'name': poll.question,
                               'detail': _("Poll open · %s answers", poll.answer_count),
                               'action': 'poll_show', 'label': _("Show"), 'action2': 'poll_close',
-                              'label2': _("Close")})
+                              'label2': _("Stop answers")})
         programme = self.sudo()._ilri_scene_programme(fields.Datetime.now())
         upcoming = programme['next'][:1]
         if upcoming:

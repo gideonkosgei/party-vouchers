@@ -334,8 +334,11 @@ class EventPoll(models.Model):
             raise AccessError(_("Only event managers can open and close polls."))
 
     def action_open(self):
+        """Open for answers. Attendees answer on their ticket page only, so opening also turns on
+        'Attendees answer polls' for the event: an open poll nobody can see helps no one."""
         self._check_manager()
         self.sudo().write({'state': 'open'})
+        self.event_id.sudo().filtered(lambda e: not e.ilri_share_polls).write({'ilri_share_polls': True})
         self.event_id._ilri_screen_touch()
         return True
 
