@@ -75,6 +75,14 @@ export class IlriAttendeeDetail extends Component {
     addComp() {
         return this.call("action_ilri_add_comp");
     }
+    removeComp() {
+        return this.call("action_ilri_remove_comp", {
+            title: _t("Remove comp allowance"),
+            body: _t("Take back %(what)s from %(name)s? Their ticket and QR code stay the same; anything already served stays on record.",
+                { what: this.state.data.removable_comp, name: this.state.data.name }),
+            label: _t("Remove"),
+        });
+    }
     manualRedeem() {
         return this.call("action_ilri_manual_redeem");
     }

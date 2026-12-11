@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 
@@ -142,6 +142,31 @@ class TestScansAndComps(TransactionCase):
         wizard.action_generate_print()
         self.assertFalse(self.reg.is_comp)
         self.assertEqual((self.reg.meal_allowance, self.reg.drinks_allowance), (1, 4))
+
+    def test_remove_comp_added_by_mistake(self):
+        tokens = self.reg.ilri_token_ids.read(['token', 'short_code'])
+        self.assertFalse(self.reg.ilri_attendee_detail()['removable_comp'])
+        self._comp_wizard(issue_mode='existing', registration_id=self.reg.id, meals_per_person=1,
+                          drinks_per_person=1).action_generate_print()
+        self._comp_wizard(issue_mode='existing', registration_id=self.reg.id, meals_per_person=0,
+                          drinks_per_person=2).action_generate_print()
+        self.assertEqual((self.reg.meal_allowance, self.reg.drinks_allowance), (2, 5))
+        self.assertEqual(self.reg.ilri_attendee_detail()['removable_comp'], '+2 drinks')
+        with self.assertRaises(AccessError):
+            self.reg.with_user(self.desk).action_ilri_remove_comp()
+        # the latest one goes; the earlier one stays
+        self.reg.with_user(self.manager).action_ilri_remove_comp()
+        self.assertEqual((self.reg.meal_allowance, self.reg.drinks_allowance), (2, 3))
+        self.assertEqual(self.reg.comp_batch_id.drinks_per_person, 1)
+        self.assertIn('Comp allowance removed', self.reg.message_ids[0].body)
+        self.assertEqual(self.reg.ilri_attendee_detail()['removable_comp'], '+1 meal, +1 drink')
+        self.reg.with_user(self.manager).action_ilri_remove_comp()
+        self.assertEqual((self.reg.meal_allowance, self.reg.drinks_allowance), (1, 2))
+        self.assertFalse(self.reg.comp_batch_id)
+        self.assertFalse(self.env['ilri.voucher.comp.batch'].search([('registration_ids', 'in', self.reg.id)]))
+        self.assertEqual(self.reg.ilri_token_ids.read(['token', 'short_code']), tokens, "same QR codes")
+        with self.assertRaises(UserError):
+            self.reg.with_user(self.manager).action_ilri_remove_comp()
 
     def test_only_managers_issue_comps(self):
         with self.assertRaises(AccessError):

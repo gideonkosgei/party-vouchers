@@ -1050,6 +1050,54 @@ class EventRegistration(models.Model):
                              'default_registration_id': self.id}
         return action
 
+    def _ilri_removable_comp_batch(self):
+        """The latest comp allowance added to this (regular) attendee: what Remove comp takes back."""
+        self.ensure_one()
+        if self.is_comp:
+            return self.env['ilri.voucher.comp.batch']
+        return self.env['ilri.voucher.comp.batch'].sudo().search(
+            [('registration_ids', 'in', self.id), ('issue_mode', '=', 'existing')], limit=1, order='id desc')
+
+    def _ilri_removable_comp_label(self):
+        batch = self._ilri_removable_comp_batch()
+        if not batch:
+            return ''
+        parts = []
+        if batch.meals_per_person:
+            parts.append(_("+%s meal", batch.meals_per_person) if batch.meals_per_person == 1
+                         else _("+%s meals", batch.meals_per_person))
+        if batch.drinks_per_person:
+            parts.append(_("+%s drink", batch.drinks_per_person) if batch.drinks_per_person == 1
+                         else _("+%s drinks", batch.drinks_per_person))
+        return ', '.join(parts) or batch.name
+
+    def action_ilri_remove_comp(self):
+        """Take back the latest comp allowance added to an existing attendee (one added by mistake).
+        The ticket and its QR codes stay the same; scans already made stay on record."""
+        self.ensure_one()
+        self._ilri_require('event.group_event_manager', _('remove comp allowances'))
+        if self.is_comp:
+            raise UserError(_("This is a complimentary guest: cancel the registration instead."))
+        batch = self._ilri_removable_comp_batch()
+        if not batch:
+            raise UserError(_("%s has no comp allowance to remove.", self.name))
+        label = self._ilri_removable_comp_label()
+        meals, drinks = batch.meals_per_person, batch.drinks_per_person
+        reg = self.sudo()
+        previous = self.env['ilri.voucher.comp.batch'].sudo().search(
+            [('registration_ids', 'in', reg.id), ('id', '!=', batch.id)], limit=1, order='id desc')
+        reg.write({
+            'comp_extra_meals': max(0, reg.comp_extra_meals - meals),
+            'comp_extra_drinks': max(0, reg.comp_extra_drinks - drinks),
+            'comp_batch_id': previous.id or False,
+            'comp_category': previous.category or False,
+            'comp_approved_by': previous.approved_by.id or False,
+            'comp_note': previous.note or False,
+        })
+        batch.unlink()
+        reg.message_post(body=_("Comp allowance removed by %(user)s: %(what)s.", user=self.env.user.name, what=label))
+        return True
+
     def action_ilri_manual_redeem(self):
         self.ensure_one()
         self._ilri_require('event.group_event_manager', _('redeem by hand'))
@@ -1243,6 +1291,7 @@ class EventRegistration(models.Model):
             'can_manage': self.env.user.has_group('event.group_event_manager'),
             'can_user': self.env.user.has_group('event.group_event_user'),
             'cancelled': reg.state == 'cancel',
+            'removable_comp': reg._ilri_removable_comp_label(),
         }
 
 

@@ -47,6 +47,8 @@
                 </div>
                 <div class="ilri-actionbar-right" t-if="d.can_manage and !d.cancelled">
                     <button type="button" class="ilri-btn" t-on-click="addComp">+ Add comp allowance</button>
+                    <button type="button" class="ilri-btn" t-if="d.removable_comp" t-on-click="removeComp"
+                            t-att-title="'Remove ' + d.removable_comp">− Remove comp (<t t-esc="d.removable_comp"/>)</button>
                     <button type="button" class="ilri-btn" t-on-click="manualRedeem">Manual redeem</button>
                     <button type="button" class="ilri-btn ilri-btn-strike" t-on-click="cancel">Cancel registration</button>
                 </div>
